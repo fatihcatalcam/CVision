@@ -9,12 +9,14 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "cv-fix:fixtures": "vite-node scripts/cv-fix-pdf-fixtures.ts"
   },
   "dependencies": {
     "@expo-google-fonts/noto-sans": "^0.4.2",
     "@expo-google-fonts/noto-serif": "^0.4.2",
     "@react-oauth/google": "^0.13.5",
+    "@react-pdf/renderer": "^4.9.2",
     "@sentry/react": "^10.63.0",
     "@tailwindcss/vite": "^4.2.2",
     "@vercel/analytics": "^2.0.1",

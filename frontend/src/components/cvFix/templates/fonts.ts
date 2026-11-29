@@ -14,18 +14,25 @@ import serifBold from '@expo-google-fonts/noto-serif/700Bold/NotoSerif_700Bold.t
 import serifItalic from '@expo-google-fonts/noto-serif/400Regular_Italic/NotoSerif_400Regular_Italic.ttf?url';
 import type { FontFamily } from './tokens';
 
-export interface FontFile { src: string; fontWeight: 400 | 700; fontStyle: 'normal' | 'italic' }
+export interface FontFile {
+  /** URL for the browser (Vite asset). */
+  src: string;
+  /** Package path, for Node (tests and the fixture script) to resolve on disk. */
+  module: string;
+  fontWeight: 400 | 700;
+  fontStyle: 'normal' | 'italic';
+}
 
 export const FONT_FILES: Record<FontFamily, FontFile[]> = {
   NotoSans: [
-    { src: sansRegular, fontWeight: 400, fontStyle: 'normal' },
-    { src: sansBold, fontWeight: 700, fontStyle: 'normal' },
-    { src: sansItalic, fontWeight: 400, fontStyle: 'italic' },
+    { src: sansRegular, module: '@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf', fontWeight: 400, fontStyle: 'normal' },
+    { src: sansBold, module: '@expo-google-fonts/noto-sans/700Bold/NotoSans_700Bold.ttf', fontWeight: 700, fontStyle: 'normal' },
+    { src: sansItalic, module: '@expo-google-fonts/noto-sans/400Regular_Italic/NotoSans_400Regular_Italic.ttf', fontWeight: 400, fontStyle: 'italic' },
   ],
   NotoSerif: [
-    { src: serifRegular, fontWeight: 400, fontStyle: 'normal' },
-    { src: serifBold, fontWeight: 700, fontStyle: 'normal' },
-    { src: serifItalic, fontWeight: 400, fontStyle: 'italic' },
+    { src: serifRegular, module: '@expo-google-fonts/noto-serif/400Regular/NotoSerif_400Regular.ttf', fontWeight: 400, fontStyle: 'normal' },
+    { src: serifBold, module: '@expo-google-fonts/noto-serif/700Bold/NotoSerif_700Bold.ttf', fontWeight: 700, fontStyle: 'normal' },
+    { src: serifItalic, module: '@expo-google-fonts/noto-serif/400Regular_Italic/NotoSerif_400Regular_Italic.ttf', fontWeight: 400, fontStyle: 'italic' },
   ],
 };
 
