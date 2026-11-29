@@ -36,7 +36,7 @@ vi.mock('react-i18next', () => ({
 
 function renderOffer() {
   const onOutOfCredits = vi.fn();
-  render(<MemoryRouter><CvFixOffer cvId="cv1" onOutOfCredits={onOutOfCredits} pollMs={5} /></MemoryRouter>);
+  render(<MemoryRouter><CvFixOffer cvId="cv1" onOutOfCredits={onOutOfCredits} pollMs={5} points={['experience', 'ats']} /></MemoryRouter>);
   return onOutOfCredits;
 }
 
@@ -115,5 +115,18 @@ describe('CvFixOffer', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cv-fix/fix9'));
     expect(refreshUser).toHaveBeenCalled();
+  });
+
+  it("lists the report's own problems, then the questions it will ask", async () => {
+    renderOffer();
+    expect(await screen.findByText('cvFix.entry.pitchTitle')).toBeInTheDocument();
+    const items = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(items).toEqual(['cvFix.points.experience', 'cvFix.points.ats', 'cvFix.points.askMissing']);
+  });
+
+  it('says the fixed CV is ready when one exists', async () => {
+    findCvFixForCv.mockResolvedValue('fix7');
+    renderOffer();
+    expect(await screen.findByText('cvFix.entry.readyTitle')).toBeInTheDocument();
   });
 });

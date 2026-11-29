@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Loader2, Wand2 } from 'lucide-react';
+import { Check, Loader2, Wand2 } from 'lucide-react';
 import { findCvFixForCv, startCvFix } from '../../services/cvFixApi';
 import { CV_FIX_COST } from '../../constants/credits';
 import type { PaidAction } from '../../utils/track';
@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { HtmlResume } from './templates/HtmlResume';
 import { SAMPLE_DOC } from './templates/sampleDoc';
 import { PAGE_HEIGHT, PAGE_WIDTH } from './templates/tokens';
+import type { FixPoint } from '../analysis/reportHelpers';
 
 /**
  * "Let us fix your CV" on the report: the paid step, right where the person
@@ -27,12 +28,14 @@ interface Props {
   onOutOfCredits: (cost: number, action: PaidAction) => void;
   /** How often to look for a fix the server finished after the connection dropped. */
   pollMs?: number;
+  /** The report's own problems this fix addresses (see fixPoints). */
+  points?: FixPoint[];
 }
 
 /** About a minute of looking, after the 200 s request itself gave up. */
 const POLLS = 12;
 
-export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000 }: Props) {
+export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000, points = ['experience', 'content'] }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
@@ -97,13 +100,24 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000 }: Props) {
   };
 
   return (
-    <div className="surface p-6 rounded-xl border border-[#22c55e]/40 dark:border-[#22c55e]/30 flex gap-6 items-start">
+    <div className="relative overflow-hidden p-5 sm:p-6 rounded-2xl border border-[#22c55e]/40 dark:border-[#22c55e]/30 bg-[linear-gradient(135deg,rgba(22,163,74,0.10),rgba(22,163,74,0.02)_60%)] dark:bg-[linear-gradient(135deg,rgba(22,163,74,0.16),rgba(22,163,74,0.03)_60%)] flex gap-6 items-start">
       <div className="flex-1 min-w-0">
-        <p className="flex items-center gap-2 text-lg font-semibold text-[#111111] dark:text-[#e8e7e4]">
-          <Wand2 className="w-5 h-5 text-[#16a34a]" />{t('cvFix.entry.title')}
+        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#15803d] dark:text-[#86efac]">
+          {t('cvFix.entry.label')}
         </p>
-        <p className="mt-2 text-sm text-[#6B6A65] dark:text-[#908d89]">{t('cvFix.entry.body')}</p>
-        <p className="mt-1 text-xs text-[#6B6A65] dark:text-[#908d89]">{t('cvFix.entry.includes')}</p>
+        <p className="mt-1 flex items-center gap-2 text-lg sm:text-xl font-semibold text-[#111111] dark:text-[#e8e7e4]">
+          <Wand2 className="w-5 h-5 text-[#16a34a] flex-shrink-0" />
+          {existingId ? t('cvFix.entry.readyTitle') : t('cvFix.entry.pitchTitle')}
+        </p>
+        <ul className="mt-3 space-y-1.5">
+          {[...points.map((p) => `cvFix.points.${p}`), 'cvFix.points.askMissing'].map((key) => (
+            <li key={key} className="flex gap-2 text-sm text-[#111111] dark:text-[#e8e7e4]">
+              <Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#16a34a] dark:text-[#22c55e]" aria-hidden />
+              <span>{t(key)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs text-[#6B6A65] dark:text-[#908d89]">{t('cvFix.entry.includes')}</p>
 
         <button
           type="button"
