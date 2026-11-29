@@ -128,5 +128,7 @@ describe('CvFixOffer', () => {
     findCvFixForCv.mockResolvedValue('fix7');
     renderOffer();
     expect(await screen.findByText('cvFix.entry.readyTitle')).toBeInTheDocument();
+    // The promises are for someone who has not bought it yet.
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 });

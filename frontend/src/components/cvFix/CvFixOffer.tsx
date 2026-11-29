@@ -109,6 +109,7 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000, points = ['exp
           <Wand2 className="w-5 h-5 text-[#16a34a] flex-shrink-0" />
           {existingId ? t('cvFix.entry.readyTitle') : t('cvFix.entry.pitchTitle')}
         </p>
+        {!existingId && (
         <ul className="mt-3 space-y-1.5">
           {[...points.map((p) => `cvFix.points.${p}`), 'cvFix.points.askMissing'].map((key) => (
             <li key={key} className="flex gap-2 text-sm text-[#111111] dark:text-[#e8e7e4]">
@@ -117,6 +118,7 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000, points = ['exp
             </li>
           ))}
         </ul>
+        )}
         <p className="mt-3 text-xs text-[#6B6A65] dark:text-[#908d89]">{t('cvFix.entry.includes')}</p>
 
         <button
