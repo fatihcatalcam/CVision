@@ -33,6 +33,7 @@ const HowAtsWorksPage = lazy(() => import('./pages/guide/HowAtsWorksPage').then(
 const AtsCvHowToPage = lazy(() => import('./pages/guide/AtsCvHowToPage').then(m => ({ default: m.AtsCvHowToPage })));
 const CoverLetterExamplesPage = lazy(() => import('./pages/guide/CoverLetterExamplesPage').then(m => ({ default: m.CoverLetterExamplesPage })));
 const MatchPage = lazy(() => import('./pages/match/MatchPage').then(m => ({ default: m.MatchPage })));
+const CvFixPage = lazy(() => import('./pages/cvFix/CvFixPage').then(m => ({ default: m.CvFixPage })));
 const TryPage = lazy(() => import('./pages/try/TryPage').then(m => ({ default: m.TryPage })));
 
 function RouteFallback() {
@@ -70,6 +71,7 @@ function App() {
               <Route path="/payment/success" element={<SuccessPage />} />
               <Route path="/payment/cancel" element={<CancelPage />} />
               <Route path="/match" element={<MatchPage />} />
+              <Route path="/cv-fix/:id" element={<CvFixPage />} />
             </Route>
 
             <Route path="/" element={<HomePage />} />

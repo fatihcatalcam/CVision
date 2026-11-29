@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { canUndo, useCvFixState } from './useCvFixState';
+import { SAMPLE_DOC } from './templates/sampleDoc';
+import type { CardState, CvFix } from '../../services/cvFixApi';
+
+const BULLET = 'experience[exp_2].bullets[0]';
+const OLD = SAMPLE_DOC.experience[1].bullets[0];
+
+function card(over: Partial<CardState> = {}): CardState {
+  return {
+    id: 'c1', section: 'experience', target_path: BULLET, kind: 'rewrite', title: 't', reason: 'r',
+    before: OLD, after: 'Yeni madde', question: '', fields: [], status: 'pending', answer: '', ...over,
+  };
+}
+
+function fix(cards: CardState[]): CvFix {
+  return {
+    id: 'f1', cv_id: 'cv1', status: 'ready', language: 'tr', document: SAMPLE_DOC, cards,
+    template: 'modern', answer_calls: 0, answers_left: 8,
+  };
+}
+
+describe('useCvFixState', () => {
+  it('accepting a card changes the line and flashes it', () => {
+    const { result } = renderHook(() => useCvFixState(fix([card()])));
+    act(() => result.current.accept('c1'));
+    expect(result.current.state.doc.experience[1].bullets[0]).toBe('Yeni madde');
+    expect(result.current.state.cards[0].status).toBe('accepted');
+    expect(result.current.state.flash?.path).toBe(BULLET);
+  });
+
+  it('a second card on the same line goes stale once the first is accepted', () => {
+    const { result } = renderHook(() => useCvFixState(fix([card(), card({ id: 'c2', after: 'Başka' })])));
+    act(() => result.current.accept('c1'));
+    expect(result.current.state.cards[1].status).toBe('stale');
+  });
+
+  it('accept all takes every pending rewrite and leaves questions alone', () => {
+    const q = card({ id: 'q1', kind: 'fill_free', after: '', target_path: 'experience[exp_1].bullets[0]', before: SAMPLE_DOC.experience[0].bullets[0] });
+    const { result } = renderHook(() => useCvFixState(fix([card(), q])));
+    act(() => result.current.acceptAll());
+    expect(result.current.state.cards.map((c) => c.status)).toEqual(['accepted', 'pending']);
+  });
+
+  it('undo puts the line back and reopens the card', () => {
+    const { result } = renderHook(() => useCvFixState(fix([card()])));
+    act(() => result.current.accept('c1'));
+    expect(canUndo(result.current.state.doc, result.current.state.cards[0])).toBe(true);
+    act(() => result.current.undo('c1'));
+    expect(result.current.state.doc.experience[1].bullets[0]).toBe(OLD);
+    expect(result.current.state.cards[0].status).toBe('pending');
+  });
+
+  it('editing a line by hand makes its pending card stale', () => {
+    const { result } = renderHook(() => useCvFixState(fix([card()])));
+    const doc = structuredClone(SAMPLE_DOC);
+    doc.experience[1].bullets[0] = 'Elle yazdım';
+    act(() => result.current.editDoc(doc));
+    expect(result.current.state.cards[0].status).toBe('stale');
+  });
+});

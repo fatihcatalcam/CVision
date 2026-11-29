@@ -1,10 +1,9 @@
-import { Document, Font, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { ReactNode } from 'react';
 import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
-import { FONT_FILES, type FontFile } from './fonts';
 import {
   TEMPLATES, contactParts, dateRange, headingsFor, upper,
-  type FontFamily, type HeadingKey, type TemplateTokens,
+  type HeadingKey, type TemplateTokens,
 } from './tokens';
 
 /**
@@ -15,26 +14,6 @@ import {
  * nothing in a page header or footer, standard headings in the CV's language.
  * A heading never ends a page on its own (minPresenceAhead).
  */
-
-let registered: string | null = null;
-
-/**
- * Register the Noto fonts with react-pdf. In the browser the Vite asset URL is
- * used; Node (tests, the fixture script) passes a resolver to a file on disk.
- */
-export function registerPdfFonts(resolve: (file: FontFile) => string = (f) => f.src): void {
-  const key = resolve(FONT_FILES.NotoSans[0]);
-  if (registered === key) return;
-  for (const family of Object.keys(FONT_FILES) as FontFamily[]) {
-    Font.register({
-      family,
-      fonts: FONT_FILES[family].map((f) => ({ src: resolve(f), fontWeight: f.fontWeight, fontStyle: f.fontStyle })),
-    });
-  }
-  // CV lines are prose: never split a word with a hyphen the person did not write.
-  Font.registerHyphenationCallback((word) => [word]);
-  registered = key;
-}
 
 function styles(t: TemplateTokens) {
   return StyleSheet.create({

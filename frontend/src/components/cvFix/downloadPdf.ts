@@ -6,10 +6,11 @@ import type { ResumeDocument, TemplateId } from '../../services/cvFixApi';
  */
 
 async function renderBlob(doc: ResumeDocument, template: TemplateId, lang: string | null): Promise<Blob> {
-  const [{ pdf }, { createElement }, { PdfResume, registerPdfFonts }] = await Promise.all([
+  const [{ pdf }, { createElement }, { PdfResume }, { registerPdfFonts }] = await Promise.all([
     import('@react-pdf/renderer'),
     import('react'),
     import('./templates/PdfResume'),
+    import('./templates/pdfFonts'),
   ]);
   registerPdfFonts();
   // PdfResume returns a <Document>; react-pdf's pdf() types want that element type.

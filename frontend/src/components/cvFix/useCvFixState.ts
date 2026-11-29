@@ -1,0 +1,94 @@
+import { useCallback, useState } from 'react';
+import type { CardState, CvFix, ResumeDocument, TemplateId } from '../../services/cvFixApi';
+import { acceptCard, staleCards, undoCard } from '../../utils/cvFixDoc';
+
+/**
+ * The editor's working copy: document, cards and template, plus the last change
+ * to flash in the preview. Every document change re-checks which pending cards
+ * no longer match their line and marks them stale, so a card never overwrites
+ * something the person (or another card) changed since it was written.
+ */
+
+export interface CvFixState {
+  doc: ResumeDocument;
+  cards: CardState[];
+  template: TemplateId;
+  /** Path of the last change and a counter, so the same path can flash twice. */
+  flash: { path: string; key: number } | null;
+  /** Bumped on every change worth saving. */
+  version: number;
+}
+
+function withStale(doc: ResumeDocument, cards: CardState[]): CardState[] {
+  const stale = new Set(staleCards(doc, cards));
+  return stale.size ? cards.map((c) => (stale.has(c.id) ? { ...c, status: 'stale' } : c)) : cards;
+}
+
+export function initialState(fix: CvFix): CvFixState {
+  return { doc: fix.document, cards: fix.cards, template: fix.template, flash: null, version: 0 };
+}
+
+export function useCvFixState(fix: CvFix) {
+  const [state, setState] = useState<CvFixState>(() => initialState(fix));
+
+  const update = useCallback((fn: (s: CvFixState) => CvFixState) => setState((s) => fn(s)), []);
+
+  const setCard = (cards: CardState[], id: string, patch: Partial<CardState>) =>
+    cards.map((c) => (c.id === id ? { ...c, ...patch } : c));
+
+  const accept = useCallback((id: string, values?: Record<string, string>) => update((s) => {
+    const card = s.cards.find((c) => c.id === id);
+    if (!card || card.status !== 'pending') return s;
+    const doc = acceptCard(s.doc, card, values);
+    const cards = withStale(doc, setCard(s.cards, id, { status: 'accepted' }));
+    return { ...s, doc, cards, flash: { path: card.target_path, key: s.version + 1 }, version: s.version + 1 };
+  }), [update]);
+
+  const acceptAll = useCallback(() => update((s) => {
+    let doc = s.doc;
+    let cards = s.cards;
+    for (const card of s.cards) {
+      const current = cards.find((c) => c.id === card.id);
+      if (!current || current.status !== 'pending' || current.kind !== 'rewrite') continue;
+      doc = acceptCard(doc, current, undefined);
+      cards = withStale(doc, setCard(cards, card.id, { status: 'accepted' }));
+    }
+    return { ...s, doc, cards, flash: null, version: s.version + 1 };
+  }), [update]);
+
+  const dismiss = useCallback((id: string) => update((s) => ({
+    ...s, cards: setCard(s.cards, id, { status: 'dismissed' }), version: s.version + 1,
+  })), [update]);
+
+  const undo = useCallback((id: string) => update((s) => {
+    const card = s.cards.find((c) => c.id === id);
+    if (!card) return s;
+    if (card.status === 'dismissed') {
+      return { ...s, cards: setCard(s.cards, id, { status: 'pending' }), version: s.version + 1 };
+    }
+    const doc = undoCard(s.doc, card);
+    if (!doc) return s;
+    const cards = withStale(doc, setCard(s.cards, id, { status: 'pending' }));
+    return { ...s, doc, cards, flash: { path: card.target_path, key: s.version + 1 }, version: s.version + 1 };
+  }), [update]);
+
+  const replaceCard = useCallback((card: CardState) => update((s) => ({
+    ...s, cards: s.cards.map((c) => (c.id === card.id ? card : c)), version: s.version + 1,
+  })), [update]);
+
+  const editDoc = useCallback((doc: ResumeDocument) => update((s) => ({
+    ...s, doc, cards: withStale(doc, s.cards), version: s.version + 1,
+  })), [update]);
+
+  const setTemplate = useCallback((template: TemplateId) => update((s) => ({
+    ...s, template, version: s.version + 1,
+  })), [update]);
+
+  return { state, accept, acceptAll, dismiss, undo, replaceCard, editDoc, setTemplate };
+}
+
+/** Whether an accepted card can still be taken back (its line is unchanged). */
+export function canUndo(doc: ResumeDocument, card: CardState): boolean {
+  if (card.status === 'dismissed') return true;
+  return card.status === 'accepted' && card.kind === 'rewrite' && undoCard(doc, card) !== null;
+}

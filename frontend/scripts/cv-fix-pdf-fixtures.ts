@@ -12,7 +12,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderToBuffer, type DocumentProps } from '@react-pdf/renderer';
 import { createElement, type ReactElement } from 'react';
-import { PdfResume, registerPdfFonts } from '../src/components/cvFix/templates/PdfResume';
+import { PdfResume } from '../src/components/cvFix/templates/PdfResume';
+import { registerPdfFonts } from '../src/components/cvFix/templates/pdfFonts';
 import { SAMPLE_DOC } from '../src/components/cvFix/templates/sampleDoc';
 import { TEMPLATE_IDS } from '../src/services/cvFixApi';
 

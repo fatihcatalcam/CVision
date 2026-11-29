@@ -2,7 +2,8 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it, beforeAll } from 'vitest';
 import { renderToBuffer } from '@react-pdf/renderer';
-import { PdfResume, registerPdfFonts } from './PdfResume';
+import { PdfResume } from './PdfResume';
+import { registerPdfFonts } from './pdfFonts';
 import { SAMPLE_DOC, longSampleDoc } from './sampleDoc';
 
 const require = createRequire(import.meta.url);
