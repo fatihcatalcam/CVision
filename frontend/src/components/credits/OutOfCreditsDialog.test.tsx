@@ -55,7 +55,7 @@ async function refuse(cost: number, action: PaidAction = 'match') {
   await act(async () => {
     notifyOutOfCredits(cost, action);
   });
-  return screen.findByRole('dialog', { name: `credits.paywall.${action}` });
+  return screen.findByRole('dialog', { name: `credits.offer.${action}.title` });
 }
 
 const gtag = vi.fn();
@@ -88,8 +88,8 @@ describe('OutOfCreditsDialog', () => {
     renderDialog();
     await refuse(2, 'cover_letter');
 
-    expect(screen.getByRole('heading', { name: 'credits.paywall.cover_letter' })).toBeInTheDocument();
-    expect(screen.getByText('credits.notEnough:{"count":2}')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'credits.offer.cover_letter.title' })).toBeInTheDocument();
+    expect(screen.getByText('credits.offer.cost:{"cost":2}')).toBeInTheDocument();
     // A dialog, not a toast: it is announced, and it takes the keyboard.
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true');
   });
@@ -109,7 +109,7 @@ describe('OutOfCreditsDialog', () => {
     renderDialog();
     await refuse(2);
 
-    const buy = await screen.findByRole('button', { name: /credits\.paywall\.buyPack:.*"credits":3/ });
+    const buy = await screen.findByRole('button', { name: /credits\.offer\.pay:/ });
     expect(buy.textContent).toMatch(/29[.,]99/);
     await userEvent.click(buy);
 
@@ -124,22 +124,13 @@ describe('OutOfCreditsDialog', () => {
     );
   });
 
-  it('keeps the other packs one click away', async () => {
-    get.mockResolvedValue({ data: { packs: PACKS } });
-    renderDialog();
-    await refuse(2);
-
-    await userEvent.click(await screen.findByRole('button', { name: 'credits.paywall.otherPacks' }));
-    expect(navigate).toHaveBeenCalledWith('/pricing');
-  });
-
   it('says so, and stays open, when the checkout cannot be opened', async () => {
     get.mockResolvedValue({ data: { packs: PACKS } });
     post.mockRejectedValue(new Error('502'));
     renderDialog();
     await refuse(2);
 
-    await userEvent.click(await screen.findByRole('button', { name: /credits\.paywall\.buyPack/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /credits\.offer\.pay/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('credits.paywall.error');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -150,8 +141,8 @@ describe('OutOfCreditsDialog', () => {
     renderDialog();
     await refuse(2);
 
-    expect(screen.queryByRole('button', { name: /credits\.paywall\.buyPack/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'credits.inviteCta' }));
+    expect(screen.queryByRole('button', { name: /credits\.offer\.pay/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'credits.offer.invite' }));
 
     expect(navigate).toHaveBeenCalledWith('/settings#referral');
   });
@@ -161,14 +152,14 @@ describe('OutOfCreditsDialog', () => {
     renderDialog();
     await refuse(3, 'analysis');
 
-    expect(await screen.findByRole('button', { name: 'credits.inviteCta' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'credits.offer.invite' })).toBeInTheDocument();
   });
 
   it('can be dismissed without going anywhere', async () => {
     renderDialog();
     await refuse(3, 'analysis');
 
-    await userEvent.click(screen.getByRole('button', { name: 'common.close' }));
+    await userEvent.click(screen.getByRole('button', { name: 'credits.offer.notNow' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(navigate).not.toHaveBeenCalled();
@@ -179,5 +170,58 @@ describe('OutOfCreditsDialog', () => {
     await refuse(2);
 
     expect(screen.queryByText(/Not enough credits/)).not.toBeInTheDocument();
+  });
+});
+
+describe('OutOfCreditsDialog packs', () => {
+  const FOUR = [
+    { variant_id: 'p3', credits: 3, price: 2999, currency: 'TRY' },
+    { variant_id: 'p10', credits: 10, price: 7999, currency: 'TRY' },
+    { variant_id: 'p30', credits: 30, price: 17999, currency: 'TRY' },
+    { variant_id: 'p70', credits: 70, price: 34999, currency: 'TRY' },
+  ];
+
+  beforeEach(() => {
+    get.mockResolvedValue({ data: { packs: FOUR } });
+    post.mockResolvedValue({ data: { checkoutUrl: 'https://cvision.lemonsqueezy.com/checkout/x' } });
+  });
+
+  it('lists what the purchase gets before asking for money', async () => {
+    renderDialog();
+    await refuse(3, 'cv_fix');
+    for (const k of ['b1', 'b2', 'b3']) {
+      expect(screen.getByText(`credits.offer.cv_fix.${k}`)).toBeInTheDocument();
+    }
+  });
+
+  it('shows three packs with a price per credit, the smallest that covers the cost picked', async () => {
+    renderDialog();
+    await refuse(3, 'cv_fix');
+    const options = await screen.findAllByRole('radio');
+    expect(options).toHaveLength(3);
+    expect(options[0]).toHaveAttribute('aria-checked', 'true');
+    expect(options[1].textContent).toMatch(/8[.,]00/);
+  });
+
+  it('picks a pack big enough for an expensive action', async () => {
+    renderDialog();
+    await refuse(5, 'analysis');
+    const options = await screen.findAllByRole('radio');
+    expect(options[1]).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('checks out the pack the person chose', async () => {
+    renderDialog();
+    await refuse(3, 'cv_fix');
+    await userEvent.click((await screen.findAllByRole('radio'))[2]);
+    await userEvent.click(screen.getByRole('button', { name: /credits\.offer\.pay/ }));
+    expect(post).toHaveBeenCalledWith('/payment/lemon/create-checkout', { variant_id: 'p30' });
+  });
+
+  it('keeps the packs that do not fit one click away', async () => {
+    renderDialog();
+    await refuse(3, 'cv_fix');
+    await userEvent.click(await screen.findByRole('button', { name: 'credits.paywall.otherPacks' }));
+    expect(navigate).toHaveBeenCalledWith('/pricing');
   });
 });
