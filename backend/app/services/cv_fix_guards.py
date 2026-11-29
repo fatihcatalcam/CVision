@@ -80,6 +80,10 @@ def numbers_in(text: str) -> set[str]:
     return {re.sub(r"[.,]", "", m) for m in _NUMBER_RE.findall(text or "")}
 
 
+def _words_only(text: str) -> str:
+    return " ".join(_WORD_RE.findall(normalize(text)))
+
+
 def _words(text: str) -> set[str]:
     return set(_WORD_RE.findall(normalize(text)))
 
@@ -260,6 +264,27 @@ def get_at(document: dict, path: str) -> Any:
     return obj
 
 
+_BULLET_PATH = re.compile(r"^(.*)\.bullets\[(\d+)\]$")
+
+
+def _copies_a_sibling(card: FixCard, dumped: dict) -> bool:
+    """A bullet rewritten into the text of another bullet of the same job or
+    project: accepting it would say the same thing twice."""
+    m = _BULLET_PATH.match(card.target_path)
+    if not m:
+        return False
+    item = get_at(dumped, m.group(1))
+    bullets = item.get("bullets", []) if isinstance(item, dict) else []
+    for i, sibling in enumerate(bullets):
+        if i == int(m.group(2)) or not isinstance(sibling, str) or not sibling.strip():
+            continue
+        words = _words(sibling)
+        prefixes = {w[:5] for w in words if len(w) >= 5}
+        if _coverage(card.after, words, prefixes, min_len=3) >= 0.6:
+            return True
+    return False
+
+
 def filter_cards(cards: list[FixCard], doc: ResumeDocument, cv_text: str, lang: str = "") -> list[FixCard]:
     """Keep the cards that are safe and still point at what they describe."""
     dumped = doc.model_dump()
@@ -282,6 +307,12 @@ def filter_cards(cards: list[FixCard], doc: ResumeDocument, cv_text: str, lang: 
             # so a card is not "stale" over case or spacing from the start.
             card.before = value
         if card.kind == "rewrite" and not card.after.strip():
+            continue
+        # A "rewrite" that says the same thing back - or only moves a comma or
+        # a capital - is a card that does nothing when accepted.
+        if card.kind == "rewrite" and _words_only(card.after) == _words_only(card.before):
+            continue
+        if card.kind == "rewrite" and _copies_a_sibling(card, dumped):
             continue
         kept.append(card)
     # The model picks the ids and may repeat one; the editor keys on them.

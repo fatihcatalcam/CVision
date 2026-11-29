@@ -86,4 +86,10 @@ describe('useCvFixState', () => {
     act(() => result.current.editDoc(structuredClone(SAMPLE_DOC)));
     expect(result.current.state.cards[0].status).toBe('pending');
   });
+
+  it('leaves out a saved rewrite card that would change nothing', () => {
+    const noop = card({ id: 'n1', after: `  ${OLD.toUpperCase()} ` });
+    const { result } = renderHook(() => useCvFixState(fix([noop, card()])));
+    expect(result.current.state.cards.map((c) => c.id)).toEqual(['c1']);
+  });
 });

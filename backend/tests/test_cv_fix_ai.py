@@ -154,3 +154,23 @@ def test_the_paid_call_has_a_short_timeout_and_no_retries(mock_openai_client):
 
     mock_openai_client.with_options.assert_called_with(timeout=40, max_retries=0)
     assert cv_fix_ai.AI_TIMEOUT_SECONDS * 4 < 200
+
+
+def test_the_prompt_forbids_cards_that_change_nothing(mock_openai_client):
+    """Production 2026-11-29: after the "only reword" rule the model returned
+    many rewrites identical to the line, and cards that moved text between
+    fields - all of them did nothing when accepted."""
+    mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
+
+    ai_cv_fix(TR_CV, [], None)
+
+    system = mock_openai_client.beta.chat.completions.parse.call_args.kwargs["messages"][0]["content"]
+    assert "a change the reader notices" in system
+    assert "Never propose moving text" in system
+
+
+def test_the_prompt_keeps_the_tense_of_the_line(mock_openai_client):
+    mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
+    ai_cv_fix(TR_CV, [], None)
+    system = mock_openai_client.beta.chat.completions.parse.call_args.kwargs["messages"][0]["content"]
+    assert "Keep the tense of the line" in system

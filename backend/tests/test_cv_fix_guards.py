@@ -220,3 +220,29 @@ def test_a_date_range_card_on_a_date_field_is_moved_to_its_job():
              fields=[CardField(key="dates", label="Tarihler", kind="date_range", options=[])])
     kept = filter_cards([c], doc(), CV)
     assert kept[0].target_path == "experience[exp_1]"
+
+
+def test_a_rewrite_that_changes_nothing_is_dropped():
+    # Production 2026-11-29: a "Tighten the first bullet" card whose after was
+    # the bullet itself; accepting it did nothing.
+    same = card(after="Stok takibi yaptım")
+    spaced = card(id="c2", after="  stok takibi   yaptım ")
+    assert filter_cards([same, spaced], doc(), CV) == []
+
+
+def test_a_rewrite_that_only_changes_punctuation_is_dropped():
+    c = card(after="Stok takibi yaptım.")
+    assert filter_cards([c], doc(), CV) == []
+
+
+def test_a_rewrite_that_rewords_survives():
+    c = card(after="Stok takibini düzenli olarak yürüttüm")
+    assert [k.id for k in filter_cards([c], doc(), CV)] == ["card_1"]
+
+
+def test_a_rewrite_that_copies_a_sibling_bullet_is_dropped():
+    # Live run 2026-11-29: a project line was "rewritten" into the text of the
+    # next bullet of the same project, so accepting it duplicated that bullet.
+    c = card(target_path="experience[exp_1].bullets[0]", before="Stok takibi yaptım",
+             after="Kampanya bütçesini %20 verimle yönettim")
+    assert filter_cards([c], doc(), CV) == []

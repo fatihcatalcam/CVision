@@ -37,8 +37,16 @@ function withStale(doc: ResumeDocument, cards: CardState[]): CardState[] {
   return changed ? out : cards;
 }
 
+// Case, accents, punctuation and spacing do not count as a change.
+const fold = (x: string) =>
+  x.replace(/ı/g, 'i').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const same = (a: string, b: string) => fold(a) === fold(b);
+
 export function initialState(fix: CvFix): CvFixState {
-  return { doc: fix.document, cards: fix.cards, template: fix.template, flash: null, version: 0 };
+  // Fixes saved before the server dropped them can hold a "rewrite" whose
+  // after is its before: a card that does nothing when accepted. Leave it out.
+  const cards = fix.cards.filter((c) => !(c.kind === 'rewrite' && same(c.after, c.before)));
+  return { doc: fix.document, cards, template: fix.template, flash: null, version: 0 };
 }
 
 export function useCvFixState(fix: CvFix) {
