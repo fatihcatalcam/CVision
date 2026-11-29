@@ -918,6 +918,7 @@ const en = {
       downloading: "Preparing…",
       pages_one: "{{count}} page",
       pages_other: "{{count}} pages",
+      overflow: "Doesn't fit on one page; try shortening a few lines",
       loading: "Loading",
       loadFailed: "We couldn't open your fixed CV.",
     },

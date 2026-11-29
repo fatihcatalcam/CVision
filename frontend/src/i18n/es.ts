@@ -915,6 +915,7 @@ const es = {
       downloading: "Preparando…",
       pages_one: "{{count}} página",
       pages_other: "{{count}} páginas",
+      overflow: "No cabe en una página; prueba a acortar algunas líneas",
       loading: "Cargando",
       loadFailed: "No pudimos abrir tu CV corregido.",
     },

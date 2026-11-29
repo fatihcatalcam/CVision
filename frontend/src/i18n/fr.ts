@@ -915,6 +915,7 @@ const fr = {
       downloading: "Préparation…",
       pages_one: "{{count}} page",
       pages_other: "{{count}} pages",
+      overflow: "Ne tient pas sur une page ; raccourcis quelques lignes",
       loading: "Chargement",
       loadFailed: "Nous n'avons pas pu ouvrir ton CV corrigé.",
     },

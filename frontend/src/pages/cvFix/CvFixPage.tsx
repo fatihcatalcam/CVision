@@ -10,7 +10,7 @@ import { useCvFixState } from '../../components/cvFix/useCvFixState';
 import { ContentTab } from '../../components/cvFix/ContentTab';
 import { DesignTab } from '../../components/cvFix/DesignTab';
 import { useAutosave } from '../../components/cvFix/useAutosave';
-import { countPages, downloadPdf } from '../../components/cvFix/downloadPdf';
+import { downloadPdf, fitToOnePage, type Fit } from '../../components/cvFix/downloadPdf';
 import { track } from '../../utils/track';
 
 /**
@@ -28,17 +28,19 @@ function Editor({ fix }: { fix: CvFix }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answersLeft, setAnswersLeft] = useState(fix.answers_left);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [pages, setPages] = useState(1);
+  const [{ fit: fitLevel, pages }, setFit] = useState<Fit>({ fit: 0, pages: 1 });
   const [downloading, setDownloading] = useState(false);
   const { status: saveStatus } = useAutosave(fix.id, state);
 
-  // The real page count comes from rendering the PDF, so the preview can show
-  // where the pages break. Debounced: rendering a PDF per keystroke is waste.
+  // The real page count comes from rendering the PDF. A CV that spills onto a
+  // second page is tightened, as little as it takes, to stay on one; the
+  // preview is drawn at the same level, so it shows what will be downloaded.
+  // Debounced: rendering a PDF per keystroke is waste.
   useEffect(() => {
     let live = true;
     const timer = setTimeout(() => {
-      countPages(state.doc, state.template, fix.language)
-        .then((n) => { if (live) setPages(n); })
+      fitToOnePage(state.doc, state.template, fix.language)
+        .then((f) => { if (live) setFit(f); })
         .catch(() => {});
     }, 800);
     return () => { live = false; clearTimeout(timer); };
@@ -47,8 +49,8 @@ function Editor({ fix }: { fix: CvFix }) {
   const download = async () => {
     setDownloading(true);
     try {
-      const { pages: n } = await downloadPdf(state.doc, state.template, fix.language);
-      setPages(n);
+      const { pages: n } = await downloadPdf(state.doc, state.template, fix.language, fitLevel);
+      setFit((f) => (f.pages === n ? f : { ...f, pages: n }));
       track('cv_fix_download', { template: state.template });
     } finally {
       setDownloading(false);
@@ -83,6 +85,7 @@ function Editor({ fix }: { fix: CvFix }) {
       template={state.template}
       lang={fix.language}
       pages={pages}
+      fit={fitLevel}
       selectedPath={tab === 'suggestions' ? selected?.target_path ?? null : null}
       flash={state.flash}
     />
@@ -104,7 +107,12 @@ function Editor({ fix }: { fix: CvFix }) {
           <span className={`hidden sm:inline text-xs ${saveStatus === 'error' ? 'text-[#b45309]' : 'text-[#6B6A65]'}`} role="status">
             {t(`cvFix.save.${saveStatus}`)}
           </span>
-          <span className="hidden sm:inline text-xs text-[#6B6A65] tabular-nums">{t('cvFix.page.pages', { count: pages })}</span>
+          <span
+            className={`hidden sm:inline text-xs tabular-nums ${pages > 1 ? 'text-[#b45309]' : 'text-[#6B6A65]'}`}
+            title={pages > 1 ? t('cvFix.page.overflow') : undefined}
+          >
+            {t('cvFix.page.pages', { count: pages })}
+          </span>
           <button
             type="button"
             onClick={() => setPreviewOpen(true)}

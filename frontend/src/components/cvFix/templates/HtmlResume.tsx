@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
 import { cssFamily } from './fonts';
 import {
-  PAGE_WIDTH, TEMPLATES, contactParts, dateRange, headingsFor, printable, upper,
+  PAGE_WIDTH, TEMPLATES, contactParts, dateRange, fitTokens, headingsFor, printable, upper,
   type HeadingKey, type TemplateTokens,
 } from './tokens';
 
@@ -19,6 +19,8 @@ interface Props {
   doc: ResumeDocument;
   template: TemplateId;
   lang: string | null;
+  /** How far the template is tightened to stay on one page (fitTokens). */
+  fit?: number;
 }
 
 function Heading({ t, lang, children }: { t: TemplateTokens; lang: string | null; children: string }) {
@@ -51,7 +53,7 @@ function Bullets({ items, basePath }: { items: string[]; basePath: string }) {
   const shown = items.map((b, i) => [b, i] as const).filter(([b]) => b.trim());
   if (!shown.length) return null;
   return (
-    <ul style={{ margin: '2pt 0 0', paddingLeft: '12pt' }}>
+    <ul style={{ margin: '2pt 0 0', paddingLeft: '12pt', listStyleType: 'disc' }}>
       {shown.map(([b, i]) => (
         <li key={i} data-cv-path={`${basePath}.bullets[${i}]`} style={{ margin: '1pt 0' }}>{b}</li>
       ))}
@@ -59,8 +61,8 @@ function Bullets({ items, basePath }: { items: string[]; basePath: string }) {
   );
 }
 
-export function HtmlResume({ doc, template, lang }: Props) {
-  const t = TEMPLATES[template];
+export function HtmlResume({ doc, template, lang, fit = 0 }: Props) {
+  const t = fitTokens(TEMPLATES[template], fit);
   const h = headingsFor(lang);
   const section = (key: HeadingKey, body: ReactNode) => (
     <section data-cv-path={key}>

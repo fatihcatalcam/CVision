@@ -155,3 +155,32 @@ export function printable(doc: ResumeDocument) {
 export function contactParts(contact: { location: string; email: string; phone: string; links: { label: string; url: string }[] }): string[] {
   return [contact.location, contact.email, contact.phone, ...contact.links.map((l) => l.url || l.label)].filter(Boolean);
 }
+
+/**
+ * How far a template may be tightened to keep a CV on one page. Level 0 is the
+ * template as designed; each level takes a little off the type and more off
+ * the spacing, down to floors below which the page stops being comfortable to
+ * read. Colours, fonts and heading style never change: it is the same template.
+ */
+export const MAX_FIT = 4;
+
+const FLOOR = { baseSize: 8.5, lineHeight: 1.25, pagePadding: 28 };
+
+export function fitTokens(t: TemplateTokens, level: number): TemplateTokens {
+  const n = Math.min(Math.max(0, Math.floor(level)), MAX_FIT);
+  if (n === 0) return t;
+  const type = 1 - 0.025 * n;
+  const space = 1 - 0.12 * n;
+  const baseSize = Math.max(FLOOR.baseSize, Math.min(t.baseSize, t.baseSize * type));
+  return {
+    ...t,
+    baseSize,
+    nameSize: t.nameSize * type,
+    headlineSize: Math.max(baseSize, t.headlineSize * type),
+    headingSize: Math.max(baseSize, t.headingSize * type),
+    lineHeight: Math.max(FLOOR.lineHeight, Math.min(t.lineHeight, t.lineHeight - 0.03 * n)),
+    pagePadding: Math.max(FLOOR.pagePadding, Math.min(t.pagePadding, t.pagePadding * (1 - 0.08 * n))),
+    sectionGap: t.sectionGap * space,
+    itemGap: t.itemGap * space,
+  };
+}

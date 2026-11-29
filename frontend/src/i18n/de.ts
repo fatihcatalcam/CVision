@@ -915,6 +915,7 @@ const de = {
       downloading: "Wird vorbereitet…",
       pages_one: "{{count}} Seite",
       pages_other: "{{count}} Seiten",
+      overflow: "Passt nicht auf eine Seite – kürze ein paar Zeilen",
       loading: "Wird geladen",
       loadFailed: "Wir konnten deinen überarbeiteten Lebenslauf nicht öffnen.",
     },

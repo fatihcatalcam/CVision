@@ -20,9 +20,10 @@ vi.mock('../../services/cvFixApi', async () => {
   };
 });
 
-const downloadPdf = vi.fn().mockResolvedValue({ pages: 2 });
+const downloadPdf = vi.fn().mockResolvedValue({ pages: 1 });
+const fitToOnePage = vi.fn().mockResolvedValue({ fit: 0, pages: 1 });
 vi.mock('../../components/cvFix/downloadPdf', () => ({
-  countPages: vi.fn().mockResolvedValue(1),
+  fitToOnePage: (...a: unknown[]) => fitToOnePage(...a),
   downloadPdf: (...a: unknown[]) => downloadPdf(...a),
   pdfFileName: (n: string) => `${n}_CV.pdf`,
 }));
@@ -138,8 +139,27 @@ describe('CvFixPage', () => {
     getCvFix.mockResolvedValue(fix([card()]));
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: /cvFix.page.download/ }));
-    await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr'));
+    await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr', 0));
     expect(track).toHaveBeenCalledWith('cv_fix_download', { template: 'modern' });
+  });
+
+  it('downloads and previews a CV tightened to one page at the same level', async () => {
+    fitToOnePage.mockResolvedValueOnce({ fit: 3, pages: 1 });
+    getCvFix.mockResolvedValue(fix([card()]));
+    const { container } = renderPage();
+    await waitFor(() => expect(fitToOnePage).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr'), { timeout: 3000 });
+    const paper = () => container.querySelector('.cv-paper') as HTMLElement;
+    await waitFor(() => expect(paper().style.fontSize).not.toBe('9.5pt'));
+    await userEvent.click(screen.getByRole('button', { name: /cvFix.page.download/ }));
+    await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr', 3));
+  });
+
+  it('warns when the CV still runs past one page', async () => {
+    fitToOnePage.mockResolvedValueOnce({ fit: 0, pages: 2 });
+    getCvFix.mockResolvedValue(fix([card()]));
+    renderPage();
+    const label = await screen.findByText(/^cvFix.page.pages:2$/, {}, { timeout: 3000 });
+    expect(label).toHaveAttribute('title', 'cvFix.page.overflow');
   });
 
   it('hides the highlight while another tab is open', async () => {

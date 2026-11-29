@@ -2,7 +2,7 @@ import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { ReactNode } from 'react';
 import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
 import {
-  TEMPLATES, contactParts, dateRange, headingsFor, printable, upper,
+  TEMPLATES, contactParts, dateRange, fitTokens, headingsFor, printable, upper,
   type HeadingKey, type TemplateTokens,
 } from './tokens';
 
@@ -53,10 +53,12 @@ interface Props {
   doc: ResumeDocument;
   template: TemplateId;
   lang: string | null;
+  /** How far the template is tightened to stay on one page (fitTokens). */
+  fit?: number;
 }
 
-export function PdfResume({ doc, template, lang }: Props) {
-  const t = TEMPLATES[template];
+export function PdfResume({ doc, template, lang, fit = 0 }: Props) {
+  const t = fitTokens(TEMPLATES[template], fit);
   const s = styles(t);
   const h = headingsFor(lang);
   const contact = contactParts(doc.contact);

@@ -5,6 +5,8 @@ import { renderToBuffer } from '@react-pdf/renderer';
 import { PdfResume } from './PdfResume';
 import { registerPdfFonts } from './pdfFonts';
 import { SAMPLE_DOC, longSampleDoc } from './sampleDoc';
+import { findFit } from '../downloadPdf';
+import type { TemplateId } from '../../../services/cvFixApi';
 
 const require = createRequire(import.meta.url);
 
@@ -35,4 +37,29 @@ describe('PdfResume', () => {
     const pdf = await renderToBuffer(<PdfResume doc={{ ...SAMPLE_DOC, experience: [] }} template="klasik" lang="tr" />);
     expect(pages(pdf)).toBe(1);
   }, 30000);
+
+  for (const template of ['klasik', 'modern', 'kompakt'] as const) {
+    it(`pulls a ${template} CV that just spills over back onto one page`, async () => {
+      const count = (doc: ReturnType<typeof longSampleDoc>, t: TemplateId) => async (fit: number) =>
+        pages(await renderToBuffer(<PdfResume doc={doc} template={t} lang="tr" fit={fit} />));
+      // The fewest jobs that push the template as designed onto a second page.
+      let doc = SAMPLE_DOC;
+      for (let jobs = 3; jobs <= 9; jobs++) {
+        doc = { ...SAMPLE_DOC, experience: longSampleDoc().experience.slice(0, jobs) };
+        if ((await count(doc, template)(0)) > 1) break;
+      }
+      expect(await count(doc, template)(0)).toBe(2);
+      const result = await findFit(count(doc, template));
+      expect(result.pages).toBe(1);
+      expect(result.fit).toBeGreaterThan(0);
+    }, 60000);
+  }
+
+  it('leaves a CV far past one page at the designed size', async () => {
+    const long = longSampleDoc();
+    const doc = { ...long, experience: [...long.experience, ...long.experience.map((e) => ({ ...e, id: `${e.id}_b` }))] };
+    const result = await findFit(async (fit) => pages(await renderToBuffer(<PdfResume doc={doc} template="modern" lang="tr" fit={fit} />)));
+    expect(result.fit).toBe(0);
+    expect(result.pages).toBeGreaterThanOrEqual(2);
+  }, 60000);
 });

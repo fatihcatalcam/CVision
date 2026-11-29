@@ -40,11 +40,12 @@ interface Props {
   template: TemplateId;
   lang: string | null;
   pages: number;
+  fit?: number;
   selectedPath: string | null;
   flash: { path: string; key: number } | null;
 }
 
-export function PreviewPane({ doc, template, lang, pages, selectedPath, flash }: Props) {
+export function PreviewPane({ doc, template, lang, pages, fit = 0, selectedPath, flash }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -87,7 +88,7 @@ export function PreviewPane({ doc, template, lang, pages, selectedPath, flash }:
     box.style.opacity = '1';
     box.dataset.target = el.dataset.cvPath ?? selectedPath ?? '';
     scrollRef.current?.scrollTo?.({ top: Math.max(0, y - 48), behavior: reduce ? 'auto' : 'smooth' });
-  }, [selectedPath, doc, template, scale, reduce]);
+  }, [selectedPath, doc, template, fit, scale, reduce]);
 
   // Flash the line that just changed.
   useEffect(() => {
@@ -112,7 +113,7 @@ export function PreviewPane({ doc, template, lang, pages, selectedPath, flash }:
           className="shadow-[0_1px_6px_rgba(0,0,0,0.12)]"
           style={{ width: PAPER_W, minHeight: PAGE_H * pages, transform: `scale(${scale})`, transformOrigin: 'top left', background: '#fff' }}
         >
-          <HtmlResume doc={doc} template={template} lang={lang} />
+          <HtmlResume doc={doc} template={template} lang={lang} fit={fit} />
         </div>
 
         {Array.from({ length: Math.max(0, pages - 1) }, (_, i) => (

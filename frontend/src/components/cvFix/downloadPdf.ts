@@ -1,11 +1,12 @@
 import type { ResumeDocument, TemplateId } from '../../services/cvFixApi';
+import { MAX_FIT } from './templates/tokens';
 
 /**
  * PDF rendering in the browser. react-pdf is large, so it and the PDF template
  * are only loaded the first time someone counts pages or downloads.
  */
 
-async function renderBlob(doc: ResumeDocument, template: TemplateId, lang: string | null): Promise<Blob> {
+async function renderBlob(doc: ResumeDocument, template: TemplateId, lang: string | null, fit: number): Promise<Blob> {
   const [{ pdf }, { createElement }, { PdfResume }, { registerPdfFonts }] = await Promise.all([
     import('@react-pdf/renderer'),
     import('react'),
@@ -14,7 +15,7 @@ async function renderBlob(doc: ResumeDocument, template: TemplateId, lang: strin
   ]);
   registerPdfFonts();
   // PdfResume returns a <Document>; react-pdf's pdf() types want that element type.
-  const element = createElement(PdfResume, { doc, template, lang }) as unknown as Parameters<typeof pdf>[0];
+  const element = createElement(PdfResume, { doc, template, lang, fit }) as unknown as Parameters<typeof pdf>[0];
   return pdf(element).toBlob();
 }
 
@@ -29,12 +30,40 @@ export function pdfFileName(fullName: string): string {
   return name ? `${name}_CV.pdf` : 'CV.pdf';
 }
 
-export async function countPages(doc: ResumeDocument, template: TemplateId, lang: string | null): Promise<number> {
-  return pageCount(await renderBlob(doc, template, lang));
+export interface Fit {
+  /** The fitTokens level the CV is printed at. */
+  fit: number;
+  pages: number;
 }
 
-export async function downloadPdf(doc: ResumeDocument, template: TemplateId, lang: string | null): Promise<{ pages: number }> {
-  const blob = await renderBlob(doc, template, lang);
+/**
+ * The least tightening that puts the CV on one page, given a way to count the
+ * pages at a level. Most CVs fit as designed, so that is tried first and is
+ * the only render they cost; otherwise the tightest level is tried, then the
+ * levels between are bisected. A CV that does not reach one page even at the
+ * tightest level keeps the template as designed: smaller type would only make
+ * every page of it harder to read.
+ */
+export async function findFit(count: (fit: number) => Promise<number>): Promise<Fit> {
+  const designed = await count(0);
+  if (designed <= 1) return { fit: 0, pages: designed };
+  if ((await count(MAX_FIT)) > 1) return { fit: 0, pages: designed };
+  let lo = 0; // overflows
+  let hi = MAX_FIT; // fits
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if ((await count(mid)) <= 1) hi = mid;
+    else lo = mid;
+  }
+  return { fit: hi, pages: 1 };
+}
+
+export function fitToOnePage(doc: ResumeDocument, template: TemplateId, lang: string | null): Promise<Fit> {
+  return findFit(async (fit) => pageCount(await renderBlob(doc, template, lang, fit)));
+}
+
+export async function downloadPdf(doc: ResumeDocument, template: TemplateId, lang: string | null, fit: number): Promise<{ pages: number }> {
+  const blob = await renderBlob(doc, template, lang, fit);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

@@ -932,6 +932,7 @@ const tr = {
       downloading: "Hazırlanıyor…",
       pages_one: "{{count}} sayfa",
       pages_other: "{{count}} sayfa",
+      overflow: "Tek sayfaya sığmıyor, birkaç satırı kısaltmayı dene",
       loading: "Yükleniyor",
       loadFailed: "Düzeltilmiş CV açılamadı.",
     },

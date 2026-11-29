@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { HtmlResume } from './HtmlResume';
-import { headingsFor } from './tokens';
+import { MAX_FIT, headingsFor } from './tokens';
 import type { ResumeDocument } from '../../../services/cvFixApi';
 
 function doc(over: Partial<ResumeDocument> = {}): ResumeDocument {
@@ -81,5 +81,18 @@ describe('HtmlResume', () => {
     const { container } = render(<HtmlResume doc={doc({ other })} template="modern" lang="tr" />);
     expect(container.querySelector('[data-cv-path="other[1]"]')?.textContent).toContain('Yılın çalışanı');
     expect(container.querySelector('[data-cv-path="other[0]"]')).toBeNull();
+  });
+
+  it('marks bullets the way the PDF does, whatever the page CSS resets', () => {
+    const { container } = render(<HtmlResume doc={doc()} template="modern" lang="tr" />);
+    expect((container.querySelector('ul') as HTMLElement).style.listStyleType).toBe('disc');
+  });
+
+  it('draws a CV tightened to one page smaller than the template as designed', () => {
+    const size = (fit: number) => {
+      const { container } = render(<HtmlResume doc={doc()} template="modern" lang="tr" fit={fit} />);
+      return parseFloat((container.querySelector('.cv-paper') as HTMLElement).style.fontSize);
+    };
+    expect(size(MAX_FIT)).toBeLessThan(size(0));
   });
 });
