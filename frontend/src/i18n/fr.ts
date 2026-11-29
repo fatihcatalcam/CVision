@@ -262,6 +262,7 @@ const fr = {
       priceAnalysis: 'Analyse de CV',
       priceMatch: 'Comparaison avec l\'offre',
       priceCoverLetter: 'Lettre de motivation',
+      priceCvFix: "CV corrigé (PDF)",
     },
     backToDashboard: 'Retour au tableau de bord',
     title: 'Paramètres du compte',
@@ -439,6 +440,8 @@ const fr = {
       a9: "La plupart des candidatures sont filtrées par des logiciels ATS et survolées en quelques secondes par les recruteurs. Vérifier ton CV d'abord te montre les lacunes et les corrige, pour que tu postules avec un document plus solide.",
       q10: "Comment comparer mon CV à une offre d'emploi spécifique ?",
       a10: "Colle ou mets le lien de la description du poste et CVision la compare à ton CV. Tu obtiens un score de correspondance, les mots-clés manquants, une analyse des écarts et l'option de générer une lettre de motivation pour ce poste.",
+      q11: "Pouvez-vous corriger mon CV à ma place ?",
+      a11: "Oui. Après une analyse, l'étape « On corrige ton CV » de ton rapport réécrit ton CV dans un modèle compatible ATS en corrigeant les problèmes relevés par le rapport. Tu acceptes ou ignores chaque modification, tu réponds à quelques questions courtes sur les informations manquantes et tu télécharges le résultat en PDF. Rien qui ne figure pas dans ton CV n'est ajouté. Cela coûte 3 crédits et débloque aussi le rapport complet.",
     },
   },
 
@@ -681,7 +684,7 @@ const fr = {
 
     terms: {
       title: "Conditions d'utilisation",
-      lastUpdated: 'Dernière mise à jour : 6 novembre 2026',
+      lastUpdated: 'Dernière mise à jour : 29 novembre 2026',
       s1Heading: '1. Acceptation',
       s1Body: "En accédant à CVision ou en utilisant nos services, tu acceptes ces conditions d'utilisation. Si tu n'acceptes pas ces conditions, merci de ne pas utiliser le service.",
       s2Heading: '2. Description du service',
@@ -702,7 +705,7 @@ const fr = {
       s5Heading: '5. Propriété des données de CV',
       s5Body: "Les fichiers de CV et le contenu que tu télécharges t'appartiennent. Tu accordes à CVision uniquement la licence limitée nécessaire pour fournir le service. Le contenu de ton CV n'est pas utilisé pour la publicité, les données d'entraînement ou tout autre objectif. Lorsque tu supprimes ton compte, toutes tes données sont définitivement supprimées sous 30 jours.",
       s6Heading: '6. Tarification et crédits',
-      s6Body1: "CVision fonctionne avec des crédits ; il n'y a pas d'abonnement récurrent. Chaque nouveau compte reçoit des crédits gratuits. Les actions telles qu'une analyse, une comparaison avec une offre d'emploi ou une lettre de motivation générée déduisent des crédits de votre solde ; le coût actuel de chacune est publié sur la page tarifs.",
+      s6Body1: "CVision fonctionne avec des crédits ; il n'y a pas d'abonnement récurrent. Chaque nouveau compte reçoit des crédits gratuits. Les actions telles qu'une analyse, une comparaison avec une offre d'emploi, une lettre de motivation générée ou un CV corrigé déduisent des crédits de votre solde ; le coût actuel de chacune est publié sur la page tarifs.",
       s6Body2: "Les crédits supplémentaires sont vendus en packs à paiement unique. Les paiements sont traités en toute sécurité via Lemon Squeezy, qui agit en tant que revendeur officiel ; vos données bancaires ne sont jamais stockées sur nos serveurs. Comme il n'existe pas d'abonnement récurrent, il n'y a rien à annuler. Les crédits achetés n'expirent pas. Les demandes de remboursement sont traitées par Lemon Squeezy en tant que revendeur officiel, selon ses propres conditions ; vous pouvez également nous écrire à notre adresse d'assistance.",
       s7Heading: "7. Résultats d'analyse IA",
       s7Body: "Les résultats d'analyse, scores, suggestions de carrière et recommandations d'amélioration produits par CVision sont générés automatiquement par des modèles d'IA. Ces résultats sont fournis à titre informatif uniquement ; ils ne garantissent pas le résultat d'une candidature ou d'une embauche. Aucune garantie n'est donnée quant à l'exactitude des résultats.",

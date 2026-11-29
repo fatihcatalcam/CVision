@@ -262,6 +262,7 @@ const tr = {
       priceAnalysis: 'CV analizi',
       priceMatch: 'İş ilanı eşleştirme',
       priceCoverLetter: 'Ön yazı',
+      priceCvFix: "Düzeltilmiş CV (PDF)",
     },
     backToDashboard: 'Dashboard\'a dön',
     title: 'Hesap Ayarları',
@@ -449,6 +450,8 @@ const tr = {
       a9: 'Başvuruların çoğu ATS yazılımıyla elenir ve işe alım uzmanları tarafından saniyeler içinde göz gezdirilir. Başvurmadan önce yapacağın bir CV kontrolü eksikleri gösterir; düzeltip daha güçlü bir belgeyle başvurursun.',
       q10: 'CV\'mi belirli bir iş ilanıyla nasıl eşleştiririm?',
       a10: 'İş ilanını yapıştır veya bağlantısını ver, CVision onu CV\'nle karşılaştırır. Eşleşme skoru, eksik anahtar kelimeler, boşluk analizi ve o role özel ön yazı oluşturma seçeneği alırsın.',
+      q11: "CV'mi sizin için düzeltebilir misiniz?",
+      a11: "Evet. Analizden sonra raporundaki \"CV'ni biz düzeltelim\" adımıyla CVision, CV'ni raporda bulunan sorunlara göre ATS uyumlu bir şablonda yeniden yazar. Her değişikliği tek tek onaylar ya da reddedersin, eksik bilgiler için birkaç kısa soru cevaplarsın ve sonucu PDF olarak indirirsin. CV'nde olmayan hiçbir bilgi eklenmez. Bu adım 3 kredidir ve raporun tamamını da açar.",
     },
   },
 
@@ -694,7 +697,7 @@ const tr = {
 
     terms: {
       title: 'Kullanım Şartları',
-      lastUpdated: 'Son güncelleme: 6 Kasım 2026',
+      lastUpdated: 'Son güncelleme: 29 Kasım 2026',
       s1Heading: '1. Kabul',
       s1Body: 'CVision\'a erişerek veya hizmetlerimizi kullanarak bu Kullanım Şartlarını kabul etmiş sayılırsınız. Bu şartları kabul etmiyorsanız lütfen hizmeti kullanmayınız.',
       s2Heading: '2. Hizmet Tanımı',
@@ -715,7 +718,7 @@ const tr = {
       s5Heading: '5. CV Verilerinin Mülkiyeti',
       s5Body: 'Yüklediğiniz CV dosyaları ve içerikleri size aittir. CVision\'a yalnızca hizmeti sunmak amacıyla gerekli sınırlı lisansı vermiş olursunuz. CV içerikleriniz reklam, eğitim verisi veya başka bir amaçla kullanılmaz. Hesabınızı sildiğinizde tüm verileriniz 30 gün içinde kalıcı olarak silinir.',
       s6Heading: '6. Ücretlendirme ve Krediler',
-      s6Body1: 'CVision kredi esaslı çalışır; yenilenen bir abonelik yoktur. Kayıt olan her hesaba ücretsiz kredi tanımlanır. Analiz, iş ilanı eşleştirme ve ön yazı oluşturma gibi işlemler bakiyenizden kredi düşer; her işlemin güncel kredi bedeli fiyatlandırma sayfasında yayımlanır.',
+      s6Body1: 'CVision kredi esaslı çalışır; yenilenen bir abonelik yoktur. Kayıt olan her hesaba ücretsiz kredi tanımlanır. Analiz, iş ilanı eşleştirme, ön yazı oluşturma ve CV düzeltme gibi işlemler bakiyenizden kredi düşer; her işlemin güncel kredi bedeli fiyatlandırma sayfasında yayımlanır.',
       s6Body2: 'Ek krediler tek seferlik paketler hâlinde satılır. Ödemeler, kayıtlı satıcı (merchant of record) sıfatıyla hareket eden Lemon Squeezy üzerinden güvenli biçimde işlenir; kart bilgileriniz sunucularımızda saklanmaz. Yenilenen bir abonelik bulunmadığından iptal edilecek bir ödeme de yoktur. Satın alınan krediler son kullanma tarihi taşımaz. İade talepleri, kayıtlı satıcı sıfatıyla Lemon Squeezy tarafından kendi koşulları çerçevesinde değerlendirilir; bize destek adresinden ulaşabilirsiniz.',
       s7Heading: '7. Yapay Zeka Analiz Sonuçları',
       s7Body: 'CVision tarafından üretilen analiz sonuçları, puanlar, kariyer önerileri ve iyileştirme tavsiyeleri yapay zeka modelleri tarafından otomatik olarak oluşturulur. Bu sonuçlar bilgilendirme amaçlıdır; iş başvurusunun sonucunu veya işe alınmayı garanti etmez. Sonuçların doğruluğu konusunda hiçbir garanti verilmemektedir.',

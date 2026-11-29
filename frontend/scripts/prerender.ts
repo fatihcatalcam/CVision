@@ -62,15 +62,15 @@ const BUNDLES: Record<UrlLanguage, Bundle> = { tr, en: en as Bundle };
  * date printed in their own body.
  */
 const LASTMOD: Record<string, string> = {
-  '/': '2026-11-06',
+  '/': '2026-11-29',
   '/try': '2026-11-06',
   '/how-ats-works': '2026-08-14',
   '/ats-uyumlu-cv-nasil-hazirlanir': '2026-11-06',
   '/on-yazi-ornekleri': '2026-11-06',
-  '/pricing': '2026-11-06',
+  '/pricing': '2026-11-29',
   '/about': '2026-11-06',
   '/privacy': '2025-05-28',
-  '/terms': '2026-11-06',
+  '/terms': '2026-11-29',
 };
 
 type Route = {

@@ -262,6 +262,7 @@ const es = {
       priceAnalysis: 'Análisis de CV',
       priceMatch: 'Comparación con la oferta',
       priceCoverLetter: 'Carta de presentación',
+      priceCvFix: "CV corregido (PDF)",
     },
     backToDashboard: 'Volver al panel',
     title: 'Configuración de cuenta',
@@ -439,6 +440,8 @@ const es = {
       a9: 'La mayoría de las solicitudes son filtradas por software ATS y revisadas en segundos por reclutadores. Revisar tu CV primero muestra las carencias y las corrige, para que apliques con un documento más sólido.',
       q10: '¿Cómo comparo mi CV con una oferta de trabajo específica?',
       a10: 'Pega o enlaza la descripción del trabajo y CVision la compara con tu CV. Obtienes una puntuación de coincidencia, las palabras clave que faltan, un análisis de brechas y la opción de generar una carta de presentación para ese puesto.',
+      q11: "¿Podéis corregir mi CV por mí?",
+      a11: "Sí. Después de un análisis, el paso \"Nosotros corregimos tu CV\" de tu informe reescribe tu CV en una plantilla compatible con ATS, corrigiendo los problemas que encontró el informe. Apruebas o descartas cada cambio, respondes unas preguntas breves sobre los datos que faltan y descargas el resultado en PDF. No se añade nada que no esté en tu CV. Cuesta 3 créditos y también abre el informe completo.",
     },
   },
 
@@ -681,7 +684,7 @@ const es = {
 
     terms: {
       title: 'Términos de servicio',
-      lastUpdated: 'Última actualización: 6 de noviembre de 2026',
+      lastUpdated: 'Última actualización: 29 de noviembre de 2026',
       s1Heading: '1. Aceptación',
       s1Body: 'Al acceder a CVision o usar nuestros servicios, aceptas estos Términos de servicio. Si no aceptas estos términos, por favor no uses el servicio.',
       s2Heading: '2. Descripción del servicio',
@@ -702,7 +705,7 @@ const es = {
       s5Heading: '5. Propiedad de los datos del CV',
       s5Body: 'Los archivos de CV y el contenido que subes son tuyos. Otorgas a CVision solo la licencia limitada necesaria para proporcionar el servicio. El contenido de tu CV no se usa para publicidad, datos de entrenamiento u otro fin. Cuando eliminas tu cuenta, todos tus datos se eliminan permanentemente en 30 días.',
       s6Heading: '6. Precios y créditos',
-      s6Body1: 'CVision funciona con créditos; no hay suscripción recurrente. Toda cuenta nueva recibe créditos gratuitos. Acciones como un análisis, una comparación con una oferta de empleo o una carta de presentación descuentan créditos de tu saldo; el coste actual de cada una se publica en la página de precios.',
+      s6Body1: 'CVision funciona con créditos; no hay suscripción recurrente. Toda cuenta nueva recibe créditos gratuitos. Acciones como un análisis, una comparación con una oferta de empleo, una carta de presentación o un CV corregido descuentan créditos de tu saldo; el coste actual de cada una se publica en la página de precios.',
       s6Body2: 'Los créditos adicionales se venden en packs de un solo pago. Los pagos se procesan de forma segura a través de Lemon Squeezy, que actúa como comerciante registrado; los datos de tu tarjeta nunca se guardan en nuestros servidores. Al no existir una suscripción recurrente, no hay nada que cancelar. Los créditos comprados no caducan. Las solicitudes de reembolso las gestiona Lemon Squeezy como comerciante registrado según sus propias condiciones; también puedes escribirnos a nuestra dirección de soporte.',
       s7Heading: '7. Resultados del análisis de IA',
       s7Body: 'Los resultados del análisis, puntuaciones, sugerencias de carrera y recomendaciones de mejora producidos por CVision se generan automáticamente mediante modelos de IA. Estos resultados son solo informativos; no garantizan el resultado de una solicitud de empleo. No se da ninguna garantía sobre la exactitud de los resultados.',

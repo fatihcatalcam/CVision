@@ -262,6 +262,7 @@ const de = {
       priceAnalysis: 'Lebenslauf-Analyse',
       priceMatch: 'Abgleich mit Stellenanzeige',
       priceCoverLetter: 'Anschreiben',
+      priceCvFix: "Überarbeiteter Lebenslauf (PDF)",
     },
     backToDashboard: 'Zurück zum Dashboard',
     title: 'Kontoeinstellungen',
@@ -439,6 +440,8 @@ const de = {
       a9: 'Die meisten Bewerbungen werden von ATS-Software gefiltert und in Sekunden von Recruitern überflogen. Deinen Lebenslauf zuerst zu prüfen zeigt dir die Lücken und behebt sie, damit du dich mit einem stärkeren Dokument bewirbst.',
       q10: 'Wie vergleiche ich meinen Lebenslauf mit einer konkreten Stellenausschreibung?',
       a10: 'Füge die Stellenbeschreibung ein oder verlinke sie und CVision vergleicht sie mit deinem Lebenslauf. Du erhältst einen Match-Score, die fehlenden Keywords, eine Lückenanalyse und die Option, ein Anschreiben für diese Stelle zu generieren.',
+      q11: "Könnt ihr meinen Lebenslauf für mich überarbeiten?",
+      a11: "Ja. Nach einer Analyse schreibt der Schritt \"Wir überarbeiten deinen Lebenslauf\" in deinem Bericht deinen Lebenslauf in einer ATS-freundlichen Vorlage neu und behebt dabei die Punkte aus dem Bericht. Du übernimmst oder verwirfst jede Änderung, beantwortest ein paar kurze Fragen zu fehlenden Angaben und lädst das Ergebnis als PDF herunter. Es wird nichts hinzugefügt, was nicht in deinem Lebenslauf steht. Das kostet 3 Credits und schaltet auch den vollständigen Bericht frei.",
     },
   },
 
@@ -681,7 +684,7 @@ const de = {
 
     terms: {
       title: 'Nutzungsbedingungen',
-      lastUpdated: 'Zuletzt aktualisiert: 6. November 2026',
+      lastUpdated: 'Zuletzt aktualisiert: 29. November 2026',
       s1Heading: '1. Akzeptanz',
       s1Body: 'Durch den Zugriff auf CVision oder die Nutzung unserer Dienste stimmst du diesen Nutzungsbedingungen zu. Wenn du diese Bedingungen nicht akzeptierst, nutze den Dienst bitte nicht.',
       s2Heading: '2. Dienstbeschreibung',
@@ -702,7 +705,7 @@ const de = {
       s5Heading: '5. Eigentum an Lebenslauf-Daten',
       s5Body: 'Die von dir hochgeladenen Lebenslauf-Dateien und Inhalte gehören dir. Du gewährst CVision nur die begrenzte Lizenz, die zur Erbringung des Dienstes erforderlich ist. Deine Lebenslauf-Inhalte werden nicht für Werbung, Trainingsdaten oder andere Zwecke verwendet. Wenn du dein Konto löschst, werden alle deine Daten innerhalb von 30 Tagen dauerhaft gelöscht.',
       s6Heading: '6. Preise und Credits',
-      s6Body1: 'CVision läuft über Credits; es gibt kein wiederkehrendes Abonnement. Jedes neue Konto erhält kostenlose Credits. Aktionen wie eine Analyse, ein Stellenabgleich oder ein erzeugtes Anschreiben ziehen Credits von deinem Guthaben ab; die aktuellen Kosten stehen auf der Preisseite.',
+      s6Body1: 'CVision läuft über Credits; es gibt kein wiederkehrendes Abonnement. Jedes neue Konto erhält kostenlose Credits. Aktionen wie eine Analyse, ein Stellenabgleich, ein erzeugtes Anschreiben oder ein überarbeiteter Lebenslauf ziehen Credits von deinem Guthaben ab; die aktuellen Kosten stehen auf der Preisseite.',
       s6Body2: 'Zusätzliche Credits werden als einmalige Pakete verkauft. Zahlungen werden sicher über Lemon Squeezy abgewickelt, das als eingetragener Händler (Merchant of Record) agiert; deine Kartendaten werden nie auf unseren Servern gespeichert. Da es kein wiederkehrendes Abonnement gibt, gibt es auch nichts zu kündigen. Gekaufte Credits verfallen nicht. Rückerstattungsanfragen bearbeitet Lemon Squeezy als Merchant of Record nach den eigenen Bedingungen; du kannst uns auch über unsere Support-Adresse erreichen.',
       s7Heading: '7. KI-Analyseergebnisse',
       s7Body: 'Von CVision erstellte Analyseergebnisse, Scores, Karrierevorschläge und Verbesserungsempfehlungen werden automatisch von KI-Modellen generiert. Diese Ergebnisse dienen nur zu Informationszwecken; sie garantieren nicht den Ausgang einer Bewerbung. Es wird keine Gewähr für die Richtigkeit der Ergebnisse übernommen.',

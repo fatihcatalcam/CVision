@@ -262,6 +262,7 @@ const en = {
       priceAnalysis: 'CV analysis',
       priceMatch: 'Job ad match',
       priceCoverLetter: 'Cover letter',
+      priceCvFix: "Fixed CV (PDF)",
     },
     backToDashboard: 'Back to Dashboard',
     title: 'Account Settings',
@@ -442,6 +443,8 @@ const en = {
       a9: 'Most applications are filtered by ATS software and skimmed in seconds by recruiters. Checking your CV first shows you the gaps and fixes them, so you apply with a stronger document.',
       q10: 'How do I match my CV to a specific job posting?',
       a10: 'Paste or link the job description and CVision compares it to your CV. You get a match score, the keywords you are missing, a gap analysis, and the option to generate a cover letter for that role.',
+      q11: "Can you fix my CV for me?",
+      a11: "Yes. After an analysis, the \"Let us fix your CV\" step on your report rewrites your CV in an ATS-friendly template, fixing the issues the report found. You approve or dismiss each change, answer a few short questions about missing details, and download the result as a PDF. Nothing that isn't in your CV is added. It costs 3 credits and also opens the full report.",
     },
   },
 
@@ -684,7 +687,7 @@ const en = {
 
     terms: {
       title: 'Terms of Service',
-      lastUpdated: 'Last updated: November 6, 2026',
+      lastUpdated: 'Last updated: November 29, 2026',
       s1Heading: '1. Acceptance',
       s1Body: 'By accessing CVision or using our services, you agree to be bound by these Terms of Service. If you do not accept these terms, please do not use the service.',
       s2Heading: '2. Service Description',
@@ -705,7 +708,7 @@ const en = {
       s5Heading: '5. Ownership of CV Data',
       s5Body: 'The CV files and content you upload belong to you. You grant CVision only the limited licence necessary to provide the service. Your CV content is not used for advertising, training data, or any other purpose. When you delete your account, all your data is permanently deleted within 30 days.',
       s6Heading: '6. Pricing and Credits',
-      s6Body1: 'CVision runs on credits; there is no recurring subscription. Every new account is granted free credits. Actions such as an analysis, a job-description match or a generated cover letter deduct credits from your balance; the current cost of each is published on the pricing page.',
+      s6Body1: 'CVision runs on credits; there is no recurring subscription. Every new account is granted free credits. Actions such as an analysis, a job-description match, a generated cover letter or a fixed CV deduct credits from your balance; the current cost of each is published on the pricing page.',
       s6Body2: 'Additional credits are sold as one-off packs. Payments are processed securely through Lemon Squeezy, acting as merchant of record; your card details are never stored on our servers. As there is no recurring subscription, there is nothing to cancel. Purchased credits do not expire. Refund requests are handled by Lemon Squeezy as merchant of record under its own terms; you can also reach us at our support address.',
       s7Heading: '7. AI Analysis Results',
       s7Body: 'Analysis results, scores, career suggestions, and improvement recommendations produced by CVision are generated automatically by AI models. These results are for informational purposes only; they do not guarantee the outcome of a job application or employment. No warranty is given regarding the accuracy of the results.',

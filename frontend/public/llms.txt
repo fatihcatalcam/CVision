@@ -42,7 +42,8 @@ you buy credits once and spend them as you need them.
   analysis. A visitor who tried CVision at /try first spends 2 of them opening
   that report in full. There are no recurring free credits.
 - What things cost, in credits: CV analysis 3, which includes the full report;
-  job-description matching 2; AI cover letter 2.
+  job-description matching 2; AI cover letter 2; fixed CV 3 (only after an
+  analysis, and it also opens that analysis's full report).
 - Extra credits are sold in one-off packs, billed via
   [Lemon Squeezy](https://www.lemonsqueezy.com) as merchant of record. Current
   pack sizes and prices: [pricing.md](https://www.cvisionapp.com/pricing.md),
@@ -59,6 +60,12 @@ you buy credits once and spend them as you need them.
   analysis.
 - AI cover-letter generation: a tailored cover letter from a CV and a job
   description.
+- Fixed CV: after an analysis, the CV is rewritten into an ATS-friendly,
+  single-column template (three to choose from), fixing what the report found.
+  The person approves or dismisses each change, answers a few short questions
+  about missing details (never asked for numbers), edits anything by hand, and
+  downloads a text-based PDF. Nothing that is not in the CV or in the person's
+  own answers is added.
 
 ## Key facts
 

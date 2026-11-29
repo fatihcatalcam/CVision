@@ -206,10 +206,10 @@ describe('PricingPage with a pack smaller than an application', () => {
 
   it('describes it in analyses rather than as zero applications', async () => {
     renderPage();
-    await screen.findByText('3');
-
+    // Wait on the pack's own line: "3" alone now also matches the 3-credit
+    // analysis and fixed-CV prices in the cost strip above the packs.
+    expect(await screen.findByText('packs.worthAnalyses:1')).toBeInTheDocument();
     expect(screen.queryByText('packs.worth:0')).not.toBeInTheDocument();
-    expect(screen.getByText('packs.worthAnalyses:1')).toBeInTheDocument();
   });
 
   it('still features the pack that covers a real search', async () => {

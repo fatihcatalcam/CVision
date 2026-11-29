@@ -219,7 +219,7 @@ export function HomePage() {
         <div id="faq">
           <h2 className="label-sm mb-12">{t('home.faq.label')}</h2>
           <div className="max-w-3xl space-y-8">
-            {([1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const).map((i) => (
+            {([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const).map((i) => (
               <div key={i}>
                 <h3 className="text-base font-semibold mb-2" style={{ color: 'var(--color-foreground)' }}>
                   {t(`home.faq.q${i}`)}

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useCreditPacks } from '../../hooks/useCreditPacks';
 import {
-  FULL_ANALYSIS_COST, MATCH_COST, COVER_LETTER_COST,
+  FULL_ANALYSIS_COST, MATCH_COST, COVER_LETTER_COST, CV_FIX_COST,
 } from '../../constants/credits';
 
 function SectionHeader({ icon: Icon, title, desc }: { icon: any; title: string; desc: string }) {
@@ -428,6 +428,7 @@ export function SettingsPage() {
                   { label: t('settings.credits.priceAnalysis'), cost: FULL_ANALYSIS_COST },
                   { label: t('settings.credits.priceMatch'), cost: MATCH_COST },
                   { label: t('settings.credits.priceCoverLetter'), cost: COVER_LETTER_COST },
+                  { label: t('settings.credits.priceCvFix'), cost: CV_FIX_COST },
                 ].map(({ label, cost }) => (
                   <div key={label} className="flex justify-between text-xs">
                     <span className="text-[#6B6A65] dark:text-[#908d89]">{label}</span>

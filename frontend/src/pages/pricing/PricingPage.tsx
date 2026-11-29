@@ -8,7 +8,7 @@ import { useCreditPacks, formatPrice, type CreditPack } from '../../hooks/useCre
 import { startCheckout } from '../../utils/checkout';
 import { ArrowLeft, Loader2, Shield, Lock } from 'lucide-react';
 import {
-  FULL_ANALYSIS_COST, FULL_APPLICATION_COST, MATCH_COST, COVER_LETTER_COST,
+  FULL_ANALYSIS_COST, FULL_APPLICATION_COST, MATCH_COST, COVER_LETTER_COST, CV_FIX_COST,
 } from '../../constants/credits';
 
 /**
@@ -114,6 +114,7 @@ export function PricingPage() {
             { label: t('settings.credits.priceAnalysis'), cost: FULL_ANALYSIS_COST },
             { label: t('settings.credits.priceMatch'), cost: MATCH_COST },
             { label: t('settings.credits.priceCoverLetter'), cost: COVER_LETTER_COST },
+            { label: t('settings.credits.priceCvFix'), cost: CV_FIX_COST },
           ].map(({ label, cost }) => (
             <span key={label} className="text-xs text-[#6B6A65] dark:text-[#908d89] whitespace-nowrap">
               {label}{' '}
