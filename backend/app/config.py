@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     # instead, which meant almost nobody could reach it.
     CREDIT_MATCH: int = 2
     CREDIT_COVER_LETTER: int = 2
+    # The CV rewritten into an ATS-friendly template and downloaded as a PDF.
+    # Only offered on a finished analysis; buying it also opens the report.
+    CREDIT_CV_FIX: int = 3
     CREDIT_REWRITE: int = 1
     # Grants
     CREDIT_SIGNUP: int = 3          # one analysis plus its unlock

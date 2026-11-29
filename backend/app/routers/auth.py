@@ -419,6 +419,18 @@ def export_user_data(
                 "created_at": a.created_at.isoformat() if a.created_at else None,
             })
 
+    # The fixed CV is personal data in the same sense as the CV itself.
+    cv_fixes_data = [
+        {
+            "cv_filename": cv.original_filename,
+            "template": cv.cv_fix.template,
+            "document": cv.cv_fix.document,
+            "created_at": cv.cv_fix.created_at.isoformat() if cv.cv_fix.created_at else None,
+        }
+        for cv in cvs
+        if cv.cv_fix is not None and cv.cv_fix.status == "ready"
+    ]
+
     return {
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "user": {
@@ -429,6 +441,7 @@ def export_user_data(
         },
         "total_analyses": len(analyses_data),
         "analyses": analyses_data,
+        "cv_fixes": cv_fixes_data,
     }
 
 

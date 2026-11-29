@@ -77,6 +77,9 @@ class CV(Base):
     analysis_result: Mapped["AnalysisResult | None"] = relationship(
         "AnalysisResult", back_populates="cv", uselist=False, cascade="all, delete-orphan"
     )
+    cv_fix: Mapped["CvFix | None"] = relationship(
+        "CvFix", back_populates="cv", uselist=False, cascade="all, delete-orphan"
+    )
 
     def __repr__(self) -> str:
         return f"<CV(id={self.id}, filename='{self.original_filename}', status='{self.status}')>"
