@@ -1,0 +1,212 @@
+"""
+Guards for "fix my CV": nothing the AI invents reaches the person's CV.
+
+The prompt forbids invented numbers, names and entries, but a prompt is a
+request, not a guarantee. These checks run on every AI output against the CV's
+own text (and, for answered questions, the person's answer):
+
+- card_is_safe: a card may not add a number or a name/tool/skill that is not
+  already in the CV or the answer, and may not ask the person for a number
+  (the founder's rule: many people do not know their figures and make one up).
+- document_is_faithful: every company, school, title, date and skill in the
+  structured document must come from the CV, and every bullet must be mostly
+  made of the CV's words.
+- filter_cards: drops unsafe cards and cards whose `before` no longer matches
+  the document.
+
+All comparisons go through normalize(), which folds case (Turkish dotted and
+dotless i included) and strips accents, so "İSTANBUL" matches "istanbul".
+"""
+
+import re
+import unicodedata
+from typing import Any
+
+from app.services.cv_fix_schema import FixCard, ResumeDocument
+
+# Words that stand for "until now" in a date field. They are a format, not a
+# claim, so they never count against faithfulness.
+_PRESENT_WORDS = {
+    "present", "current", "now", "today", "ongoing",
+    "gunumuz", "halen", "devam", "ediyor", "hala",
+    "actualidad", "presente", "actual", "heute", "aktuell",
+    "aujourd", "hui", "hazirda", "indi",
+}
+
+_NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
+_WORD_RE = re.compile(r"\w+")
+_EDGE_PUNCT = ".,;:!?()[]{}\"'“”‘’«»-—–…"
+_INNER_SYMBOLS = set("+#./")
+_APOSTROPHES = ("'", "’")
+_NUMERICISH = re.compile(r"[\d.,/%:\-–]+")
+
+# Asking for a figure, in the six CV languages (matched on normalize()d text).
+_ASKS_NUMBER = re.compile(
+    r"\bkac\b|\bne kadar\b|\byuzde|%|\bhow many\b|\bhow much\b|\bpercent|"
+    r"\bnumber of\b|\bcuant[oa]s?\b|\bporcentaje|\bwie viele?\b|\bprozent|"
+    r"\bcombien\b|\bpourcentage|\bnece\b"
+)
+
+
+def normalize(text: str) -> str:
+    """Fold case and accents; collapse whitespace."""
+    text = (text or "").replace("ı", "i").replace("İ", "I").replace("ə", "e").replace("Ə", "E")
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return re.sub(r"\s+", " ", text.casefold()).strip()
+
+
+def numbers_in(text: str) -> set[str]:
+    """Every number in the text, with thousand/decimal separators removed."""
+    return {re.sub(r"[.,]", "", m) for m in _NUMBER_RE.findall(text or "")}
+
+
+def _words(text: str) -> set[str]:
+    return set(_WORD_RE.findall(normalize(text)))
+
+
+def _covers(token: str, source_words: set[str], source_prefixes: set[str]) -> bool:
+    # Turkish (and German) add suffixes freely: "takibi" -> "takibini". A shared
+    # five-letter stem is close enough to say the word came from the CV.
+    return token in source_words or (len(token) >= 5 and token[:5] in source_prefixes)
+
+
+def _coverage(text: str, source_words: set[str], source_prefixes: set[str], min_len: int) -> float:
+    tokens = [t for t in _WORD_RE.findall(normalize(text)) if len(t) >= min_len and t not in _PRESENT_WORDS]
+    if not tokens:
+        return 1.0
+    hits = sum(1 for t in tokens if _covers(t, source_words, source_prefixes))
+    return hits / len(tokens)
+
+
+def new_terms(after: str, sources: list[str], lang: str = "") -> set[str]:
+    """Names, tools and skills in `after` that none of the sources mention.
+
+    A term is a capitalised word that does not start a sentence, or a word with
+    a symbol inside it (C++, C#, Node.js, CI/CD). German capitalises every noun,
+    so for German only the symbol rule applies.
+    """
+    joined = " ".join(sources)
+    source_words = _words(joined)
+    source_text = normalize(joined)
+    found: set[str] = set()
+
+    raw_tokens = (after or "").split()
+    for i, raw in enumerate(raw_tokens):
+        token = raw.strip(_EDGE_PUNCT)
+        for ap in _APOSTROPHES:
+            token = token.split(ap)[0]
+        if not token or _NUMERICISH.fullmatch(token):
+            continue
+
+        sentence_start = i == 0 or raw_tokens[i - 1].rstrip("\"')”’").endswith((".", "!", "?", ":"))
+        has_symbol = any(ch in _INNER_SYMBOLS for ch in token)
+        capitalised = token[0].isupper() and not sentence_start and lang != "de"
+        if not (has_symbol or capitalised):
+            continue
+
+        key = normalize(token)
+        if has_symbol:
+            if key not in source_text:
+                found.add(token)
+        elif key not in source_words:
+            found.add(token)
+    return found
+
+
+def asks_for_number(text: str) -> bool:
+    return bool(_ASKS_NUMBER.search(normalize(text)))
+
+
+def card_is_safe(card: FixCard, cv_text: str, answer: str = "", lang: str = "") -> bool:
+    """False when the card asks for a figure or adds something the CV lacks."""
+    question_text = " ".join([card.question] + [f.label for f in card.fields])
+    if asks_for_number(question_text):
+        return False
+    if not card.after:
+        return True
+    sources = [card.before, cv_text, answer]
+    if numbers_in(card.after) - numbers_in(" ".join(sources)):
+        return False
+    if new_terms(card.after, sources, lang=lang):
+        return False
+    return True
+
+
+def document_is_faithful(doc: ResumeDocument, cv_text: str) -> bool:
+    """Every entry in the structured document comes from the CV."""
+    source_words = _words(cv_text)
+    source_prefixes = {w[:5] for w in source_words if len(w) >= 5}
+
+    exact_fields: list[str] = [doc.contact.full_name]
+    loose_fields: list[str] = [doc.summary]
+    for e in doc.experience:
+        exact_fields += [e.title, e.company, e.location, e.start, e.end]
+        loose_fields += e.bullets
+    for e in doc.education:
+        exact_fields += [e.degree, e.school, e.location, e.start, e.end]
+        loose_fields.append(e.details)
+    for g in doc.skills:
+        exact_fields += g.items
+    for p in doc.projects:
+        exact_fields.append(p.name)
+        loose_fields += p.bullets + [p.tech]
+    for lang_item in doc.languages:
+        exact_fields.append(lang_item.name)
+    for c in doc.certificates:
+        exact_fields += [c.name, c.issuer, c.date]
+    for o in doc.other:
+        loose_fields += o.items
+
+    for value in exact_fields:
+        if _coverage(value, source_words, source_prefixes, min_len=1) < 0.8:
+            return False
+    for value in loose_fields:
+        if _coverage(value, source_words, source_prefixes, min_len=3) < 0.6:
+            return False
+    return True
+
+
+_SEGMENT = re.compile(r"^([A-Za-z_]+)(?:\[([^\]]+)\])?$")
+
+
+def get_at(document: dict, path: str) -> Any:
+    """Resolve a target_path (see cv_fix_schema) in a dumped document, or None."""
+    obj: Any = document
+    for segment in (path or "").split("."):
+        m = _SEGMENT.match(segment)
+        if not m or not isinstance(obj, dict):
+            return None
+        obj = obj.get(m.group(1))
+        key = m.group(2)
+        if key is None:
+            continue
+        if not isinstance(obj, list):
+            return None
+        if key.isdigit():
+            idx = int(key)
+            obj = obj[idx] if idx < len(obj) else None
+        else:
+            obj = next((item for item in obj if isinstance(item, dict) and item.get("id") == key), None)
+        if obj is None:
+            return None
+    return obj
+
+
+def filter_cards(cards: list[FixCard], doc: ResumeDocument, cv_text: str, lang: str = "") -> list[FixCard]:
+    """Keep the cards that are safe and still point at what they describe."""
+    dumped = doc.model_dump()
+    kept = []
+    for card in cards:
+        if not card_is_safe(card, cv_text, lang=lang):
+            continue
+        value = get_at(dumped, card.target_path)
+        if value is None:
+            continue
+        if card.kind in ("rewrite", "fill_free"):
+            if not isinstance(value, str) or normalize(value) != normalize(card.before):
+                continue
+        if card.kind == "rewrite" and not card.after.strip():
+            continue
+        kept.append(card)
+    return kept
