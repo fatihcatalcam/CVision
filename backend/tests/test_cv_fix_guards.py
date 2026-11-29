@@ -153,3 +153,17 @@ def test_filter_keeps_structured_fill_cards_on_items():
         question="Bu işin tarih aralığı nedir?",
     )
     assert [c.id for c in filter_cards([fill], doc(), CV)] == ["c5"]
+
+
+def test_a_cliche_the_cv_did_not_use_is_unsafe():
+    # Live run 2026-11-29: the summary rewrite came back "sonuç odaklı bir satış
+    # profesyoneliyim" although the prompt forbids exactly that phrase.
+    c = card(target_path="summary", before="İşini seven biri.", after="Sonuç odaklı bir satış profesyoneliyim.")
+    assert not card_is_safe(c, CV)
+    c = card(after="Results-driven stock tracking")
+    assert not card_is_safe(c, CV)
+
+
+def test_a_cliche_the_person_wrote_themselves_stays():
+    c = card(before="Sonuç odaklı çalışırım", after="Sonuç odaklı çalışırım ve stok takibi yaptım")
+    assert card_is_safe(c, CV + "\nSonuç odaklı çalışırım")

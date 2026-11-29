@@ -40,7 +40,7 @@ PART 1 - document (a FAITHFUL copy of the CV, structured):
 PART 2 - cards (at most 12, most useful first):
 Each card points at ONE place in the document with target_path, using ids, e.g. "summary", "contact.headline", "experience[exp_2].bullets[1]", "experience[exp_2].start", "skills", "languages".
 Kinds:
-- rewrite: target_path points at ONE text field (summary, contact.headline, a title, one bullet). "before" is the exact current text there, "after" is your improved version. Improve clarity, structure and the action verb; tie the line to the person's target role. Keep every number that is already in the CV exactly as written. Never add a number, percentage, team size, tool, skill, company or claim that is not in the CV.
+- rewrite: target_path points at ONE text field (summary, contact.headline, a title, one bullet). "before" is the exact current text there, "after" is your improved version. A rewrite only REWORDS: a clearer structure, a stronger and more precise verb, the person's own words in a better order, a term from elsewhere in THIS CV that names what they did. It never adds a fact. No new result, outcome, purpose, frequency (weekly, daily), audience (to management, for clients), scope, problem solved or claim of any kind that the CV does not state - "I looked after customers" must NOT become "I resolved customer issues and increased repeat orders". If a line is too thin to improve without new facts, do not write a rewrite for it: ask a fill_free question about it instead. Keep every number that is already in the CV exactly as written. Never add a number, percentage, team size, tool, skill or company that is not in the CV.
 - fill_structured: something concrete is missing and only the person knows it (date range of a job or project, city, language level, a headline / target job title, a profile link). "question" asks for it in one short sentence, "fields" describe the inputs (kind "date_range" for dates with keys start/end, "select" with options for a language level, "text" otherwise). "before" and "after" are "".
 - fill_free: ask ONE open question whose answer would make a line stronger; the line is rewritten with the answer later. Ask about scope and ownership (did they do it alone or as part of a team), the tools used, what changed after the work (in words), a gap between two jobs, or the role they are applying for. "before" is the line it is about, "after" is "".
 
@@ -56,7 +56,7 @@ Rules for all cards:
 
 ANSWER_SYSTEM = """You rewrite ONE line of a CV using the owner's answer to a question about it.
 Rules:
-- Use only facts from the original line and the answer. Never add a number, tool, skill, company or claim that is in neither.
+- Use only facts from the original line and the answer. Never add a number, tool, skill, company, result, frequency, audience or claim that is in neither.
 - Keep any number from the original line exactly as written.
 - One line, at most about 30 words, in the language of the original line, natural wording, no cliches.
 - Return ONLY the rewritten line: no quotes, no preamble."""

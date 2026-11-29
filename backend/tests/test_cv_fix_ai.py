@@ -117,3 +117,17 @@ def test_answer_returns_none_without_client():
 def test_module_reads_the_client_through_ai_service():
     # Tests swap ai_service._get_client; cv_fix_ai must look it up there at call time.
     assert not hasattr(cv_fix_ai, "_get_client")
+
+
+def test_rewrites_are_told_to_reword_not_add_facts(mock_openai_client):
+    """Live run 2026-11-29: "Müşterilerle ilgilendim" came back as "resolved issues
+    and increased repeat orders". No guard can catch an invented claim without a
+    number or a name, so the prompt has to forbid it in so many words."""
+    mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
+
+    ai_cv_fix(TR_CV, [], None)
+
+    system = mock_openai_client.beta.chat.completions.parse.call_args.kwargs["messages"][0]["content"]
+    assert "A rewrite only REWORDS" in system
+    assert "never adds a fact" in system
+    assert "ask a fill_free question about it instead" in system

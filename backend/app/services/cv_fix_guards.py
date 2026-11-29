@@ -7,7 +7,8 @@ own text (and, for answered questions, the person's answer):
 
 - card_is_safe: a card may not add a number or a name/tool/skill that is not
   already in the CV or the answer, and may not ask the person for a number
-  (the founder's rule: many people do not know their figures and make one up).
+  (the founder's rule: many people do not know their figures and make one up),
+  or bring in an empty CV cliche the person never wrote.
 - document_is_faithful: every company, school, title, date and skill in the
   structured document must come from the CV, and every bullet must be mostly
   made of the CV's words.
@@ -46,6 +47,24 @@ _ASKS_NUMBER = re.compile(
     r"\bnumber of\b|\bcuant[oa]s?\b|\bporcentaje|\bwie viele?\b|\bprozent|"
     r"\bcombien\b|\bpourcentage|\bnece\b"
 )
+
+
+# Empty CV phrases the prompt forbids and the model still writes. Compared
+# after normalize(), so case and accents do not matter. A phrase the person
+# wrote themselves is theirs to keep.
+_CLICHES = [
+    "sonuc odakli", "kanitlanmis basari", "dinamik ve", "takim oyuncusu",
+    "proven track record", "results-driven", "results driven", "team player",
+    "go-getter", "detail-oriented self-starter", "synergy",
+    "orientado a resultados", "ergebnisorientiert", "oriente resultats",
+    "neticeye yonelik",
+]
+
+
+def has_new_cliche(after: str, sources: list[str]) -> bool:
+    text = normalize(after)
+    source = normalize(" ".join(sources))
+    return any(c in text and c not in source for c in _CLICHES)
 
 
 def normalize(text: str) -> str:
@@ -129,6 +148,8 @@ def card_is_safe(card: FixCard, cv_text: str, answer: str = "", lang: str = "") 
     if numbers_in(card.after) - numbers_in(" ".join(sources)):
         return False
     if new_terms(card.after, sources, lang=lang):
+        return False
+    if has_new_cliche(card.after, sources):
         return False
     return True
 
