@@ -83,7 +83,7 @@ function Editor({ fix }: { fix: CvFix }) {
       template={state.template}
       lang={fix.language}
       pages={pages}
-      selectedPath={selected?.target_path ?? null}
+      selectedPath={tab === 'suggestions' ? selected?.target_path ?? null : null}
       flash={state.flash}
     />
   );
@@ -124,8 +124,8 @@ function Editor({ fix }: { fix: CvFix }) {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(340px,440px)_1fr] gap-5">
-        <div className="flex flex-col border border-[#EAEAEA] dark:border-white/10 rounded-2xl bg-white dark:bg-[#151514] lg:h-[calc(100vh-9rem)] min-h-[480px]">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] gap-5">
+        <div className="min-w-0 flex flex-col border border-[#EAEAEA] dark:border-white/10 rounded-2xl bg-white dark:bg-[#151514] lg:h-[calc(100vh-9rem)] min-h-[480px]">
           <div role="tablist" className="flex border-b border-[#EAEAEA] dark:border-white/10">
             {tabs.map((x) => (
               <button

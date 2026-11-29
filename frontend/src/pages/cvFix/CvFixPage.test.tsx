@@ -141,4 +141,13 @@ describe('CvFixPage', () => {
     await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr'));
     expect(track).toHaveBeenCalledWith('cv_fix_download', { template: 'modern' });
   });
+
+  it('hides the highlight while another tab is open', async () => {
+    getCvFix.mockResolvedValue(fix([card()]));
+    const { container } = renderPage();
+    await userEvent.click(await screen.findByText('Maddeyi güçlendir'));
+    await userEvent.click(screen.getByRole('tab', { name: 'cvFix.tabs.design' }));
+    const box = container.querySelector('[data-testid="cv-fix-highlight"]') as HTMLElement;
+    await waitFor(() => expect(box.style.opacity).toBe('0'));
+  });
 });
