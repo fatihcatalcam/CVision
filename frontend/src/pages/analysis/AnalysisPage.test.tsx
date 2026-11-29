@@ -264,3 +264,32 @@ describe('AnalysisPage CV fix offer', () => {
     expect(findCvFixForCv).toHaveBeenCalledWith('abc123');
   });
 });
+
+describe('AnalysisPage layout', () => {
+  it('puts the scores and the fix on top, the detail in tabs', async () => {
+    get.mockResolvedValue({ data: unlockedReport });
+    renderPage();
+
+    expect(await screen.findByText('report.label.solid')).toBeInTheDocument();
+    const issues = screen.getByRole('tab', { name: 'report.tabs.issues' });
+    expect(issues).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('The free one')).toBeInTheDocument();
+  });
+
+  it('switches to strengths and hides the suggestions', async () => {
+    get.mockResolvedValue({ data: { ...unlockedReport, strengths: ['Clear layout'], weaknesses: ['Vague bullets'] } });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('tab', { name: 'report.tabs.strengths' }));
+    expect(screen.getByText('Clear layout')).toBeInTheDocument();
+    expect(screen.queryByText('The free one')).toBeNull();
+  });
+
+  it('has no X-Ray tab when there is no X-Ray', async () => {
+    get.mockResolvedValue({ data: unlockedReport });
+    renderPage();
+
+    await screen.findByRole('tab', { name: 'report.tabs.issues' });
+    expect(screen.queryByRole('tab', { name: 'report.tabs.xray' })).toBeNull();
+  });
+});

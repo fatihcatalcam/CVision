@@ -3,13 +3,15 @@ import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft, Zap, FileText,
-  Sparkles, ArrowRight, ChevronDown, ChevronUp, Copy, Check, Lock, RefreshCw,
+  Sparkles, Briefcase, ArrowRight, ChevronDown, ChevronUp, Copy, Check, Lock, RefreshCw,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { Card } from '../../components/ui/Card';
-import { ScoreRing } from '../../components/analysis/ScoreRing';
+import { ReportHero } from '../../components/analysis/ReportHero';
+import { ReportTabs } from '../../components/analysis/ReportTabs';
+import { fixPoints } from '../../components/analysis/reportHelpers';
 import { SkillTags } from '../../components/analysis/SkillTags';
 import { SuggestionList } from '../../components/analysis/SuggestionList';
 import { RoleMatcher } from '../../components/analysis/RoleMatcher';
@@ -443,133 +445,63 @@ export function AnalysisPage() {
     <>
       <div className="w-full max-w-6xl mx-auto px-4 py-8 animate-in delay-150">
 
-        {/* Back */}
-        <button
-          onClick={() => navigate('/dashboard')}
-          className="flex items-center text-sm font-medium text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:text-[#e8e7e4] dark:hover:text-[#e8e7e4] transition-colors mb-6"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          {t('common.backToDashboard')}
-        </button>
-
-        {/* Header */}
-        <div className="flex items-end justify-between mb-8">
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              <h1 className="font-sans text-3xl tracking-tight text-[#111111] dark:text-[#e8e7e4]">{t('analysis.reportTitle')}</h1>
-              {data!.ai_enhanced && (
-                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F1F1EF] dark:bg-white/[0.06] border border-[#EAEAEA] text-[#6B6A65] text-xs font-bold uppercase tracking-wider">
-                  <Sparkles className="w-3 h-3" /> {t('analysis.aiEnhanced')}
-                </span>
-              )}
-            </div>
-            <p className="text-[#6B6A65] text-sm">{t('analysis.reportMeta', { id: data!.id })}</p>
-          </div>
-          {/* Secondary on purpose: it opens the file the user just uploaded,
-              so it is the least informative action on the page and must not
-              be the loudest. The primary action is the next step below. */}
+        {/* Back, and the uploaded file. Quiet on purpose: the page's one loud
+            action is the fix below. */}
+        <div className="flex items-center justify-between gap-3 mb-5">
           <button
-            onClick={() => setIsPdfModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-[var(--radius-md)] bg-white dark:bg-[#1c1c1a] text-[#111111] dark:text-[#e8e7e4] border border-[#8A8985] dark:border-white/[0.36] font-semibold text-sm hover:bg-[#F7F6F3] dark:hover:bg-[#272725] transition-colors"
+            onClick={() => navigate('/dashboard')}
+            className="flex items-center text-sm font-medium text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors"
           >
-            <FileText className="w-4 h-4" />
-            {t('analysis.viewOriginalCv')}
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            {t('common.backToDashboard')}
           </button>
+          <div className="flex items-center gap-2">
+            {data!.ai_enhanced && (
+              <span className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F1F1EF] dark:bg-white/[0.06] text-[#6B6A65] dark:text-[#908d89] text-[11px] font-bold uppercase tracking-wider">
+                <Sparkles className="w-3 h-3" /> {t('analysis.aiEnhanced')}
+              </span>
+            )}
+            <button
+              onClick={() => setIsPdfModalOpen(true)}
+              className="flex items-center gap-2 px-3 py-2 rounded-[var(--radius-md)] text-sm font-medium text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:hover:text-[#e8e7e4] hover:bg-[#F1F1EF] dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <FileText className="w-4 h-4" />
+              {t('analysis.viewOriginalCv')}
+            </button>
+          </div>
         </div>
 
-        <div className="space-y-8">
+        <div className="space-y-5">
 
-          {/* Scores */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <Card className="flex flex-col items-center justify-center py-8">
-              <ScoreRing score={Math.round(data!.scores.overall_score)} label={t('analysis.overallScore')} colorClass="" />
-            </Card>
-            <Card className="flex flex-col items-center justify-center py-8">
-              <ScoreRing score={Math.round(data!.scores.ats_score)} label={t('analysis.atsCompat')} colorClass="text-[#3b82f6]" />
-            </Card>
-            <Card className="flex flex-col items-center justify-center py-8">
-              <ScoreRing score={Math.round(data!.scores.keyword_score)} label={t('analysis.keywordRelevance')} colorClass="text-[#8b5cf6]" />
-            </Card>
-          </div>
+          {/* Scores first, large: the thing the person came for. */}
+          <ReportHero
+            scores={data!.scores}
+            aiSummary={data!.ai_summary}
+            summaryLocked={data!.is_summary_locked}
+            onUnlock={handleUnlock}
+            unlocking={isUnlocking}
+            unlockCost={UNLOCK_COST}
+          />
 
-          {/* ATS X-Ray: what the scanner actually sees */}
-          {data!.layout_xray && (
-            <AtsXraySection xray={data!.layout_xray} cvId={data!.cv_id} />
-          )}
+          {/* The paid fix, built from this report's own problems. */}
+          {id && <CvFixOffer cvId={id} onOutOfCredits={handleOutOfCredits} points={fixPoints(data!.ai_suggestions)} />}
 
-          {/* AI Executive Summary */}
-          {data!.ai_summary && (
-            <Card className="surface relative overflow-hidden">
-              <div className="flex items-center gap-2 mb-3">
-                <Sparkles className="w-4 h-4 text-[#6B6A65]" />
-                <h3 className="font-semibold text-base text-[#111111] dark:text-[#e8e7e4]">{t('analysis.aiExecSummary')}</h3>
-              </div>
-              <p className={`text-[#111111] dark:text-[#e8e7e4] leading-relaxed text-[15px] ${data!.is_summary_locked ? 'blur-[3px] opacity-60 select-none pointer-events-none' : ''}`}>
-                {data!.ai_summary}
-              </p>
-              {data!.is_summary_locked && (
-                <div className="absolute inset-0 bg-white/80 dark:bg-[#111110]/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
-                  <div className="p-2 bg-[#F1F1EF] dark:bg-white/[0.06] dark:bg-white/[0.08] rounded-full">
-                    <Lock className="w-5 h-5 text-[#6B6A65] dark:text-[#908d89]" />
-                  </div>
-                  <button
-                    onClick={handleUnlock}
-                    disabled={isUnlocking}
-                    className="px-4 py-2 bg-[#111111] dark:bg-[#e8e7e4] text-white dark:text-[#111111] text-sm font-medium rounded-[var(--radius-md)] hover:bg-[#2a2a2a] dark:hover:bg-[#f2f1ee] disabled:opacity-60 transition-colors"
-                  >
-                    {isUnlocking ? t('analysis.unlocking') : t('analysis.unlockCta', { cost: UNLOCK_COST })}
-                  </button>
-                </div>
-              )}
-            </Card>
-          )}
-
-          {/* Next step. This sat at the very bottom, under the career matches
-              and the skill tags, where a reader who stops after the summary
-              never reaches it. Matching is the one feature needed once per
-              application rather than once per job search, so it is the
-              primary action; re-analysing is the loop the report exists to
-              start, so it is offered here, before the suggestions, as the
-              plan they are read against. A match result opens in place,
-              under the button that asked for it. */}
-          <div className="surface p-6 rounded-xl border border-[#EAEAEA] dark:border-white/[0.07]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#6B6A65] dark:text-[#908d89] mb-2">
-              {t('analysis.nextStep.label')}
-            </p>
-
-            {matchResult ? (
-              <>
-                <MatchResultCard
-                  match={matchResult}
-                  onGenerateCoverLetter={handleGenerateCoverLetter}
-                  isGeneratingCoverLetter={isGeneratingCoverLetter}
-                />
-                <button
-                  onClick={() => setShowJDModal(true)}
-                  className="mt-4 text-sm underline text-[#6B6A65] hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors"
-                >
-                  {t('match.tryAnotherJD')}
-                </button>
-              </>
-            ) : (
-              <p className="text-sm text-[#6B6A65] dark:text-[#908d89] mb-4">{t('match.sectionDesc')}</p>
-            )}
-
-            <div className={`flex flex-wrap gap-3 ${matchResult ? 'mt-4' : ''}`}>
-              {!matchResult && (
-                <button
-                  onClick={() => setShowJDModal(true)}
-                  className="px-4 py-2.5 flex items-center gap-2 bg-[#111111] dark:bg-[#e8e7e4] text-white dark:text-[#111111] text-sm font-semibold rounded-[var(--radius-md)] hover:bg-[#2a2a2a] dark:hover:bg-[#f2f1ee] active:scale-[0.98] transition-all"
-                >
-                  {t('match.openModal')}
-                  <span className="font-mono font-bold whitespace-nowrap text-[#f0c761] dark:text-[#956400]">
-                    {t('credits.costSuffix', { cost: MATCH_COST })}
-                  </span>
-                </button>
-              )}
+          {/* Secondary next steps. A match result opens in place below them. */}
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setShowJDModal(true)}
+                className="px-3.5 py-2 flex items-center gap-2 text-sm font-medium rounded-[var(--radius-md)] border border-[#D6D5D1] dark:border-white/[0.22] text-[#111111] dark:text-[#e8e7e4] hover:bg-[#F7F6F3] dark:hover:bg-white/[0.05] active:scale-[0.98] transition-all"
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                {matchResult ? t('match.tryAnotherJD') : t('match.openModal')}
+                <span className="font-mono font-bold whitespace-nowrap text-[#956400] dark:text-[#c4890a]">
+                  {t('credits.costSuffix', { cost: MATCH_COST })}
+                </span>
+              </button>
               <button
                 onClick={() => navigate('/dashboard?upload=1')}
-                className="px-4 py-2.5 flex items-center gap-2 text-left bg-white dark:bg-[#1c1c1a] text-[#111111] dark:text-[#e8e7e4] border border-[#8A8985] dark:border-white/[0.36] text-sm font-semibold rounded-[var(--radius-md)] hover:bg-[#F7F6F3] dark:hover:bg-[#272725] active:scale-[0.98] transition-all"
+                className="px-3.5 py-2 flex items-center gap-2 text-sm font-medium rounded-[var(--radius-md)] border border-[#D6D5D1] dark:border-white/[0.22] text-[#111111] dark:text-[#e8e7e4] hover:bg-[#F7F6F3] dark:hover:bg-white/[0.05] active:scale-[0.98] transition-all"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {t('analysis.nextStep.reanalyse')}
@@ -578,11 +510,10 @@ export function AnalysisPage() {
                 </span>
               </button>
             </div>
-
             {/* The guide exists in Turkish and English; the other languages
                 would land on a page of headings with nothing under them. */}
             {guideLang && (
-              <p className="mt-4 text-sm text-[#6B6A65] dark:text-[#908d89]">
+              <p className="mt-3 text-xs text-[#6B6A65] dark:text-[#908d89]">
                 {t('analysis.nextStep.guide')}{' '}
                 <a
                   href={localizedPath('/ats-uyumlu-cv-nasil-hazirlanir', guideLang)}
@@ -592,130 +523,153 @@ export function AnalysisPage() {
                 </a>
               </p>
             )}
-          </div>
-
-          {/* The paid fix: right after the next step, before the detail the
-              reader may never scroll to. */}
-          {id && <CvFixOffer cvId={id} onOutOfCredits={handleOutOfCredits} />}
-
-          {/* Strengths & Weaknesses */}
-          {(data!.strengths.length > 0 || data!.weaknesses.length > 0) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card noPadding className="overflow-hidden">
-                <div className="px-5 py-4 border-b border-[#EAEAEA] bg-[#F7F7F5] dark:bg-white/[0.03]">
-                  <h3 className="font-semibold text-base text-[#111111] dark:text-[#e8e7e4]">{t('analysis.keyStrengths')}</h3>
-                </div>
-                <ul className="p-5 space-y-2.5">
-                  {data!.strengths.map((s, i) => (
-                    <li key={i} className="flex items-start gap-2.5 text-sm text-[#111111] dark:text-[#e8e7e4]">
-                      <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#346538] flex-shrink-0" />
-                      {s}
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-              <Card noPadding className="overflow-hidden">
-                <div className="px-5 py-4 border-b border-[#EAEAEA] bg-[#F7F7F5] dark:bg-white/[0.03]">
-                  <h3 className="font-semibold text-base text-[#111111] dark:text-[#e8e7e4]">{t('analysis.areasToImprove')}</h3>
-                </div>
-                <ul className="p-5 space-y-2.5">
-                  {data!.weaknesses.map((w, i) => (
-                    <li key={i} className="flex items-start gap-2.5 text-sm text-[#111111] dark:text-[#e8e7e4]">
-                      <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#9F2F2D] flex-shrink-0" />
-                      {w}
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            </div>
-          )}
-
-          {/* Suggestions with tab switcher */}
-          <Card>
-            <div className="flex border-b border-[#EAEAEA] mb-6">
-              {hasAI && (
-                <button
-                  onClick={() => setActiveTab('ai')}
-                  className={[
-                    'flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px',
-                    activeTab === 'ai'
-                      ? 'border-[#111111] dark:border-[#e8e7e4] text-[#111111] dark:text-[#e8e7e4]'
-                      : 'border-transparent text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:hover:text-[#e8e7e4]',
-                  ].join(' ')}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {t('analysis.aiSuggestionsTab')}
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#F1F1EF] dark:bg-white/[0.06] text-[#6B6A65] font-bold">
-                    {data!.ai_suggestions.length}
-                  </span>
-                </button>
-              )}
-              <button
-                onClick={() => setActiveTab('classic')}
-                className={[
-                  'flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px',
-                  activeTab === 'classic'
-                    ? 'border-[#111111] dark:border-[#e8e7e4] text-[#111111] dark:text-[#e8e7e4]'
-                    : 'border-transparent text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:hover:text-[#e8e7e4]',
-                ].join(' ')}
-              >
-                <Zap className="w-3.5 h-3.5" />
-                {t('analysis.ruleBasedTab')}
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#F1F1EF] dark:bg-white/[0.06] text-[#6B6A65] font-bold">
-                  {data!.suggestions.length}
-                </span>
-              </button>
-            </div>
-
-            {activeTab === 'ai' && hasAI && (
-              <div className="space-y-3">
-                {data!.ai_suggestions.map((s, i) => (
-                  <AISuggestionCard key={i} suggestion={s} index={i} onUnlock={handleUnlock} unlocking={isUnlocking} />
-                ))}
-              </div>
-            )}
-
-            {activeTab === 'classic' && (
-              <>
-                <div className="flex justify-between items-center mb-4">
-                  <p className="text-sm text-[#6B6A65]">
-                    {t('analysis.classicHint')}
-                  </p>
-                  {activeSuggestion?.snippets?.length > 0 && (
-                    <button
-                      onClick={() => setIsPdfModalOpen(true)}
-                      className="text-xs font-semibold px-3 py-1.5 rounded-[var(--radius-md)] bg-[#F1F1EF] dark:bg-white/[0.06] text-[#111111] dark:text-[#e8e7e4] border border-[#EAEAEA] hover:bg-[#EAEAEA] transition-colors flex items-center gap-1.5"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      {t('analysis.viewInCv', { count: activeSuggestion.snippets.length })}
-                    </button>
-                  )}
-                </div>
-                <SuggestionList
-                  suggestions={data!.suggestions}
-                  activeSuggestionId={activeSuggestion?.id}
-                  onSelectSuggestion={(s) => setActiveSuggestion(activeSuggestion?.id === s.id ? null : s)}
+            {matchResult && (
+              <div className="mt-4">
+                <MatchResultCard
+                  match={matchResult}
+                  onGenerateCoverLetter={handleGenerateCoverLetter}
+                  isGeneratingCoverLetter={isGeneratingCoverLetter}
                 />
-              </>
+              </div>
             )}
-          </Card>
-
-          {/* Career Matches & Skills */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <Card noPadding className="overflow-hidden">
-              <div className="p-6 border-b border-[#EAEAEA] bg-[#F7F7F5] dark:bg-white/[0.03]">
-                <h3 className="font-sans text-xl tracking-tight text-[#111111] dark:text-[#e8e7e4]">{t('analysis.careerMatches')}</h3>
-                <p className="text-sm text-[#6B6A65] mt-1">{t('analysis.careerMatchesDesc')}</p>
-              </div>
-              <div className="p-6">
-                <RoleMatcher recommendations={data!.career_recommendations ?? []} />
-              </div>
-            </Card>
-            <Card>
-              <h3 className="font-sans text-xl tracking-tight text-[#111111] dark:text-[#e8e7e4] mb-4">{t('analysis.extractedSkills')}</h3>
-              <SkillTags skills={data!.extracted_skills} />
-            </Card>
           </div>
+
+          <ReportTabs tabs={[
+            {
+              id: 'issues',
+              label: t('report.tabs.issues'),
+              content: (
+                <Card>
+                  <div className="flex border-b border-[#EAEAEA] dark:border-white/[0.08] mb-6">
+                    {hasAI && (
+                      <button
+                        onClick={() => setActiveTab('ai')}
+                        className={[
+                          'flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px',
+                          activeTab === 'ai'
+                            ? 'border-[#111111] dark:border-[#e8e7e4] text-[#111111] dark:text-[#e8e7e4]'
+                            : 'border-transparent text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:hover:text-[#e8e7e4]',
+                        ].join(' ')}
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        {t('analysis.aiSuggestionsTab')}
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#F1F1EF] dark:bg-white/[0.06] text-[#6B6A65] font-bold">
+                          {data!.ai_suggestions.length}
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setActiveTab('classic')}
+                      className={[
+                        'flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px',
+                        activeTab === 'classic'
+                          ? 'border-[#111111] dark:border-[#e8e7e4] text-[#111111] dark:text-[#e8e7e4]'
+                          : 'border-transparent text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:hover:text-[#e8e7e4]',
+                      ].join(' ')}
+                    >
+                      <Zap className="w-3.5 h-3.5" />
+                      {t('analysis.ruleBasedTab')}
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#F1F1EF] dark:bg-white/[0.06] text-[#6B6A65] font-bold">
+                        {data!.suggestions.length}
+                      </span>
+                    </button>
+                  </div>
+
+                  {activeTab === 'ai' && hasAI && (
+                    <div className="space-y-3">
+                      {data!.ai_suggestions.map((s, i) => (
+                        <AISuggestionCard key={i} suggestion={s} index={i} onUnlock={handleUnlock} unlocking={isUnlocking} />
+                      ))}
+                    </div>
+                  )}
+
+                  {activeTab === 'classic' && (
+                    <>
+                      <div className="flex justify-between items-center mb-4">
+                        <p className="text-sm text-[#6B6A65]">
+                          {t('analysis.classicHint')}
+                        </p>
+                        {activeSuggestion?.snippets?.length > 0 && (
+                          <button
+                            onClick={() => setIsPdfModalOpen(true)}
+                            className="text-xs font-semibold px-3 py-1.5 rounded-[var(--radius-md)] bg-[#F1F1EF] dark:bg-white/[0.06] text-[#111111] dark:text-[#e8e7e4] border border-[#EAEAEA] hover:bg-[#EAEAEA] transition-colors flex items-center gap-1.5"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            {t('analysis.viewInCv', { count: activeSuggestion.snippets.length })}
+                          </button>
+                        )}
+                      </div>
+                      <SuggestionList
+                        suggestions={data!.suggestions}
+                        activeSuggestionId={activeSuggestion?.id}
+                        onSelectSuggestion={(s) => setActiveSuggestion(activeSuggestion?.id === s.id ? null : s)}
+                      />
+                    </>
+                  )}
+                </Card>
+              ),
+            },
+            ...(data!.layout_xray ? [{
+              id: 'xray',
+              label: t('report.tabs.xray'),
+              content: <AtsXraySection xray={data!.layout_xray} cvId={data!.cv_id} />,
+            }] : []),
+            ...((data!.strengths.length > 0 || data!.weaknesses.length > 0) ? [{
+              id: 'strengths',
+              label: t('report.tabs.strengths'),
+              content: (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <Card noPadding className="overflow-hidden">
+                    <div className="px-5 py-4 border-b border-[#EAEAEA] dark:border-white/[0.08] bg-[#F7F7F5] dark:bg-white/[0.03]">
+                      <h3 className="font-semibold text-base text-[#111111] dark:text-[#e8e7e4]">{t('analysis.keyStrengths')}</h3>
+                    </div>
+                    <ul className="p-5 space-y-2.5">
+                      {data!.strengths.map((s, i) => (
+                        <li key={i} className="flex items-start gap-2.5 text-sm text-[#111111] dark:text-[#e8e7e4]">
+                          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#346538] flex-shrink-0" />
+                          {s}
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                  <Card noPadding className="overflow-hidden">
+                    <div className="px-5 py-4 border-b border-[#EAEAEA] dark:border-white/[0.08] bg-[#F7F7F5] dark:bg-white/[0.03]">
+                      <h3 className="font-semibold text-base text-[#111111] dark:text-[#e8e7e4]">{t('analysis.areasToImprove')}</h3>
+                    </div>
+                    <ul className="p-5 space-y-2.5">
+                      {data!.weaknesses.map((w, i) => (
+                        <li key={i} className="flex items-start gap-2.5 text-sm text-[#111111] dark:text-[#e8e7e4]">
+                          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#9F2F2D] flex-shrink-0" />
+                          {w}
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                </div>
+              ),
+            }] : []),
+            {
+              id: 'career',
+              label: t('report.tabs.career'),
+              content: (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <Card noPadding className="overflow-hidden">
+                    <div className="p-6 border-b border-[#EAEAEA] dark:border-white/[0.08] bg-[#F7F7F5] dark:bg-white/[0.03]">
+                      <h3 className="font-sans text-xl tracking-tight text-[#111111] dark:text-[#e8e7e4]">{t('analysis.careerMatches')}</h3>
+                      <p className="text-sm text-[#6B6A65] mt-1">{t('analysis.careerMatchesDesc')}</p>
+                    </div>
+                    <div className="p-6">
+                      <RoleMatcher recommendations={data!.career_recommendations ?? []} />
+                    </div>
+                  </Card>
+                  <Card>
+                    <h3 className="font-sans text-xl tracking-tight text-[#111111] dark:text-[#e8e7e4] mb-4">{t('analysis.extractedSkills')}</h3>
+                    <SkillTags skills={data!.extracted_skills} />
+                  </Card>
+                </div>
+              ),
+            },
+          ]} />
 
         </div>
       </div>
