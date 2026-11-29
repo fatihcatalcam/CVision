@@ -185,7 +185,53 @@ def document_is_faithful(doc: ResumeDocument, cv_text: str) -> bool:
     for value in loose_fields:
         if _coverage(value, source_words, source_prefixes, min_len=3) < 0.6:
             return False
+    # Word coverage ignores short tokens, so a "%30" slipped into a reworded
+    # bullet would pass it. No number may appear that the CV does not have.
+    cv_numbers = numbers_in(cv_text)
+    for value in _all_strings(doc.model_dump()):
+        if numbers_in(value) - cv_numbers:
+            return False
     return True
+
+
+def _all_strings(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        # ids (exp_1, edu_2) are ours, not the person's: their digits are not claims.
+        return [s for k, v in value.items() if k != "id" for s in _all_strings(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _all_strings(v)]
+    return []
+
+
+def sanitize_document(doc: ResumeDocument, cv_text: str) -> ResumeDocument:
+    """Blank the small labels the AI may fill in on its own.
+
+    A headline, a language level, a skill group name or an extra section's
+    heading is a label, not an entry: one invented label should not fail the
+    whole (paid) fix, but it must not reach the CV either. Labels the CV
+    supports are kept; the rest become "" and the person can fill them in.
+    """
+    source_words = _words(cv_text)
+    source_prefixes = {w[:5] for w in source_words if len(w) >= 5}
+
+    def supported(text: str) -> bool:
+        return not text.strip() or _coverage(text, source_words, source_prefixes, min_len=1) >= 0.8
+
+    clean = doc.model_copy(deep=True)
+    if not supported(clean.contact.headline):
+        clean.contact.headline = ""
+    for item in clean.languages:
+        if not supported(item.level):
+            item.level = ""
+    for group in clean.skills:
+        if not supported(group.group):
+            group.group = ""
+    for section in clean.other:
+        if not supported(section.heading):
+            section.heading = ""
+    return clean
 
 
 _SEGMENT = re.compile(r"^([A-Za-z_]+)(?:\[([^\]]+)\])?$")
@@ -221,13 +267,24 @@ def filter_cards(cards: list[FixCard], doc: ResumeDocument, cv_text: str, lang: 
     for card in cards:
         if not card_is_safe(card, cv_text, lang=lang):
             continue
+        card = card.model_copy(deep=True)
+        # A date range is written to the item's start and end, so it must
+        # point at the item, not at one of its date fields.
+        if any(f.kind == "date_range" for f in card.fields):
+            card.target_path = re.sub(r"\.(start|end)$", "", card.target_path)
         value = get_at(dumped, card.target_path)
         if value is None:
             continue
         if card.kind in ("rewrite", "fill_free"):
             if not isinstance(value, str) or normalize(value) != normalize(card.before):
                 continue
+            # The editor compares lines exactly; take the document's own text
+            # so a card is not "stale" over case or spacing from the start.
+            card.before = value
         if card.kind == "rewrite" and not card.after.strip():
             continue
         kept.append(card)
+    # The model picks the ids and may repeat one; the editor keys on them.
+    for n, card in enumerate(kept, start=1):
+        card.id = f"card_{n}"
     return kept

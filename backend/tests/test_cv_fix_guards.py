@@ -144,7 +144,8 @@ def test_filter_drops_unsafe_and_stale_cards():
     stale = card(id="c3", before="Böyle bir madde yok")
     broken_path = card(id="c4", target_path="experience[exp_9].bullets[0]")
     kept = filter_cards([good, invented, stale, broken_path], doc(), CV)
-    assert [c.id for c in kept] == ["c1"]
+    assert [c.id for c in kept] == ["card_1"]
+    assert kept[0].after == "Stok takibini düzenli olarak yaptım"
 
 
 def test_filter_keeps_structured_fill_cards_on_items():
@@ -152,7 +153,7 @@ def test_filter_keeps_structured_fill_cards_on_items():
         id="c5", kind="fill_structured", target_path="experience[exp_1]", before="", after="",
         question="Bu işin tarih aralığı nedir?",
     )
-    assert [c.id for c in filter_cards([fill], doc(), CV)] == ["c5"]
+    assert [c.target_path for c in filter_cards([fill], doc(), CV)] == ["experience[exp_1]"]
 
 
 def test_a_cliche_the_cv_did_not_use_is_unsafe():
@@ -167,3 +168,55 @@ def test_a_cliche_the_cv_did_not_use_is_unsafe():
 def test_a_cliche_the_person_wrote_themselves_stays():
     c = card(before="Sonuç odaklı çalışırım", after="Sonuç odaklı çalışırım ve stok takibi yaptım")
     assert card_is_safe(c, CV + "\nSonuç odaklı çalışırım")
+
+
+# ── final review fixes ────────────────────────────────────────────────────────
+
+def test_a_number_the_cv_does_not_have_makes_the_document_unfaithful():
+    d = doc()
+    d.experience[0].bullets[0] = "Stok takibini yaptım, hataları %30 azalttım"
+    assert not document_is_faithful(d, CV)
+
+
+def test_numbers_the_cv_has_keep_the_document_faithful():
+    assert document_is_faithful(doc(), CV)  # "%20" and "03/2022" come from the CV
+
+
+def test_invented_headline_and_level_are_blanked_not_kept():
+    from app.services.cv_fix_guards import sanitize_document
+    from app.services.cv_fix_schema import LanguageItem
+
+    d = doc(languages=[LanguageItem(name="İngilizce", level="C1")])
+    d.contact.headline = "Kıdemli Yazılım Mühendisi"
+    clean = sanitize_document(d, CV + "\nİngilizce")
+    assert clean.contact.headline == ""
+    assert clean.languages[0].level == ""
+    assert clean.languages[0].name == "İngilizce"
+
+
+def test_a_headline_taken_from_the_cv_stays():
+    from app.services.cv_fix_guards import sanitize_document
+
+    d = doc()
+    d.contact.headline = "Pazarlama Uzmanı"
+    assert sanitize_document(d, CV).contact.headline == "Pazarlama Uzmanı"
+
+
+def test_filter_takes_before_from_the_document_and_numbers_the_cards():
+    a = card(id="x", before="stok   TAKİBİ yaptım")  # differs only in case/spaces
+    b = card(id="x", target_path="experience[exp_1].bullets[1]",
+             before="Kampanya bütçesini %20 verimle yönettim",
+             after="Kampanya bütçesini %20 verimle yöneterek raporladım")
+    kept = filter_cards([a, b], doc(), CV)
+    assert [c.id for c in kept] == ["card_1", "card_2"]
+    assert kept[0].before == "Stok takibi yaptım"
+
+
+def test_a_date_range_card_on_a_date_field_is_moved_to_its_job():
+    from app.services.cv_fix_schema import CardField
+
+    c = card(kind="fill_structured", target_path="experience[exp_1].start", before="", after="",
+             question="Bu işin tarih aralığı nedir?",
+             fields=[CardField(key="dates", label="Tarihler", kind="date_range", options=[])])
+    kept = filter_cards([c], doc(), CV)
+    assert kept[0].target_path == "experience[exp_1]"

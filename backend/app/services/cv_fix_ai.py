@@ -28,6 +28,19 @@ CV_FIX_MAX_CHARS = 24_000
 
 MAX_CARDS = 12
 
+# Per OpenAI request, with no SDK retries. The router may make up to four
+# requests (two attempts, each structured + JSON fallback); 4 x 40 s stays
+# under the editor's 200 s wait, so the person never gives up on a fix the
+# server then finishes and charges for.
+AI_TIMEOUT_SECONDS = 40
+
+
+def _fast(client):
+    try:
+        return client.with_options(timeout=AI_TIMEOUT_SECONDS, max_retries=0)
+    except AttributeError:  # very old SDK
+        return client
+
 CV_FIX_SYSTEM = """You turn a CV into a clean, structured document and propose concrete improvements the CV's owner can accept or dismiss one by one. The result becomes an ATS-friendly PDF.
 
 PART 1 - document (a FAITHFUL copy of the CV, structured):
@@ -38,7 +51,7 @@ PART 1 - document (a FAITHFUL copy of the CV, structured):
 - Dates stay as written ("03/2022", "2020", "Present", "Günümüz"). Set current=true only when the CV says the job is ongoing.
 
 PART 2 - cards (at most 12, most useful first):
-Each card points at ONE place in the document with target_path, using ids, e.g. "summary", "contact.headline", "experience[exp_2].bullets[1]", "experience[exp_2].start", "skills", "languages".
+Each card points at ONE place in the document with target_path. Jobs, schools and projects are addressed by id, bullets and languages by position, e.g. "summary", "contact.headline", "experience[exp_2].bullets[1]", "experience[exp_2]" (for its dates), "languages[0].level".
 Kinds:
 - rewrite: target_path points at ONE text field (summary, contact.headline, a title, one bullet). "before" is the exact current text there, "after" is your improved version. A rewrite only REWORDS: a clearer structure, a stronger and more precise verb, the person's own words in a better order, a term from elsewhere in THIS CV that names what they did. It never adds a fact. No new result, outcome, purpose, frequency (weekly, daily), audience (to management, for clients), scope, problem solved or claim of any kind that the CV does not state - "I looked after customers" must NOT become "I resolved customer issues and increased repeat orders". If a line is too thin to improve without new facts, do not write a rewrite for it: ask a fill_free question about it instead. Keep every number that is already in the CV exactly as written. Never add a number, percentage, team size, tool, skill or company that is not in the CV.
 - fill_structured: something concrete is missing and only the person knows it (date range of a job or project, city, language level, a headline / target job title, a profile link). "question" asks for it in one short sentence, "fields" describe the inputs (kind "date_range" for dates with keys start/end, "select" with options for a language level, "text" otherwise). "before" and "after" are "".
@@ -92,6 +105,7 @@ def ai_cv_fix(
     if not client:
         return None
 
+    client = _fast(client)
     text = (cv_text or "")[:CV_FIX_MAX_CHARS]
     lang_name = ai_service.language_name(ai_service.detect_language(text))
     user_prompt = (
@@ -160,6 +174,7 @@ def ai_cv_fix_answer(bullet: str, question: str, answer: str, cv_text: str) -> s
     if not client:
         return None
 
+    client = _fast(client)
     lang_name = ai_service.language_name(ai_service.detect_language(f"{bullet} {cv_text}"))
     user_prompt = (
         f"LANGUAGE: {lang_name}\n"

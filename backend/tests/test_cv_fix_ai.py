@@ -34,6 +34,18 @@ def sample_output() -> CvFixOutput:
     return CvFixOutput(document=doc, cards=[card])
 
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _fast_client_is_the_same_mock(request):
+    """ai_cv_fix calls client.with_options(...) for a short timeout; route that
+    back to the configured mock so each test's return values still apply."""
+    if "mock_openai_client" in request.fixturenames:
+        client = request.getfixturevalue("mock_openai_client")
+        client.with_options.return_value = client
+
+
 def _parsed(value):
     return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=value))])
 
@@ -131,3 +143,14 @@ def test_rewrites_are_told_to_reword_not_add_facts(mock_openai_client):
     assert "A rewrite only REWORDS" in system
     assert "never adds a fact" in system
     assert "ask a fill_free question about it instead" in system
+
+
+def test_the_paid_call_has_a_short_timeout_and_no_retries(mock_openai_client):
+    """The editor waits 200 s. Two attempts of structured + fallback calls must
+    finish well inside that, so each call gets 40 s and no SDK retries."""
+    mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
+
+    ai_cv_fix(TR_CV, [], None)
+
+    mock_openai_client.with_options.assert_called_with(timeout=40, max_retries=0)
+    assert cv_fix_ai.AI_TIMEOUT_SECONDS * 4 < 200

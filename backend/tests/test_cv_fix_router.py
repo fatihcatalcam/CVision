@@ -130,7 +130,7 @@ def test_fix_charges_three_and_unlocks_report(client, db_session, setup, auth_he
     assert resp.status_code == 201
     body = resp.json()
     assert body["status"] == "ready"
-    assert [c["id"] for c in body["cards"]] == ["c1", "q1"]
+    assert [c["id"] for c in body["cards"]] == ["card_1", "card_2"]
     assert all(c["status"] == "pending" for c in body["cards"])
     assert body["template"] == "modern"
     assert body["answers_left"] == 8
@@ -272,7 +272,8 @@ def test_unsafe_cards_are_dropped(client, db_session, setup, auth_headers, fix_a
 
     body = post_fix(client, cv, auth_headers(user)).json()
 
-    assert "bad" not in [c["id"] for c in body["cards"]]
+    assert len(body["cards"]) == 2
+    assert all("%30" not in c["after"] for c in body["cards"])
 
 
 def test_find_fix_by_cv(client, db_session, setup, auth_headers, fix_ai):
@@ -300,7 +301,7 @@ def test_patch_saves_document_cards_template(client, db_session, setup, auth_hea
 
     resp = client.patch(
         f"/cv-fix/{body['id']}",
-        json={"document": doc, "cards": [{"id": "c1", "status": "accepted", "answer": ""}], "template": "klasik"},
+        json={"document": doc, "cards": [{"id": "card_1", "status": "accepted", "answer": ""}], "template": "klasik"},
         headers=auth_headers(user),
     )
 
@@ -339,7 +340,7 @@ def test_answer_weaves_and_counts(client, db_session, setup, auth_headers, fix_a
 
     resp = client.post(
         f"/cv-fix/{body['id']}/answer",
-        json={"card_id": "q1", "answer": "Ekipte tek başıma yaptım"},
+        json={"card_id": "card_2", "answer": "Ekipte tek başıma yaptım"},
         headers=auth_headers(user),
     )
 
@@ -362,7 +363,7 @@ def test_ninth_answer_is_409(client, db_session, setup, auth_headers, fix_ai, mo
     db_session.commit()
 
     resp = client.post(
-        f"/cv-fix/{body['id']}/answer", json={"card_id": "q1", "answer": "Evet"}, headers=auth_headers(user)
+        f"/cv-fix/{body['id']}/answer", json={"card_id": "card_2", "answer": "Evet"}, headers=auth_headers(user)
     )
 
     assert resp.status_code == 409
@@ -377,11 +378,11 @@ def test_unsafe_answer_result_is_422_card_unchanged(client, db_session, setup, a
     user, _, body = _bought(client, setup, auth_headers)
 
     resp = client.post(
-        f"/cv-fix/{body['id']}/answer", json={"card_id": "q1", "answer": "Ekiple yaptım"}, headers=auth_headers(user)
+        f"/cv-fix/{body['id']}/answer", json={"card_id": "card_2", "answer": "Ekiple yaptım"}, headers=auth_headers(user)
     )
 
     assert resp.status_code == 422
     again = client.get(f"/cv-fix/{body['id']}", headers=auth_headers(user)).json()
-    card = next(c for c in again["cards"] if c["id"] == "q1")
+    card = next(c for c in again["cards"] if c["id"] == "card_2")
     assert card["kind"] == "fill_free"
     assert again["answer_calls"] == 1

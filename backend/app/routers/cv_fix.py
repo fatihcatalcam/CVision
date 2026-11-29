@@ -13,8 +13,11 @@ Money rules, in the order POST applies them:
   analysis is not finished, or the CV is too long to send whole.
 - A "processing" row is inserted BEFORE charging. cv_id is unique, so a second
   request for the same CV (a double click) fails on the insert, not after paying.
-- A processing row older than STALE_AFTER is a request that died mid-call: its
-  charge, if any, is refunded and the row cleared so the person can try again.
+- The charge is written to the session before the AI call but only committed
+  with the finished fix (or with its refund). If the process dies mid-call the
+  database rolls the charge back on its own. A processing row older than
+  STALE_AFTER is such a dead request: it is cleared so the person can try again,
+  and any charge for it that did get committed is refunded.
 - An AI failure, or a document that does not match the CV twice in a row, is
   refunded. Buying the fix also opens the analysis report.
 """
@@ -36,7 +39,7 @@ from app.models.user import User
 from app.services import ai_service
 from app.services.credit_service import CreditService
 from app.services.cv_fix_ai import CV_FIX_MAX_CHARS, ai_cv_fix, ai_cv_fix_answer
-from app.services.cv_fix_guards import card_is_safe, document_is_faithful, filter_cards
+from app.services.cv_fix_guards import card_is_safe, document_is_faithful, filter_cards, sanitize_document
 from app.services.cv_fix_schema import FixCard, ResumeDocument
 from app.services.cv_service import CVService
 from app.utils.hashids import decode_id, encode_id
@@ -208,8 +211,9 @@ def start_cv_fix(
         raise _fail(db, fix, current_user, "no faithful output")
 
     lang = ai_service.detect_language(text)
-    cards = filter_cards(output.cards, output.document, text, lang=lang)
-    document = output.document.model_dump()
+    clean = sanitize_document(output.document, text)
+    cards = filter_cards(output.cards, clean, text, lang=lang)
+    document = clean.model_dump()
     fix.language = lang
     fix.original = document
     fix.document = document
