@@ -468,6 +468,9 @@ def export_analyses_csv(db: Session = Depends(get_db)):
     letters_per_cv = dict(
         db.query(CoverLetter.cv_id, func.count(CoverLetter.id)).group_by(CoverLetter.cv_id).all()
     )
+    # The paid "fix my CV" step: at most one per CV, only finished ones count.
+    from app.models.cv_fix import CvFix
+    fixed_cv_ids = {cv_id for (cv_id,) in db.query(CvFix.cv_id).filter(CvFix.status == "ready").all()}
 
     ledger = db.query(
         CreditTransaction.user_id, CreditTransaction.delta,
@@ -530,10 +533,10 @@ def export_analyses_csv(db: Session = Depends(get_db)):
         "ai_enhanced", "suggestion_count", "top_role",
         # this upload
         "source", "user_upload_number", "days_after_signup",
-        "cv_matches", "cv_cover_letters",
+        "cv_matches", "cv_cover_letters", "cv_fixed",
         # its owner, repeated on each of their rows
         "signup_at", "signup_method", "user_language",
-        "user_uploads", "user_matches", "user_cover_letters",
+        "user_uploads", "user_matches", "user_cover_letters", "user_cv_fixes",
         "user_credits_now", "user_credits_spent", "user_credits_bought",
         "user_last_active_at", "user_days_active",
     ])
@@ -557,6 +560,7 @@ def export_analyses_csv(db: Session = Depends(get_db)):
                 len(user_cvs),
                 sum(matches_per_cv.get(c.id, 0) for c in user_cvs),
                 sum(letters_per_cv.get(c.id, 0) for c in user_cvs),
+                sum(1 for c in user_cvs if c.id in fixed_cv_ids),
                 owner.credits,
                 spent.get(owner.id, 0),
                 bought.get(owner.id, 0),
@@ -567,7 +571,7 @@ def export_analyses_csv(db: Session = Depends(get_db)):
             ]
             days_after = (uploaded - signed_up).days if (uploaded and signed_up) else ""
         else:
-            person = [""] * 11
+            person = [""] * 12
             days_after = ""
 
         writer.writerow([
@@ -601,6 +605,7 @@ def export_analyses_csv(db: Session = Depends(get_db)):
             days_after,
             matches_per_cv.get(cv.id, 0),
             letters_per_cv.get(cv.id, 0),
+            1 if cv.id in fixed_cv_ids else 0,
             *person,
         ])
 

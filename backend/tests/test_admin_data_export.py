@@ -236,3 +236,36 @@ def test_an_unclaimed_try_upload_has_no_owner_columns(
     assert row["source"] == "try_unclaimed"
     assert row["user_uploads"] == ""
     assert row["user_upload_number"] == ""
+
+
+def test_the_export_says_which_uploads_were_fixed(
+    client, make_user, auth_headers, make_cv, db_session
+):
+    from app.models.cv_fix import CvFix
+
+    admin = make_user(email=_email(), role="admin")
+    owner = make_user(email=_email())
+    fixed = make_cv(owner)
+    other = make_cv(owner)
+    db_session.add(CvFix(cv_id=fixed.id, user_id=owner.id, status="ready", document={}))
+    db_session.commit()
+
+    rows = {r["cv_id"]: r for r in _csv(client, auth_headers, admin)}
+
+    assert rows[str(fixed.id)]["cv_fixed"] == "1"
+    assert rows[str(other.id)]["cv_fixed"] == "0"
+    assert rows[str(other.id)]["user_cv_fixes"] == "1"
+
+
+def test_an_anonymous_upload_has_an_empty_fix_count(
+    client, make_user, auth_headers, make_cv, db_session
+):
+    admin = make_user(email=_email(), role="admin")
+    anon = make_cv(make_user(email=_email()))
+    anon.user_id = None
+    db_session.commit()
+
+    row = {r["cv_id"]: r for r in _csv(client, auth_headers, admin)}[str(anon.id)]
+
+    assert row["user_cv_fixes"] == ""
+    assert row["user_days_active"] == ""

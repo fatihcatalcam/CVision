@@ -57,3 +57,14 @@ def test_a_pack_whose_price_cannot_be_read_says_so_instead_of_guessing(client, m
     body = client.get("/payment/pricing.md").text
 
     assert "| 3 | shown at checkout |" in body
+
+
+def test_states_the_price_of_the_fixed_cv(client, packs):
+    from app.config import settings
+
+    body = client.get("/payment/pricing.md").text
+
+    assert (
+        "- Fixed CV (rewritten into an ATS-friendly template, PDF download, "
+        f"includes the full report): {settings.CREDIT_CV_FIX} credits"
+    ) in body

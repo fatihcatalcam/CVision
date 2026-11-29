@@ -408,6 +408,8 @@ def pricing_markdown():
         f"- CV analysis, full report included: {analysis} credits",
         f"- Job-description matching: {settings.CREDIT_MATCH} credits",
         f"- AI cover letter: {settings.CREDIT_COVER_LETTER} credits",
+        f"- Fixed CV (rewritten into an ATS-friendly template, PDF download, "
+        f"includes the full report): {settings.CREDIT_CV_FIX} credits",
         "",
         "## Credit packs",
         "",

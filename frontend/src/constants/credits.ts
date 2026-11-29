@@ -24,6 +24,9 @@ export const FULL_ANALYSIS_COST = ANALYSIS_COST + UNLOCK_COST;
 export const MATCH_COST = 2;
 /** Generating a cover letter from a match. */
 export const COVER_LETTER_COST = 2;
+/** The CV rewritten into an ATS-friendly template and downloaded as a PDF.
+ *  Only on a finished analysis; buying it also opens that report. */
+export const CV_FIX_COST = 3;
 
 /**
  * One application end to end: the analysis, matching it against the ad, and the
