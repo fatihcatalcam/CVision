@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { CvFixPage } from './CvFixPage';
@@ -20,11 +20,15 @@ vi.mock('../../services/cvFixApi', async () => {
   };
 });
 
+const downloadPdf = vi.fn().mockResolvedValue({ pages: 2 });
 vi.mock('../../components/cvFix/downloadPdf', () => ({
   countPages: vi.fn().mockResolvedValue(1),
-  downloadPdf: vi.fn().mockResolvedValue({ pages: 1 }),
+  downloadPdf: (...a: unknown[]) => downloadPdf(...a),
   pdfFileName: (n: string) => `${n}_CV.pdf`,
 }));
+
+const track = vi.fn();
+vi.mock('../../utils/track', () => ({ track: (...a: unknown[]) => track(...a) }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
@@ -110,5 +114,31 @@ describe('CvFixPage', () => {
     getCvFix.mockRejectedValue({ response: { status: 404 } });
     renderPage();
     expect(await screen.findByText('cvFix.page.loadFailed')).toBeInTheDocument();
+  });
+
+  it('editing a line by hand removes the card that was written for it', async () => {
+    getCvFix.mockResolvedValue(fix([card()]));
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: 'cvFix.tabs.content' }));
+    fireEvent.change(screen.getByDisplayValue(OLD), { target: { value: 'Elle yazdım' } });
+    await userEvent.click(screen.getByRole('tab', { name: 'cvFix.tabs.suggestions' }));
+    expect(screen.queryByText('Maddeyi güçlendir')).toBeNull();
+  });
+
+  it('switching template changes the preview', async () => {
+    getCvFix.mockResolvedValue(fix([card()]));
+    const { container } = renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: 'cvFix.tabs.design' }));
+    await userEvent.click(screen.getByRole('button', { name: /cvFix.design.klasik/ }));
+    const paper = container.querySelector('[data-testid="cv-fix-highlight"]')!.parentElement!.querySelector('.cv-paper') as HTMLElement;
+    expect(paper.style.fontFamily).toContain('NotoSerif');
+  });
+
+  it('downloads the PDF and records it', async () => {
+    getCvFix.mockResolvedValue(fix([card()]));
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: /cvFix.page.download/ }));
+    await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr'));
+    expect(track).toHaveBeenCalledWith('cv_fix_download', { template: 'modern' });
   });
 });

@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Eye, Loader2, X } from 'lucide-react';
+import { ArrowLeft, Download, Eye, Loader2, X } from 'lucide-react';
 import { answerCard, getCvFix, type CvFix } from '../../services/cvFixApi';
 import { PreviewPane } from '../../components/cvFix/PreviewPane';
 import { SuggestionsTab } from '../../components/cvFix/SuggestionsTab';
 import type { AnswerResult } from '../../components/cvFix/SuggestionCard';
 import { useCvFixState } from '../../components/cvFix/useCvFixState';
+import { ContentTab } from '../../components/cvFix/ContentTab';
+import { DesignTab } from '../../components/cvFix/DesignTab';
+import { useAutosave } from '../../components/cvFix/useAutosave';
+import { countPages, downloadPdf } from '../../components/cvFix/downloadPdf';
+import { track } from '../../utils/track';
 
 /**
  * The paid CV editor: review the AI's cards, edit, pick a template, download.
@@ -18,12 +23,37 @@ type Tab = 'suggestions' | 'content' | 'design';
 
 function Editor({ fix }: { fix: CvFix }) {
   const { t } = useTranslation();
-  const { state, accept, acceptAll, dismiss, undo, replaceCard } = useCvFixState(fix);
+  const { state, accept, acceptAll, dismiss, undo, replaceCard, editDoc, setTemplate } = useCvFixState(fix);
   const [tab, setTab] = useState<Tab>('suggestions');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answersLeft, setAnswersLeft] = useState(fix.answers_left);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const pages = 1;
+  const [pages, setPages] = useState(1);
+  const [downloading, setDownloading] = useState(false);
+  const { status: saveStatus } = useAutosave(fix.id, state);
+
+  // The real page count comes from rendering the PDF, so the preview can show
+  // where the pages break. Debounced: rendering a PDF per keystroke is waste.
+  useEffect(() => {
+    let live = true;
+    const timer = setTimeout(() => {
+      countPages(state.doc, state.template, fix.language)
+        .then((n) => { if (live) setPages(n); })
+        .catch(() => {});
+    }, 800);
+    return () => { live = false; clearTimeout(timer); };
+  }, [state.doc, state.template, fix.language]);
+
+  const download = async () => {
+    setDownloading(true);
+    try {
+      const { pages: n } = await downloadPdf(state.doc, state.template, fix.language);
+      setPages(n);
+      track('cv_fix_download', { template: state.template });
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const selected = state.cards.find((c) => c.id === selectedId && c.status !== 'stale') ?? null;
 
@@ -43,6 +73,8 @@ function Editor({ fix }: { fix: CvFix }) {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'suggestions', label: t('cvFix.tabs.suggestions') },
+    { id: 'content', label: t('cvFix.tabs.content') },
+    { id: 'design', label: t('cvFix.tabs.design') },
   ];
 
   const preview = (
@@ -68,13 +100,28 @@ function Editor({ fix }: { fix: CvFix }) {
           </Link>
           <h1 className="mt-1 text-2xl tracking-tight text-[#111111] dark:text-[#e8e7e4]">{t('cvFix.page.title')}</h1>
         </div>
-        <button
-          type="button"
-          onClick={() => setPreviewOpen(true)}
-          className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-[var(--radius-md)] bg-[#F1F1EF] dark:bg-white/[0.06] text-[#111111] dark:text-[#e8e7e4]"
-        >
-          <Eye className="w-4 h-4" />{t('cvFix.page.preview')}
-        </button>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <span className={`hidden sm:inline text-xs ${saveStatus === 'error' ? 'text-[#b45309]' : 'text-[#6B6A65]'}`} role="status">
+            {t(`cvFix.save.${saveStatus}`)}
+          </span>
+          <span className="hidden sm:inline text-xs text-[#6B6A65] tabular-nums">{t('cvFix.page.pages', { count: pages })}</span>
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(true)}
+            className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-[var(--radius-md)] bg-[#F1F1EF] dark:bg-white/[0.06] text-[#111111] dark:text-[#e8e7e4]"
+          >
+            <Eye className="w-4 h-4" />{t('cvFix.page.preview')}
+          </button>
+          <button
+            type="button"
+            onClick={download}
+            disabled={downloading}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-[var(--radius-md)] bg-[#16a34a] text-white hover:bg-[#15803d] disabled:opacity-60 transition-colors"
+          >
+            {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+            {downloading ? t('cvFix.page.downloading') : t('cvFix.page.download')}
+          </button>
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-[minmax(340px,440px)_1fr] gap-5">
@@ -111,6 +158,10 @@ function Editor({ fix }: { fix: CvFix }) {
                 onUndo={undo}
                 onAnswer={onAnswer}
               />
+            )}
+            {tab === 'content' && <ContentTab doc={state.doc} onChange={editDoc} />}
+            {tab === 'design' && (
+              <DesignTab doc={state.doc} lang={fix.language} template={state.template} onChange={setTemplate} />
             )}
           </div>
         </div>
