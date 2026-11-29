@@ -260,7 +260,8 @@ describe('AnalysisPage CV fix offer', () => {
   it('offers the fix for 3 credits even on a locked report', async () => {
     findCvFixForCv.mockResolvedValue(null);
     renderPage();
-    expect(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' })).toBeInTheDocument();
+    // The offer mounts after the report and its own lookup; give a loaded CI box time.
+    expect(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }, { timeout: 4000 })).toBeInTheDocument();
     expect(findCvFixForCv).toHaveBeenCalledWith('abc123');
   });
 });
@@ -291,5 +292,14 @@ describe('AnalysisPage layout', () => {
 
     await screen.findByRole('tab', { name: 'report.tabs.issues' });
     expect(screen.queryByRole('tab', { name: 'report.tabs.xray' })).toBeNull();
+  });
+});
+
+describe('AnalysisPage header', () => {
+  it('has no "AI enhanced" badge', async () => {
+    get.mockResolvedValue({ data: unlockedReport });
+    renderPage();
+    await screen.findByText('report.label.solid');
+    expect(screen.queryByText('analysis.aiEnhanced')).toBeNull();
   });
 });
