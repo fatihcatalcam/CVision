@@ -22,6 +22,7 @@ Money rules, in the order POST applies them:
   refunded. Buying the fix also opens the analysis report.
 """
 
+import json
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Literal
@@ -49,6 +50,8 @@ logger = logging.getLogger("cvision.routers.cv_fix")
 router = APIRouter(prefix="/cv-fix", tags=["CV Fix"])
 
 MAX_ANSWER_CALLS = 8
+# A real CV document is a few KB; this only stops a client storing junk.
+MAX_DOCUMENT_CHARS = 200_000
 STALE_AFTER = timedelta(minutes=10)
 
 TemplateId = Literal["klasik", "modern", "kompakt"]
@@ -113,11 +116,16 @@ def _aware(dt: datetime | None) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def _owned_fix(fix_id: str, user: User, db: Session) -> CvFix:
-    fix = db.query(CvFix).filter(CvFix.id == decode_id(fix_id)).first()
+def _owned_fix(fix_id: str, user: User, db: Session, write: bool = False, lock: bool = False) -> CvFix:
+    """The fix, if the caller may see it. Admins may read any fix (support),
+    but only its owner may change it or spend its answer turns."""
+    query = db.query(CvFix).filter(CvFix.id == decode_id(fix_id))
+    if lock:
+        query = query.with_for_update()
+    fix = query.first()
     if fix is None or fix.status != "ready":
         raise HTTPException(status_code=404, detail="Fix not found.")
-    if fix.user_id != user.id and user.role != "admin":
+    if fix.user_id != user.id and (write or user.role != "admin"):
         raise HTTPException(status_code=403, detail="Forbidden.")
     return fix
 
@@ -161,9 +169,6 @@ def start_cv_fix(
 ):
     from fastapi.responses import JSONResponse
 
-    if not ai_service.is_ai_enabled():
-        raise HTTPException(status_code=503, detail="AI servisi şu an kullanılamıyor.")
-
     cv = CVService.get_cv(decode_id(cv_id), current_user, db)
     if cv is None or cv.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="CV not found.")
@@ -175,9 +180,15 @@ def start_cv_fix(
         raise HTTPException(status_code=422, detail="This CV is too long for the fix.")
 
     existing = db.query(CvFix).filter(CvFix.cv_id == cv.id).first()
+    if existing is not None and existing.status == "ready":
+        # Reopening costs nothing and needs no AI, so it works even when the
+        # AI is switched off.
+        return JSONResponse(status_code=200, content=_response(existing).model_dump(mode="json"))
+
+    if not ai_service.is_ai_enabled():
+        raise HTTPException(status_code=503, detail="AI servisi şu an kullanılamıyor.")
+
     if existing is not None:
-        if existing.status == "ready":
-            return JSONResponse(status_code=200, content=_response(existing).model_dump(mode="json"))
         if datetime.now(timezone.utc) - _aware(existing.created_at) < STALE_AFTER:
             raise HTTPException(status_code=409, detail="This fix is already being prepared.")
         _clear_stale(db, existing, current_user)
@@ -258,9 +269,12 @@ def save_cv_fix(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    fix = _owned_fix(fix_id, current_user, db)
+    fix = _owned_fix(fix_id, current_user, db, write=True)
     if body.document is not None:
-        fix.document = body.document.model_dump()
+        document = body.document.model_dump()
+        if len(json.dumps(document, ensure_ascii=False)) > MAX_DOCUMENT_CHARS:
+            raise HTTPException(status_code=413, detail="This CV is too large to save.")
+        fix.document = document
     if body.template is not None:
         fix.template = body.template
     if body.cards is not None:
@@ -284,29 +298,36 @@ def answer_card(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    fix = _owned_fix(fix_id, current_user, db)
-    cards = list(fix.suggestions or [])
-    idx = next((i for i, c in enumerate(cards) if c["id"] == body.card_id), None)
-    if idx is None or cards[idx]["kind"] != "fill_free":
+    # Reserve one answer turn under a row lock, so two answers sent together
+    # cannot both pass the limit. The model is called without holding it.
+    fix = _owned_fix(fix_id, current_user, db, write=True, lock=True)
+    card = next((c for c in fix.suggestions or [] if c["id"] == body.card_id), None)
+    if card is None or card["kind"] != "fill_free":
         raise HTTPException(status_code=404, detail="Question not found.")
     if fix.answer_calls >= MAX_ANSWER_CALLS:
         raise HTTPException(status_code=409, detail="No answers left for this fix.")
-
-    card = cards[idx]
+    fix.answer_calls += 1
+    language = fix.language or ""
     cv_text = fix.cv.extracted_text or ""
+    db.commit()
+
     rewritten = ai_cv_fix_answer(card["before"], card["question"], body.answer, cv_text)
+
+    # Re-read: the editor may have autosaved while the model was working, and
+    # its changes to other cards must survive this write.
+    db.expire(fix)
+    fix = _owned_fix(fix_id, current_user, db, write=True, lock=True)
     if not rewritten:
+        fix.answer_calls = max(0, fix.answer_calls - 1)  # our failure, not their turn
+        db.commit()
         raise HTTPException(status_code=502, detail="Could not use the answer right now.")
 
-    # A call that reached the model counts, even if its result is refused below.
-    fix.answer_calls += 1
     candidate = FixCard(**{**{k: card[k] for k in FixCard.model_fields}, "kind": "rewrite", "after": rewritten})
-    if not card_is_safe(candidate, cv_text, answer=body.answer, lang=fix.language or ""):
+    if not card_is_safe(candidate, cv_text, answer=body.answer, lang=language):
         db.commit()
         raise HTTPException(status_code=422, detail="The rewrite added something that is not in your CV.")
 
     new_card = CardState(**candidate.model_dump(), status="pending", answer=body.answer)
-    cards[idx] = new_card.model_dump()
-    fix.suggestions = cards
+    fix.suggestions = [new_card.model_dump() if c["id"] == body.card_id else c for c in fix.suggestions or []]
     db.commit()
     return new_card

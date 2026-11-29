@@ -386,3 +386,73 @@ def test_unsafe_answer_result_is_422_card_unchanged(client, db_session, setup, a
     card = next(c for c in again["cards"] if c["id"] == "card_2")
     assert card["kind"] == "fill_free"
     assert again["answer_calls"] == 1
+
+
+# ── follow-ups from the final review ─────────────────────────────────────────
+
+def test_an_existing_fix_opens_even_when_ai_is_off(client, db_session, setup, auth_headers, fix_ai, monkeypatch):
+    user, cv, _ = setup(balance=3)
+    first = post_fix(client, cv, auth_headers(user)).json()
+    import app.services.ai_service as ai
+    monkeypatch.setattr(ai, "is_ai_enabled", lambda: False)
+
+    resp = post_fix(client, cv, auth_headers(user))
+
+    assert resp.status_code == 200
+    assert resp.json()["id"] == first["id"]
+
+
+def test_a_save_made_while_an_answer_is_worked_in_is_kept(client, db_session, setup, auth_headers, fix_ai, monkeypatch):
+    user, _, body = _bought(client, setup, auth_headers)
+    headers = auth_headers(user)
+
+    def answer_while_the_person_edits(bullet, question, answer, cv_text):
+        # The editor autosaves while the model is working on the answer.
+        client.patch(
+            f"/cv-fix/{body['id']}",
+            json={"cards": [{"id": "card_1", "status": "accepted", "answer": ""}]},
+            headers=headers,
+        )
+        return "Kampanya bütçesini %20 verimle, ekipte tek başıma yönettim"
+
+    monkeypatch.setattr("app.routers.cv_fix.ai_cv_fix_answer", answer_while_the_person_edits)
+
+    resp = client.post(f"/cv-fix/{body['id']}/answer", json={"card_id": "card_2", "answer": "Tek başıma"}, headers=headers)
+
+    assert resp.status_code == 200
+    again = client.get(f"/cv-fix/{body['id']}", headers=headers).json()
+    assert [c["status"] for c in again["cards"]] == ["accepted", "pending"]
+    assert again["cards"][1]["kind"] == "rewrite"
+
+
+def test_a_failed_answer_call_gives_the_turn_back(client, db_session, setup, auth_headers, fix_ai, monkeypatch):
+    monkeypatch.setattr("app.routers.cv_fix.ai_cv_fix_answer", lambda *a: None)
+    user, _, body = _bought(client, setup, auth_headers)
+
+    resp = client.post(f"/cv-fix/{body['id']}/answer", json={"card_id": "card_2", "answer": "Evet"}, headers=auth_headers(user))
+
+    assert resp.status_code == 502
+    assert client.get(f"/cv-fix/{body['id']}", headers=auth_headers(user)).json()["answer_calls"] == 0
+
+
+def test_an_oversized_document_is_refused(client, setup, auth_headers, fix_ai):
+    user, _, body = _bought(client, setup, auth_headers)
+    doc = body["document"]
+    doc["summary"] = "a" * 210_000
+
+    resp = client.patch(f"/cv-fix/{body['id']}", json={"document": doc}, headers=auth_headers(user))
+
+    assert resp.status_code == 413
+
+
+def test_an_admin_can_read_but_not_change_someone_elses_fix(client, db_session, setup, make_user, auth_headers, fix_ai, monkeypatch):
+    called = []
+    monkeypatch.setattr("app.routers.cv_fix.ai_cv_fix_answer", lambda *a: called.append(1) or "x")
+    _, _, body = _bought(client, setup, auth_headers)
+    admin = make_user(email="admin-fix@test.com", role="admin")
+
+    assert client.get(f"/cv-fix/{body['id']}", headers=auth_headers(admin)).status_code == 200
+    assert client.patch(f"/cv-fix/{body['id']}", json={"template": "klasik"}, headers=auth_headers(admin)).status_code == 403
+    resp = client.post(f"/cv-fix/{body['id']}/answer", json={"card_id": "card_2", "answer": "x"}, headers=auth_headers(admin))
+    assert resp.status_code == 403
+    assert called == []

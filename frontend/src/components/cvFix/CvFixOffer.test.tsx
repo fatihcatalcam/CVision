@@ -21,6 +21,9 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => navigate };
 });
 
+const refreshUser = vi.fn().mockResolvedValue(undefined);
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ refreshUser }) }));
+
 const track = vi.fn();
 vi.mock('../../utils/track', () => ({ track: (...a: unknown[]) => track(...a) }));
 
@@ -104,5 +107,13 @@ describe('CvFixOffer', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }));
     expect(await screen.findByText('cvFix.entry.failed', {}, { timeout: 3000 })).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the balance after buying, so the header shows what is left', async () => {
+    startCvFix.mockResolvedValue({ id: 'fix9' });
+    renderOffer();
+    await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cv-fix/fix9'));
+    expect(refreshUser).toHaveBeenCalled();
   });
 });

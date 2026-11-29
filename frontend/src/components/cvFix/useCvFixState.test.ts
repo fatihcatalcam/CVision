@@ -76,4 +76,14 @@ describe('useCvFixState', () => {
     act(() => result.current.replaceCard({ ...q, kind: 'rewrite', after: 'Yeni', status: 'pending' }));
     expect(result.current.state.cards[0].status).toBe('stale');
   });
+
+  it('a stale card comes back when its line is put back the way it was', () => {
+    const { result } = renderHook(() => useCvFixState(fix([card()])));
+    const edited = structuredClone(SAMPLE_DOC);
+    edited.experience[1].bullets[0] = 'Elle yazdım';
+    act(() => result.current.editDoc(edited));
+    expect(result.current.state.cards[0].status).toBe('stale');
+    act(() => result.current.editDoc(structuredClone(SAMPLE_DOC)));
+    expect(result.current.state.cards[0].status).toBe('pending');
+  });
 });

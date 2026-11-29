@@ -6,6 +6,7 @@ import { findCvFixForCv, startCvFix } from '../../services/cvFixApi';
 import { CV_FIX_COST } from '../../constants/credits';
 import type { PaidAction } from '../../utils/track';
 import { track } from '../../utils/track';
+import { useAuth } from '../../context/AuthContext';
 import { HtmlResume } from './templates/HtmlResume';
 import { SAMPLE_DOC } from './templates/sampleDoc';
 import { PAGE_HEIGHT, PAGE_WIDTH } from './templates/tokens';
@@ -34,6 +35,7 @@ const POLLS = 12;
 export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000 }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { refreshUser } = useAuth();
   const [existingId, setExistingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
@@ -63,6 +65,8 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000 }: Props) {
     try {
       const fix = await startCvFix(cvId);
       track('cv_fix_started');
+      // The header shows the balance; 3 credits just left it.
+      void refreshUser();
       navigate(`/cv-fix/${fix.id}`);
     } catch (err) {
       const response = (err as { response?: { status?: number } }).response;
@@ -74,6 +78,7 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000 }: Props) {
           const id = await findCvFixForCv(cvId).catch(() => null);
           if (id) {
             track('cv_fix_started');
+            void refreshUser();
             navigate(`/cv-fix/${id}`);
             return;
           }

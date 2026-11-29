@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { CardState, CvFix, ResumeDocument, TemplateId } from '../../services/cvFixApi';
-import { acceptCard, staleCards, undoCard } from '../../utils/cvFixDoc';
+import { acceptCard, getAt, staleCards, undoCard } from '../../utils/cvFixDoc';
 
 /**
  * The editor's working copy: document, cards and template, plus the last change
@@ -21,7 +21,20 @@ export interface CvFixState {
 
 function withStale(doc: ResumeDocument, cards: CardState[]): CardState[] {
   const stale = new Set(staleCards(doc, cards));
-  return stale.size ? cards.map((c) => (stale.has(c.id) ? { ...c, status: 'stale' } : c)) : cards;
+  let changed = false;
+  const out = cards.map((c) => {
+    if (stale.has(c.id)) {
+      changed = true;
+      return { ...c, status: 'stale' as const };
+    }
+    // Put the line back the way the card expects and the card returns.
+    if (c.status === 'stale' && getAt(doc, c.target_path) === c.before) {
+      changed = true;
+      return { ...c, status: 'pending' as const };
+    }
+    return c;
+  });
+  return changed ? out : cards;
 }
 
 export function initialState(fix: CvFix): CvFixState {
