@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft, Zap, FileText,
-  Sparkles, Briefcase, ArrowRight, ChevronDown, ChevronUp, Copy, Check, Lock, RefreshCw,
+  Sparkles, Briefcase, ListChecks, ScanSearch, Scale, Compass, ArrowRight, ChevronDown, ChevronUp, Copy, Check, Lock, RefreshCw,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
@@ -440,6 +440,11 @@ export function AnalysisPage() {
   }));
 
   const hasAI = data!.ai_enhanced && data!.ai_suggestions.length > 0;
+  // Without AI suggestions the AI list does not exist; open the rule-based one.
+  const suggestionsTab = hasAI ? activeTab : 'classic';
+  // An X-Ray that failed stores {available: false, reason: 'error'} and draws nothing.
+  const xray = data!.layout_xray;
+  const showXray = !!xray && (xray.available || xray.reason === 'plain_text');
 
   return (
     <>
@@ -533,6 +538,8 @@ export function AnalysisPage() {
             {
               id: 'issues',
               label: t('report.tabs.issues'),
+              icon: ListChecks,
+              count: data!.ai_suggestions.length + data!.suggestions.length,
               content: (
                 <Card>
                   <div className="flex border-b border-[#EAEAEA] dark:border-white/[0.08] mb-6">
@@ -541,7 +548,7 @@ export function AnalysisPage() {
                         onClick={() => setActiveTab('ai')}
                         className={[
                           'flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px',
-                          activeTab === 'ai'
+                          suggestionsTab === 'ai'
                             ? 'border-[#111111] dark:border-[#e8e7e4] text-[#111111] dark:text-[#e8e7e4]'
                             : 'border-transparent text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:hover:text-[#e8e7e4]',
                         ].join(' ')}
@@ -557,7 +564,7 @@ export function AnalysisPage() {
                       onClick={() => setActiveTab('classic')}
                       className={[
                         'flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px',
-                        activeTab === 'classic'
+                        suggestionsTab === 'classic'
                           ? 'border-[#111111] dark:border-[#e8e7e4] text-[#111111] dark:text-[#e8e7e4]'
                           : 'border-transparent text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:hover:text-[#e8e7e4]',
                       ].join(' ')}
@@ -570,7 +577,7 @@ export function AnalysisPage() {
                     </button>
                   </div>
 
-                  {activeTab === 'ai' && hasAI && (
+                  {suggestionsTab === 'ai' && hasAI && (
                     <div className="space-y-3">
                       {data!.ai_suggestions.map((s, i) => (
                         <AISuggestionCard key={i} suggestion={s} index={i} onUnlock={handleUnlock} unlocking={isUnlocking} />
@@ -578,7 +585,7 @@ export function AnalysisPage() {
                     </div>
                   )}
 
-                  {activeTab === 'classic' && (
+                  {suggestionsTab === 'classic' && (
                     <>
                       <div className="flex justify-between items-center mb-4">
                         <p className="text-sm text-[#6B6A65]">
@@ -604,14 +611,16 @@ export function AnalysisPage() {
                 </Card>
               ),
             },
-            ...(data!.layout_xray ? [{
+            ...(showXray ? [{
               id: 'xray',
               label: t('report.tabs.xray'),
-              content: <AtsXraySection xray={data!.layout_xray} cvId={data!.cv_id} />,
+              icon: ScanSearch,
+              content: <AtsXraySection xray={xray!} cvId={data!.cv_id} />,
             }] : []),
             ...((data!.strengths.length > 0 || data!.weaknesses.length > 0) ? [{
               id: 'strengths',
               label: t('report.tabs.strengths'),
+              icon: Scale,
               content: (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <Card noPadding className="overflow-hidden">
@@ -646,6 +655,7 @@ export function AnalysisPage() {
             {
               id: 'career',
               label: t('report.tabs.career'),
+              icon: Compass,
               content: (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <Card noPadding className="overflow-hidden">

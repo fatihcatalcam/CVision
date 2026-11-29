@@ -272,7 +272,7 @@ describe('AnalysisPage layout', () => {
     renderPage();
 
     expect(await screen.findByText('report.label.solid')).toBeInTheDocument();
-    const issues = screen.getByRole('tab', { name: 'report.tabs.issues' });
+    const issues = screen.getByRole('tab', { name: /report.tabs.issues/ });
     expect(issues).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('The free one')).toBeInTheDocument();
   });
@@ -290,7 +290,7 @@ describe('AnalysisPage layout', () => {
     get.mockResolvedValue({ data: unlockedReport });
     renderPage();
 
-    await screen.findByRole('tab', { name: 'report.tabs.issues' });
+    await screen.findByRole('tab', { name: /report.tabs.issues/ });
     expect(screen.queryByRole('tab', { name: 'report.tabs.xray' })).toBeNull();
   });
 });
@@ -301,5 +301,21 @@ describe('AnalysisPage header', () => {
     renderPage();
     await screen.findByText('report.label.solid');
     expect(screen.queryByText('analysis.aiEnhanced')).toBeNull();
+  });
+});
+
+describe('AnalysisPage report types', () => {
+  it('opens the rule-based suggestions when the report has no AI suggestions', async () => {
+    get.mockResolvedValue({ data: { ...unlockedReport, ai_enhanced: false, ai_suggestions: [],
+      suggestions: [{ id: 's1', message: 'Add a summary', category: 'content', severity: 'medium', snippets: [] }] } });
+    renderPage();
+    expect(await screen.findByText('Add a summary')).toBeInTheDocument();
+  });
+
+  it('has no X-Ray tab when the X-Ray could not be made', async () => {
+    get.mockResolvedValue({ data: { ...unlockedReport, layout_xray: { available: false, reason: 'error' } } });
+    renderPage();
+    await screen.findByRole('tab', { name: /report.tabs.issues/ });
+    expect(screen.queryByRole('tab', { name: 'report.tabs.xray' })).toBeNull();
   });
 });

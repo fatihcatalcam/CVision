@@ -40,13 +40,19 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000, points = ['exp
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
   const [existingId, setExistingId] = useState<string | null>(null);
+  // Until the lookup settles we do not know whether to pitch or to say
+  // "ready"; showing the pitch first made the card jump for buyers.
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<'tooLong' | 'failed' | 'busy' | null>(null);
 
   useEffect(() => {
     let live = true;
-    findCvFixForCv(cvId).then((id) => { if (live) setExistingId(id); }).catch(() => {});
+    findCvFixForCv(cvId)
+      .then((id) => { if (live) setExistingId(id); })
+      .catch(() => {})
+      .finally(() => { if (live) setChecked(true); });
     return () => { live = false; };
   }, [cvId]);
 
@@ -109,7 +115,7 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000, points = ['exp
           <Wand2 className="w-5 h-5 text-[#16a34a] flex-shrink-0" />
           {existingId ? t('cvFix.entry.readyTitle') : t('cvFix.entry.pitchTitle')}
         </p>
-        {!existingId && (
+        {checked && !existingId && (
         <ul className="mt-3 space-y-1.5">
           {[...points.map((p) => `cvFix.points.${p}`), 'cvFix.points.askMissing'].map((key) => (
             <li key={key} className="flex gap-2 text-sm text-[#111111] dark:text-[#e8e7e4]">

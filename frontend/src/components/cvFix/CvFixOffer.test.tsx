@@ -131,4 +131,13 @@ describe('CvFixOffer', () => {
     // The promises are for someone who has not bought it yet.
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
+
+  it('does not show the pitch while it is still checking for an existing fix', async () => {
+    let settle!: (v: string | null) => void;
+    findCvFixForCv.mockImplementation(() => new Promise((r) => { settle = r; }));
+    renderOffer();
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    settle(null);
+    expect(await screen.findByText('cvFix.points.askMissing')).toBeInTheDocument();
+  });
 });

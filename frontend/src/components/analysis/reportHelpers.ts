@@ -23,18 +23,34 @@ export function overallLabel(score: number): OverallLabel {
   return 'strong';
 }
 
+// Words that end in a dot without ending a sentence: company forms, titles.
+const ABBREVIATIONS = new Set([
+  'ltd', 'şti', 'inc', 'co', 'corp', 'dr', 'prof', 'doç', 'av', 'mr', 'mrs', 'ms',
+  'jr', 'sr', 'st', 'no', 'vb', 'örn', 'vs', 'etc',
+]);
+
+function isAbbreviation(before: string): boolean {
+  const word = (/(\S+)$/u.exec(before)?.[1] ?? '').replace(/\.$/, '');
+  if (!word) return false;
+  // "A.Ş", "U.S" - a dot inside the word; or a one- or two-letter initial.
+  if (word.includes('.') || [...word].length <= 2) return true;
+  return ABBREVIATIONS.has(word.toLocaleLowerCase('tr'));
+}
+
 /**
  * First sentence of the AI summary as the headline, the rest as the body. A
  * sentence ends at . ! or ? followed by a space and a capital letter, so an
- * abbreviation like "A.Ş. ile" is not a boundary.
+ * abbreviation ("A.Ş.", "Ltd. Şti.", "Dr.") is not a boundary.
  */
 export function splitSummary(text: string | null): { headline: string; rest: string } {
   const clean = (text ?? '').trim();
   if (!clean) return { headline: '', rest: '' };
-  const m = /[.!?]\s+(?=\p{Lu})/u.exec(clean);
-  if (!m) return { headline: clean, rest: '' };
-  const cut = m.index + 1;
-  return { headline: clean.slice(0, cut).trim(), rest: clean.slice(cut).trim() };
+  for (const m of clean.matchAll(/[.!?]\s+(?=\p{Lu})/gu)) {
+    const cut = (m.index ?? 0) + 1;
+    if (m[0][0] === '.' && isAbbreviation(clean.slice(0, cut))) continue;
+    return { headline: clean.slice(0, cut).trim(), rest: clean.slice(cut).trim() };
+  }
+  return { headline: clean, rest: '' };
 }
 
 export const TILE_KEYS = ['ats_score', 'keyword_score', 'experience_score', 'completeness_score'] as const;

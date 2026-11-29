@@ -68,3 +68,19 @@ describe('fixPoints', () => {
     expect(fixPoints([])).toEqual(['experience', 'content']);
   });
 });
+
+describe('splitSummary with company abbreviations', () => {
+  it('does not cut at "Ltd. Şti."', () => {
+    expect(splitSummary('ABC Ltd. Şti. bünyesinde 4 yıl çalıştın. Sonra büyüdün.').headline)
+      .toBe('ABC Ltd. Şti. bünyesinde 4 yıl çalıştın.');
+  });
+
+  it('does not cut at "A.Ş." followed by a capital', () => {
+    expect(splitSummary('XYZ A.Ş. İstanbul ofisinde çalıştın. Sonra büyüdün.').headline)
+      .toBe('XYZ A.Ş. İstanbul ofisinde çalıştın.');
+  });
+
+  it('does not cut at a title like "Dr."', () => {
+    expect(splitSummary('Dr. Ayşe ile çalıştın. Sonra büyüdün.').headline).toBe('Dr. Ayşe ile çalıştın.');
+  });
+});
