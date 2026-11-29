@@ -21,6 +21,7 @@ import { JDInputModal } from '../../components/match/JDInputModal';
 import { Collapse } from '../../components/ui/Collapse';
 import { MatchResultCard } from '../../components/match/MatchResultCard';
 import { CoverLetterModal } from '../../components/match/CoverLetterModal';
+import { CvFixOffer } from '../../components/cvFix/CvFixOffer';
 import { createCoverLetter, type MatchResponse } from '../../services/matchApi';
 import { MATCH_COST, COVER_LETTER_COST, FULL_ANALYSIS_COST } from '../../constants/credits';
 import { isOutOfCredits, notifyOutOfCredits } from '../../utils/outOfCredits';
@@ -592,6 +593,10 @@ export function AnalysisPage() {
               </p>
             )}
           </div>
+
+          {/* The paid fix: right after the next step, before the detail the
+              reader may never scroll to. */}
+          {id && <CvFixOffer cvId={id} onOutOfCredits={handleOutOfCredits} />}
 
           {/* Strengths & Weaknesses */}
           {(data!.strengths.length > 0 || data!.weaknesses.length > 0) && (

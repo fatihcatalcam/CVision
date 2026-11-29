@@ -864,7 +864,7 @@ const tr = {
       title: "CV'ni biz düzeltelim",
       body: "Raporda bulunan sorunları düzelterek CV'ni ATS uyumlu bir şablonda yeniden yazıyoruz. Önerileri tek tek onaylarsın, PDF olarak indirirsin.",
       cta: "CV'mi düzelt · {{cost}} kredi",
-      includes: "Raporun tamamı da açılır. Hiçbir bilgi uydurulmaz.",
+      includes: "Raporun tamamı da açılır. CV'nde olmayan hiçbir bilgiyi eklemeyiz.",
       open: "Düzeltilmiş CV'ni aç",
       tooLong: "CV'n bu özellik için fazla uzun.",
       failed: "CV'n şu an düzeltilemedi. Kredin iade edildi, birazdan tekrar dene.",
@@ -895,7 +895,7 @@ const tr = {
     save: {
       saved: "Kaydedildi",
       saving: "Kaydediliyor…",
-      unsaved: "Kaydedilmedi",
+      unsaved: "Kaydedilmemiş değişiklikler",
       error: "Kaydedilemedi",
     },
     suggestions: {
@@ -930,7 +930,7 @@ const tr = {
       answersLeft_one: "Bu düzeltme için {{count}} cevap hakkın kaldı",
       answersLeft_other: "Bu düzeltme için {{count}} cevap hakkın kaldı",
       limit: "Bu düzeltme için cevap hakkın doldu.",
-      answerRejected: "Cevabın CV'de olmayan bir bilgi eklemeye yol açtı, bu yüzden kullanmadık. Başka türlü anlatmayı dene.",
+      answerRejected: "Cevabından çıkan cümle CV'nde olmayan bir bilgi içeriyordu, o yüzden kullanmadık. Başka şekilde anlatmayı dene.",
       answerFailed: "Cevabın şu an işlenemedi, birazdan tekrar dene.",
     },
     fields: {

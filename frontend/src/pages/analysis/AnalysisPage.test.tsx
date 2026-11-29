@@ -48,6 +48,12 @@ vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ user: { credits: 5, role: 'user' }, refreshUser }),
 }));
 
+const findCvFixForCv = vi.fn().mockResolvedValue(null);
+vi.mock('../../services/cvFixApi', async () => {
+  const actual = await vi.importActual<typeof import('../../services/cvFixApi')>('../../services/cvFixApi');
+  return { ...actual, findCvFixForCv: (...a: unknown[]) => findCvFixForCv(...a), startCvFix: vi.fn() };
+});
+
 vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
@@ -247,5 +253,14 @@ describe('AnalysisPage next step', () => {
 
     await userEvent.click(again);
     expect(navigateSpy).toHaveBeenCalledWith('/dashboard?upload=1');
+  });
+});
+
+describe('AnalysisPage CV fix offer', () => {
+  it('offers the fix for 3 credits even on a locked report', async () => {
+    findCvFixForCv.mockResolvedValue(null);
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' })).toBeInTheDocument();
+    expect(findCvFixForCv).toHaveBeenCalledWith('abc123');
   });
 });

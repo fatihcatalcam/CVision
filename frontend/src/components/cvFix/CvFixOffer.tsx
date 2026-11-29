@@ -1,0 +1,112 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { Loader2, Wand2 } from 'lucide-react';
+import { findCvFixForCv, startCvFix } from '../../services/cvFixApi';
+import { CV_FIX_COST } from '../../constants/credits';
+import type { PaidAction } from '../../utils/track';
+import { track } from '../../utils/track';
+import { HtmlResume } from './templates/HtmlResume';
+import { SAMPLE_DOC } from './templates/sampleDoc';
+import { PAGE_HEIGHT, PAGE_WIDTH } from './templates/tokens';
+
+/**
+ * "Let us fix your CV" on the report: the paid step, right where the person
+ * has just read what is wrong. Shows a small example of the result (the
+ * fictional sample, labelled as an example) so they know what they are buying.
+ * If this CV already has a fix, the button opens it instead of charging again.
+ */
+
+const THUMB = 0.2;
+const PT_TO_PX = 96 / 72;
+const STEP_KEYS = ['cvFix.entry.step1', 'cvFix.entry.step2', 'cvFix.entry.step3'] as const;
+
+interface Props {
+  cvId: string;
+  onOutOfCredits: (cost: number, action: PaidAction) => void;
+}
+
+export function CvFixOffer({ cvId, onOutOfCredits }: Props) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [existingId, setExistingId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [step, setStep] = useState(0);
+  const [error, setError] = useState<'tooLong' | 'failed' | 'busy' | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    findCvFixForCv(cvId).then((id) => { if (live) setExistingId(id); }).catch(() => {});
+    return () => { live = false; };
+  }, [cvId]);
+
+  // The paid call takes 20-40 seconds; say what is happening while it runs.
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setInterval(() => setStep((s) => Math.min(s + 1, STEP_KEYS.length - 1)), 6000);
+    return () => clearInterval(timer);
+  }, [busy]);
+
+  const buy = async () => {
+    if (existingId) {
+      navigate(`/cv-fix/${existingId}`);
+      return;
+    }
+    setBusy(true);
+    setStep(0);
+    setError(null);
+    try {
+      const fix = await startCvFix(cvId);
+      track('cv_fix_started');
+      navigate(`/cv-fix/${fix.id}`);
+    } catch (err) {
+      const status = (err as { response?: { status?: number } }).response?.status;
+      if (status === 402) onOutOfCredits(CV_FIX_COST, 'cv_fix');
+      else if (status === 422) setError('tooLong');
+      else if (status === 409) setError('busy');
+      else setError('failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="surface p-6 rounded-xl border border-[#22c55e]/40 dark:border-[#22c55e]/30 flex gap-6 items-start">
+      <div className="flex-1 min-w-0">
+        <p className="flex items-center gap-2 text-lg font-semibold text-[#111111] dark:text-[#e8e7e4]">
+          <Wand2 className="w-5 h-5 text-[#16a34a]" />{t('cvFix.entry.title')}
+        </p>
+        <p className="mt-2 text-sm text-[#6B6A65] dark:text-[#908d89]">{t('cvFix.entry.body')}</p>
+        <p className="mt-1 text-xs text-[#6B6A65] dark:text-[#908d89]">{t('cvFix.entry.includes')}</p>
+
+        <button
+          type="button"
+          onClick={buy}
+          disabled={busy || error === 'tooLong'}
+          className="mt-4 px-4 py-2.5 inline-flex items-center gap-2 bg-[#16a34a] text-white text-sm font-semibold rounded-[var(--radius-md)] hover:bg-[#15803d] active:scale-[0.98] disabled:opacity-60 disabled:active:scale-100 transition-all"
+        >
+          {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+          {existingId ? t('cvFix.entry.open') : t('cvFix.entry.cta', { cost: CV_FIX_COST })}
+        </button>
+
+        {busy && <p role="status" className="mt-3 text-sm text-[#6B6A65]">{t(STEP_KEYS[step])}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-[#b45309]">{t(`cvFix.entry.${error}`)}</p>}
+      </div>
+
+      <figure className="hidden sm:block flex-shrink-0 m-0" aria-label={t('cvFix.entry.exampleAlt')}>
+        <div
+          className="relative overflow-hidden rounded bg-white shadow-[0_1px_6px_rgba(0,0,0,0.12)]"
+          style={{ width: PAGE_WIDTH * PT_TO_PX * THUMB, height: PAGE_HEIGHT * PT_TO_PX * THUMB * 0.62 }}
+          aria-hidden
+        >
+          <div style={{ transform: `scale(${THUMB})`, transformOrigin: 'top left', pointerEvents: 'none' }}>
+            <HtmlResume doc={SAMPLE_DOC} template="modern" lang="tr" />
+          </div>
+        </div>
+        <figcaption className="mt-1 text-center text-[10px] font-semibold uppercase tracking-wider text-[#6B6A65]">
+          {t('cvFix.entry.exampleLabel')}
+        </figcaption>
+      </figure>
+    </div>
+  );
+}

@@ -1,0 +1,91 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { CvFixOffer } from './CvFixOffer';
+
+const startCvFix = vi.fn();
+const findCvFixForCv = vi.fn();
+vi.mock('../../services/cvFixApi', async () => {
+  const actual = await vi.importActual<typeof import('../../services/cvFixApi')>('../../services/cvFixApi');
+  return {
+    ...actual,
+    startCvFix: (...a: unknown[]) => startCvFix(...a),
+    findCvFixForCv: (...a: unknown[]) => findCvFixForCv(...a),
+  };
+});
+
+const navigate = vi.fn();
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  return { ...actual, useNavigate: () => navigate };
+});
+
+const track = vi.fn();
+vi.mock('../../utils/track', () => ({ track: (...a: unknown[]) => track(...a) }));
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, opts?: Record<string, unknown>) => (opts?.cost !== undefined ? `${key}:${opts.cost}` : key),
+    i18n: { language: 'tr' },
+  }),
+}));
+
+function renderOffer() {
+  const onOutOfCredits = vi.fn();
+  render(<MemoryRouter><CvFixOffer cvId="cv1" onOutOfCredits={onOutOfCredits} /></MemoryRouter>);
+  return onOutOfCredits;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  findCvFixForCv.mockResolvedValue(null);
+});
+
+describe('CvFixOffer', () => {
+  it('offers the fix at 3 credits', async () => {
+    renderOffer();
+    expect(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' })).toBeEnabled();
+    expect(screen.getByText('cvFix.entry.includes')).toBeInTheDocument();
+  });
+
+  it('buys, records it and opens the editor', async () => {
+    startCvFix.mockResolvedValue({ id: 'fix9' });
+    renderOffer();
+    await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cv-fix/fix9'));
+    expect(startCvFix).toHaveBeenCalledWith('cv1');
+    expect(track).toHaveBeenCalledWith('cv_fix_started');
+  });
+
+  it('opens an existing fix without buying again', async () => {
+    findCvFixForCv.mockResolvedValue('fix7');
+    renderOffer();
+    await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.open' }));
+    expect(navigate).toHaveBeenCalledWith('/cv-fix/fix7');
+    expect(startCvFix).not.toHaveBeenCalled();
+  });
+
+  it('raises the credits dialog when the balance is short', async () => {
+    startCvFix.mockRejectedValue({ response: { status: 402 } });
+    const onOutOfCredits = renderOffer();
+    await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }));
+    await waitFor(() => expect(onOutOfCredits).toHaveBeenCalledWith(3, 'cv_fix'));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('says the CV is too long and stops offering it', async () => {
+    startCvFix.mockRejectedValue({ response: { status: 422 } });
+    renderOffer();
+    await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }));
+    expect(await screen.findByText('cvFix.entry.tooLong')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'cvFix.entry.cta:3' })).toBeDisabled();
+  });
+
+  it('tells the person their credits came back when the AI failed', async () => {
+    startCvFix.mockRejectedValue({ response: { status: 502 } });
+    renderOffer();
+    await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }));
+    expect(await screen.findByText('cvFix.entry.failed')).toBeInTheDocument();
+  });
+});
