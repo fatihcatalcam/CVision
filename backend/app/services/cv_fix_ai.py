@@ -1,0 +1,187 @@
+"""
+AI calls for "fix my CV and download it".
+
+ai_cv_fix is the paid call: it turns the CV text into a structured document and
+proposes up to 12 cards. ai_cv_fix_answer is the small follow-up that works a
+person's free-text answer into one line of their CV.
+
+The prompt asks the model not to invent anything, but nothing here trusts that:
+app.services.cv_fix_guards checks every output against the CV before it is
+shown. The client is looked up through ai_service at call time so tests that
+swap ai_service._get_client reach this module too.
+"""
+
+import json
+import logging
+
+from pydantic import ValidationError
+
+from app.config import settings
+from app.services import ai_service
+from app.services.cv_fix_schema import CvFixOutput
+
+logger = logging.getLogger("cvision.services.cv_fix_ai")
+
+# A dense two-page CV is about 8,000 characters. The router refuses anything
+# longer than this before charging, so the model always sees the whole CV.
+CV_FIX_MAX_CHARS = 24_000
+
+MAX_CARDS = 12
+
+CV_FIX_SYSTEM = """You turn a CV into a clean, structured document and propose concrete improvements the CV's owner can accept or dismiss one by one. The result becomes an ATS-friendly PDF.
+
+PART 1 - document (a FAITHFUL copy of the CV, structured):
+- Put every piece of the CV into the right field: contact, summary, experience, education, skills, projects, languages, certificates, other.
+- Do NOT improve, shorten, translate or add anything in the document. Copy the CV's own words. Only repair text-extraction damage silently: letters split by spaces ("P R O F I L E"), words broken across lines, stray symbols.
+- Never invent a company, school, job title, date, skill, tool or number. If something is missing, leave the field "" or [].
+- ids: experience exp_1, exp_2...; education edu_1...; projects prj_1... in the CV's order.
+- Dates stay as written ("03/2022", "2020", "Present", "Günümüz"). Set current=true only when the CV says the job is ongoing.
+
+PART 2 - cards (at most 12, most useful first):
+Each card points at ONE place in the document with target_path, using ids, e.g. "summary", "contact.headline", "experience[exp_2].bullets[1]", "experience[exp_2].start", "skills", "languages".
+Kinds:
+- rewrite: "before" is the exact current text at target_path, "after" is your improved version. Improve clarity, structure and the action verb; tie the line to the person's target role. Keep every number that is already in the CV exactly as written. Never add a number, percentage, team size, tool, skill, company or claim that is not in the CV.
+- fill_structured: something concrete is missing and only the person knows it (date range of a job or project, city, language level, a headline / target job title, a profile link). "question" asks for it in one short sentence, "fields" describe the inputs (kind "date_range" for dates with keys start/end, "select" with options for a language level, "text" otherwise). "before" and "after" are "".
+- fill_free: ask ONE open question whose answer would make a line stronger; the line is rewritten with the answer later. Ask about scope and ownership (did they do it alone or as part of a team), the tools used, what changed after the work (in words), a gap between two jobs, or the role they are applying for. "before" is the line it is about, "after" is "".
+
+Rules for all cards:
+- NEVER ask for a number. No "how many", "how much", "what percentage", no metric. Many people do not know these figures and would make one up. Show impact through scope, ownership, tools and outcomes in words.
+- Every card quotes or names something real from THIS CV. No generic advice.
+- Do not ask two questions of the same type. Do not ask what the CV already answers.
+- No cards about section heading names or spacing - those are fixed silently in the document.
+- Use the report's findings (given below) so the cards agree with the report the person just read.
+- title: a short imperative label of what the card does. reason: one short sentence on why it helps.
+- Write the cards in the CV's language, in natural wording a native speaker would use. Avoid empty CV cliches ("proven track record", "results-driven", "kanıtlanmış başarı geçmişi", "sonuç odaklı").
+"""
+
+ANSWER_SYSTEM = """You rewrite ONE line of a CV using the owner's answer to a question about it.
+Rules:
+- Use only facts from the original line and the answer. Never add a number, tool, skill, company or claim that is in neither.
+- Keep any number from the original line exactly as written.
+- One line, at most about 30 words, in the language of the original line, natural wording, no cliches.
+- Return ONLY the rewritten line: no quotes, no preamble."""
+
+
+def _report_block(report_suggestions: list[dict]) -> str:
+    lines = []
+    for s in report_suggestions or []:
+        message = (s or {}).get("message") or ""
+        hint = (s or {}).get("rewrite_hint") or ""
+        if message:
+            lines.append(f"- {message}" + (f" ({hint})" if hint else ""))
+    return "\n".join(lines) or "- (no report findings available)"
+
+
+def _parse_fallback(raw: str | None) -> CvFixOutput | None:
+    try:
+        return CvFixOutput.model_validate(json.loads(raw or ""))
+    except (json.JSONDecodeError, ValidationError) as e:
+        logger.error(f"CV fix: JSON fallback did not match the schema: {e}")
+        return None
+
+
+def ai_cv_fix(
+    cv_text: str,
+    report_suggestions: list[dict],
+    domain: str | None,
+) -> CvFixOutput | None:
+    """Structure the CV and propose cards. None when the AI is off or fails."""
+    if not ai_service.is_ai_enabled():
+        return None
+    client = ai_service._get_client()
+    if not client:
+        return None
+
+    text = (cv_text or "")[:CV_FIX_MAX_CHARS]
+    lang_name = ai_service.language_name(ai_service.detect_language(text))
+    user_prompt = (
+        f"CV LANGUAGE: {lang_name} - write the cards in {lang_name}.\n"
+        f"FIELD: {domain or 'unknown'}\n\n"
+        f"REPORT FINDINGS:\n{_report_block(report_suggestions)}\n\n"
+        f"CV TEXT:\n{text}"
+    )
+    messages = [
+        {"role": "system", "content": CV_FIX_SYSTEM},
+        {"role": "user", "content": user_prompt},
+    ]
+
+    logger.info(
+        f"Calling OpenAI for CV fix (model={settings.OPENAI_MODEL}, "
+        f"lang={lang_name}, chars={len(text)})"
+    )
+    try:
+        response = client.beta.chat.completions.parse(
+            model=settings.OPENAI_MODEL,
+            messages=messages,
+            temperature=0.4,
+            max_completion_tokens=6000,
+            response_format=CvFixOutput,
+        )
+        parsed = response.choices[0].message.parsed
+        if parsed is not None:
+            parsed.cards = parsed.cards[:MAX_CARDS]
+            return parsed
+        logger.warning("CV fix: structured parse returned None, falling back.")
+    except AttributeError:
+        logger.warning("CV fix: SDK too old for Structured Outputs, using JSON mode.")
+    except Exception as e:
+        logger.error(f"CV fix structured call failed: {e}")
+
+    try:
+        response = client.chat.completions.create(
+            model=settings.OPENAI_MODEL,
+            messages=[
+                messages[0],
+                {
+                    "role": "user",
+                    "content": user_prompt
+                    + "\n\nReturn ONLY a valid JSON object with keys document and cards, "
+                    "matching the schema described above.",
+                },
+            ],
+            temperature=0.4,
+            max_completion_tokens=6000,
+            response_format={"type": "json_object"},
+        )
+        out = _parse_fallback(response.choices[0].message.content)
+        if out is not None:
+            out.cards = out.cards[:MAX_CARDS]
+        return out
+    except Exception as e:
+        logger.error(f"CV fix JSON fallback failed: {e}")
+        return None
+
+
+def ai_cv_fix_answer(bullet: str, question: str, answer: str, cv_text: str) -> str | None:
+    """Work the person's answer into one CV line. None on any failure."""
+    if not ai_service.is_ai_enabled():
+        return None
+    client = ai_service._get_client()
+    if not client:
+        return None
+
+    lang_name = ai_service.language_name(ai_service.detect_language(f"{bullet} {cv_text}"))
+    user_prompt = (
+        f"LANGUAGE: {lang_name}\n"
+        f"ORIGINAL LINE: {bullet}\n"
+        f"QUESTION: {question}\n"
+        f"ANSWER: {answer}\n\n"
+        f"Surrounding CV (for tone only):\n{(cv_text or '')[:1500]}"
+    )
+    try:
+        response = client.chat.completions.create(
+            model=settings.OPENAI_MODEL,
+            messages=[
+                {"role": "system", "content": ANSWER_SYSTEM},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.4,
+            max_completion_tokens=200,
+        )
+        out = (response.choices[0].message.content or "").strip()
+        if len(out) >= 2 and out[0] == out[-1] and out[0] in ("\"", "'"):
+            out = out[1:-1].strip()
+        return out or None
+    except Exception as e:
+        logger.error(f"CV fix answer failed: {e}")
+        return None

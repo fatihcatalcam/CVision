@@ -1,0 +1,119 @@
+"""The paid AI call behind "fix my CV": structured output, JSON fallback, prompt rules."""
+
+import json
+from types import SimpleNamespace
+
+from app.services import cv_fix_ai
+from app.services.cv_fix_ai import CV_FIX_MAX_CHARS, ai_cv_fix, ai_cv_fix_answer
+from app.services.cv_fix_schema import Contact, CvFixOutput, FixCard, ResumeDocument
+
+TR_CV = (
+    "Ayşe Yılmaz\nİstanbul\nÖzet\nDeneyim\nÖrnek Teknoloji A.Ş. - Pazarlama Uzmanı\n"
+    "- Kampanyaları yönettim ve raporladım\nEğitim\nÖrnek Üniversitesi - İşletme\n"
+    "Beceriler\nExcel, Google Analytics\nDiller\nİngilizce\n"
+)
+
+
+def sample_output() -> CvFixOutput:
+    doc = ResumeDocument(
+        contact=Contact(full_name="Ayşe Yılmaz", headline="", email="", phone="", location="İstanbul", links=[]),
+        summary="",
+        experience=[],
+        education=[],
+        skills=[],
+        projects=[],
+        languages=[],
+        certificates=[],
+        other=[],
+    )
+    card = FixCard(
+        id="c1", section="summary", target_path="summary", kind="rewrite",
+        title="Özet ekle", reason="Özet yok", before="", after="Pazarlama uzmanı.",
+        question="", fields=[],
+    )
+    return CvFixOutput(document=doc, cards=[card])
+
+
+def _parsed(value):
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=value))])
+
+
+def _text(value: str):
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=value))])
+
+
+def test_cv_fix_returns_parsed_output(mock_openai_client):
+    out = sample_output()
+    mock_openai_client.beta.chat.completions.parse.return_value = _parsed(out)
+
+    assert ai_cv_fix(TR_CV, [], "Marketing & Communications") == out
+
+
+def test_cv_fix_falls_back_to_json_mode(mock_openai_client):
+    mock_openai_client.beta.chat.completions.parse.side_effect = AttributeError("old sdk")
+    mock_openai_client.chat.completions.create.return_value = _text(
+        json.dumps(sample_output().model_dump())
+    )
+
+    result = ai_cv_fix(TR_CV, [], None)
+
+    assert isinstance(result, CvFixOutput)
+    assert result.cards[0].after == "Pazarlama uzmanı."
+
+
+def test_cv_fix_returns_none_when_fallback_json_is_invalid(mock_openai_client):
+    mock_openai_client.beta.chat.completions.parse.side_effect = AttributeError("old sdk")
+    mock_openai_client.chat.completions.create.return_value = _text("{not json")
+
+    assert ai_cv_fix(TR_CV, [], None) is None
+
+
+def test_cv_fix_returns_none_without_client():
+    assert ai_cv_fix(TR_CV, [], None) is None
+
+
+def test_cv_fix_prompt_carries_language_and_rules(mock_openai_client):
+    mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
+
+    ai_cv_fix(TR_CV, [{"message": "Özet yok", "rewrite_hint": ""}], None)
+
+    messages = mock_openai_client.beta.chat.completions.parse.call_args.kwargs["messages"]
+    system, user = messages[0]["content"], messages[1]["content"]
+    assert "never ask for a number" in system.lower()
+    assert "CV LANGUAGE: Turkish" in user
+    assert "Özet yok" in user
+
+
+def test_cv_fix_sends_up_to_24000_chars(mock_openai_client):
+    mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
+    text = "a" * CV_FIX_MAX_CHARS + "ZZZ" + "b" * 5000
+
+    ai_cv_fix(text, [], None)
+
+    user = mock_openai_client.beta.chat.completions.parse.call_args.kwargs["messages"][1]["content"]
+    assert CV_FIX_MAX_CHARS == 24_000
+    assert "a" * CV_FIX_MAX_CHARS in user
+    assert "ZZZ" not in user
+
+
+def test_answer_returns_stripped_text(mock_openai_client):
+    mock_openai_client.chat.completions.create.return_value = _text('  "Kampanyaları tek başıma yönettim."  ')
+
+    out = ai_cv_fix_answer("Kampanyaları yönettim", "Tek başına mı?", "Evet, tek başıma", TR_CV)
+
+    assert out == "Kampanyaları tek başıma yönettim."
+
+
+def test_answer_returns_none_on_error(mock_openai_client):
+    mock_openai_client.chat.completions.create.side_effect = RuntimeError("boom")
+
+    assert ai_cv_fix_answer("x", "y", "z", TR_CV) is None
+
+
+def test_answer_returns_none_without_client():
+    assert ai_cv_fix_answer("x", "y", "z", TR_CV) is None
+
+
+def test_module_reads_the_client_through_ai_service():
+    # Tests swap ai_service._get_client; cv_fix_ai must look it up there at call time.
+    assert not hasattr(cv_fix_ai, "_get_client")
