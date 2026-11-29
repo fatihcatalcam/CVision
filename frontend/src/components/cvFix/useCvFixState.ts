@@ -40,6 +40,8 @@ export function useCvFixState(fix: CvFix) {
     const card = s.cards.find((c) => c.id === id);
     if (!card || card.status !== 'pending') return s;
     const doc = acceptCard(s.doc, card, values);
+    // A card whose target no longer exists changes nothing; do not claim it did.
+    if (doc === s.doc) return s;
     const cards = withStale(doc, setCard(s.cards, id, { status: 'accepted' }));
     return { ...s, doc, cards, flash: { path: card.target_path, key: s.version + 1 }, version: s.version + 1 };
   }), [update]);
@@ -72,8 +74,10 @@ export function useCvFixState(fix: CvFix) {
     return { ...s, doc, cards, flash: { path: card.target_path, key: s.version + 1 }, version: s.version + 1 };
   }), [update]);
 
+  // An answered question comes back after a few seconds; if its line was
+  // edited meanwhile it must arrive stale, not overwrite the edit.
   const replaceCard = useCallback((card: CardState) => update((s) => ({
-    ...s, cards: s.cards.map((c) => (c.id === card.id ? card : c)), version: s.version + 1,
+    ...s, cards: withStale(s.doc, s.cards.map((c) => (c.id === card.id ? card : c))), version: s.version + 1,
   })), [update]);
 
   const editDoc = useCallback((doc: ResumeDocument) => update((s) => ({

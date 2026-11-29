@@ -81,9 +81,12 @@ export interface CvFixPatch {
   cards?: Pick<CardState, 'id' | 'status' | 'answer'>[];
 }
 
-/** Buy the fix (or reopen the existing one). The AI call can take a minute. */
+/**
+ * Buy the fix (or reopen the existing one). Usually 5-40 s; the server caps
+ * its OpenAI calls (4 x 40 s) below this timeout.
+ */
 export async function startCvFix(cvId: string): Promise<CvFix> {
-  const res = await api.post<CvFix>(`/cv-fix/${cvId}`, undefined, { timeout: 180000 });
+  const res = await api.post<CvFix>(`/cv-fix/${cvId}`, undefined, { timeout: 200000 });
   return res.data;
 }
 
@@ -111,15 +114,21 @@ export async function findCvFixForCv(cvId: string): Promise<string | null> {
 export async function saveCvFix(id: string, patch: CvFixPatch, opts: { keepalive?: boolean } = {}): Promise<CvFix | null> {
   if (opts.keepalive) {
     const token = localStorage.getItem('token');
-    await fetch(`${api.defaults.baseURL}/cv-fix/${id}`, {
+    const body = JSON.stringify(patch);
+    // Browsers refuse keepalive bodies over 64 KiB. A very long CV goes out
+    // as a plain request instead: it may not survive the tab closing, but it
+    // is not thrown away up front.
+    const fits = new TextEncoder().encode(body).length < 60000;
+    const res = await fetch(`${api.defaults.baseURL}/cv-fix/${id}`, {
       method: 'PATCH',
-      keepalive: true,
+      keepalive: fits,
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(patch),
+      body,
     });
+    if (!res.ok) throw new Error(`Save failed: ${res.status}`);
     return null;
   }
   const res = await api.patch<CvFix>(`/cv-fix/${id}`, patch);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { saveCvFix, type CardState, type CvFixPatch, type ResumeDocument, type TemplateId } from '../../services/cvFixApi';
 
 export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
@@ -20,47 +20,76 @@ function payload(s: Saveable): CvFixPatch {
 }
 
 /**
- * Save the editor a second after the last change. If the page is hidden or
- * closed inside that second, the pending change goes out with keepalive so it
- * survives the tab closing.
+ * Save the editor a second after the last change.
+ *
+ * - One save at a time. A change made while a save is on its way waits for it
+ *   and then the latest state goes out, so an older PATCH can never land after
+ *   a newer one and roll the server back.
+ * - Leaving the page (pagehide, or the tab going hidden) sends whatever is not
+ *   yet saved with keepalive, so it survives the tab closing - also after a
+ *   failed save. When that request lands the change counts as saved.
+ *
+ * "Unsaved" is derived (the saved version lags the current one), so no effect
+ * sets state synchronously.
  */
 export function useAutosave(id: string, state: Saveable, delayMs = 1000): { status: SaveStatus } {
-  // 'unsaved' is derived (the saved version lags the current one), so the
-  // effect below never has to set state synchronously.
   const [savedVersion, setSavedVersion] = useState(0);
   const [phase, setPhase] = useState<'idle' | 'saving' | 'error'>('idle');
   const latest = useRef(state);
-  const pending = useRef(false);
+  const saved = useRef(0);
+  const inFlight = useRef(false);
+  const again = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     latest.current = state;
   }, [state]);
 
+  const markSaved = useCallback((version: number) => {
+    if (version > saved.current) {
+      saved.current = version;
+      setSavedVersion(version);
+    }
+  }, []);
+
+  const save = useCallback(async () => {
+    if (inFlight.current) {
+      again.current = true;
+      return;
+    }
+    const snapshot = latest.current;
+    if (snapshot.version <= saved.current) return;
+    inFlight.current = true;
+    setPhase('saving');
+    try {
+      await saveCvFix(id, payload(snapshot));
+      markSaved(snapshot.version);
+      setPhase('idle');
+    } catch {
+      setPhase('error');
+    } finally {
+      inFlight.current = false;
+      if (again.current) {
+        again.current = false;
+        void save();
+      }
+    }
+  }, [id, markSaved]);
+
   useEffect(() => {
     if (state.version === 0) return;
-    pending.current = true;
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(async () => {
-      pending.current = false;
-      const snapshot = latest.current;
-      setPhase('saving');
-      try {
-        await saveCvFix(id, payload(snapshot));
-        setSavedVersion(snapshot.version);
-        setPhase('idle');
-      } catch {
-        setPhase('error');
-      }
-    }, delayMs);
-  }, [id, state.version, delayMs]);
+    timer.current = setTimeout(() => { void save(); }, delayMs);
+  }, [state.version, delayMs, save]);
 
   useEffect(() => {
     const flush = () => {
-      if (!pending.current) return;
-      pending.current = false;
+      const snapshot = latest.current;
+      if (snapshot.version <= saved.current) return;
       if (timer.current) clearTimeout(timer.current);
-      void saveCvFix(id, payload(latest.current), { keepalive: true }).catch(() => {});
+      saveCvFix(id, payload(snapshot), { keepalive: true })
+        .then(() => markSaved(snapshot.version))
+        .catch(() => {});
     };
     const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush);
@@ -70,11 +99,11 @@ export function useAutosave(id: string, state: Saveable, delayMs = 1000): { stat
       document.removeEventListener('visibilitychange', onVisibility);
       flush();
     };
-  }, [id]);
+  }, [id, markSaved]);
 
   const status: SaveStatus =
     phase === 'error' ? 'error'
       : phase === 'saving' ? 'saving'
-        : savedVersion === state.version || state.version === 0 ? 'saved' : 'unsaved';
+        : savedVersion >= state.version ? 'saved' : 'unsaved';
   return { status };
 }

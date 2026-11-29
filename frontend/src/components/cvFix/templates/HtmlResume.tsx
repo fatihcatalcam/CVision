@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
 import { cssFamily } from './fonts';
 import {
-  PAGE_WIDTH, TEMPLATES, contactParts, dateRange, headingsFor, upper,
+  PAGE_WIDTH, TEMPLATES, contactParts, dateRange, headingsFor, printable, upper,
   type HeadingKey, type TemplateTokens,
 } from './tokens';
 
@@ -69,7 +69,8 @@ export function HtmlResume({ doc, template, lang }: Props) {
     </section>
   );
   const contact = contactParts(doc.contact);
-  const skills = doc.skills.filter((g) => g.items.some((i) => i.trim()));
+  const shown = printable(doc);
+  const skills = shown.skills;
 
   return (
     <div
@@ -102,7 +103,7 @@ export function HtmlResume({ doc, template, lang }: Props) {
 
       {doc.summary.trim() && section('summary', <div data-cv-path="summary">{doc.summary}</div>)}
 
-      {doc.experience.length > 0 && section('experience', doc.experience.map((e) => (
+      {shown.experience.length > 0 && section('experience', shown.experience.map((e) => (
         <div key={e.id} data-cv-path={`experience[${e.id}]`} style={{ marginBottom: `${t.itemGap}pt` }}>
           <Row t={t} right={dateRange(e.start, e.end, e.current, h)} left={[e.title, e.company].filter(Boolean).join(' · ')} />
           {e.location && <div style={{ color: t.muted }}>{e.location}</div>}
@@ -110,7 +111,7 @@ export function HtmlResume({ doc, template, lang }: Props) {
         </div>
       )))}
 
-      {doc.education.length > 0 && section('education', doc.education.map((e) => (
+      {shown.education.length > 0 && section('education', shown.education.map((e) => (
         <div key={e.id} data-cv-path={`education[${e.id}]`} style={{ marginBottom: `${t.itemGap}pt` }}>
           <Row t={t} right={dateRange(e.start, e.end, false, h)} left={[e.degree, e.school].filter(Boolean).join(' · ')} />
           {e.location && <div style={{ color: t.muted }}>{e.location}</div>}
@@ -125,7 +126,7 @@ export function HtmlResume({ doc, template, lang }: Props) {
         </div>
       )))}
 
-      {doc.projects.length > 0 && section('projects', doc.projects.map((p) => (
+      {shown.projects.length > 0 && section('projects', shown.projects.map((p) => (
         <div key={p.id} data-cv-path={`projects[${p.id}]`} style={{ marginBottom: `${t.itemGap}pt` }}>
           <Row t={t} right="" left={p.name} />
           {(p.link || p.tech) && <div style={{ color: t.muted }}>{[p.link, p.tech].filter(Boolean).join(' · ')}</div>}
@@ -133,17 +134,17 @@ export function HtmlResume({ doc, template, lang }: Props) {
         </div>
       )))}
 
-      {doc.languages.length > 0 && section('languages', (
-        <div>{doc.languages.map((l) => [l.name, l.level && `(${l.level})`].filter(Boolean).join(' ')).join(' · ')}</div>
+      {shown.languages.length > 0 && section('languages', (
+        <div>{shown.languages.map((l) => [l.name, l.level && `(${l.level})`].filter(Boolean).join(' ')).join(' · ')}</div>
       ))}
 
-      {doc.certificates.length > 0 && section('certificates', doc.certificates.map((c, i) => (
+      {shown.certificates.length > 0 && section('certificates', shown.certificates.map((c, i) => (
         <div key={i}>{[c.name, c.issuer, c.date].filter(Boolean).join(' · ')}</div>
       )))}
 
-      {doc.other.filter((o) => o.items.some((i) => i.trim())).map((o, i) => (
-        <section key={i} data-cv-path={`other[${i}]`}>
-          <Heading t={t} lang={lang}>{o.heading}</Heading>
+      {shown.other.map(({ section: o, index }) => (
+        <section key={index} data-cv-path={`other[${index}]`}>
+          {o.heading.trim() && <Heading t={t} lang={lang}>{o.heading}</Heading>}
           {o.items.filter((x) => x.trim()).map((item, j) => <div key={j}>{item}</div>)}
         </section>
       ))}

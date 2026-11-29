@@ -2,7 +2,7 @@ import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { ReactNode } from 'react';
 import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
 import {
-  TEMPLATES, contactParts, dateRange, headingsFor, upper,
+  TEMPLATES, contactParts, dateRange, headingsFor, printable, upper,
   type HeadingKey, type TemplateTokens,
 } from './tokens';
 
@@ -60,7 +60,8 @@ export function PdfResume({ doc, template, lang }: Props) {
   const s = styles(t);
   const h = headingsFor(lang);
   const contact = contactParts(doc.contact);
-  const skills = doc.skills.filter((g) => g.items.some((i) => i.trim()));
+  const shown = printable(doc);
+  const skills = shown.skills;
 
   const heading = (text: string) => (
     <Text style={s.heading} minPresenceAhead={36}>{upper(text, lang)}</Text>
@@ -96,7 +97,7 @@ export function PdfResume({ doc, template, lang }: Props) {
 
         {doc.summary.trim() ? section('summary', <Text>{doc.summary}</Text>) : null}
 
-        {doc.experience.length > 0 ? section('experience', doc.experience.map((e) => (
+        {shown.experience.length > 0 ? section('experience', shown.experience.map((e) => (
           <View key={e.id} style={s.item}>
             {row([e.title, e.company].filter(Boolean).join(' · '), dateRange(e.start, e.end, e.current, h))}
             {e.location ? <Text style={s.muted}>{e.location}</Text> : null}
@@ -104,7 +105,7 @@ export function PdfResume({ doc, template, lang }: Props) {
           </View>
         ))) : null}
 
-        {doc.education.length > 0 ? section('education', doc.education.map((e) => (
+        {shown.education.length > 0 ? section('education', shown.education.map((e) => (
           <View key={e.id} style={s.item}>
             {row([e.degree, e.school].filter(Boolean).join(' · '), dateRange(e.start, e.end, false, h))}
             {e.location ? <Text style={s.muted}>{e.location}</Text> : null}
@@ -119,7 +120,7 @@ export function PdfResume({ doc, template, lang }: Props) {
           </Text>
         ))) : null}
 
-        {doc.projects.length > 0 ? section('projects', doc.projects.map((p) => (
+        {shown.projects.length > 0 ? section('projects', shown.projects.map((p) => (
           <View key={p.id} style={s.item}>
             {row(p.name, '')}
             {p.link || p.tech ? <Text style={s.muted}>{[p.link, p.tech].filter(Boolean).join(' · ')}</Text> : null}
@@ -127,17 +128,17 @@ export function PdfResume({ doc, template, lang }: Props) {
           </View>
         ))) : null}
 
-        {doc.languages.length > 0 ? section('languages', (
-          <Text>{doc.languages.map((l) => [l.name, l.level && `(${l.level})`].filter(Boolean).join(' ')).join(' · ')}</Text>
+        {shown.languages.length > 0 ? section('languages', (
+          <Text>{shown.languages.map((l) => [l.name, l.level && `(${l.level})`].filter(Boolean).join(' ')).join(' · ')}</Text>
         )) : null}
 
-        {doc.certificates.length > 0 ? section('certificates', doc.certificates.map((c, i) => (
+        {shown.certificates.length > 0 ? section('certificates', shown.certificates.map((c, i) => (
           <Text key={i}>{[c.name, c.issuer, c.date].filter(Boolean).join(' · ')}</Text>
         ))) : null}
 
-        {doc.other.filter((o) => o.items.some((i) => i.trim())).map((o, i) => (
-          <View key={i}>
-            {heading(o.heading)}
+        {shown.other.map(({ section: o, index }) => (
+          <View key={index}>
+            {o.heading.trim() ? heading(o.heading) : null}
             {o.items.filter((x) => x.trim()).map((item, j) => <Text key={j}>{item}</Text>)}
           </View>
         ))}

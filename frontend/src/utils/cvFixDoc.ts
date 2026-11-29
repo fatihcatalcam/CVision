@@ -70,9 +70,15 @@ export function setAt(doc: ResumeDocument, path: string, value: Json): ResumeDoc
  */
 export function acceptCard(doc: ResumeDocument, card: CardState, values: Record<string, string> = {}): ResumeDocument {
   if (card.kind === 'rewrite') return setAt(doc, card.target_path, card.after);
+  // Sub-field values (start, end, level) go to the item. A card pointing at
+  // one of its text fields ("experience[exp_1].start") means that item.
+  let item = card.target_path;
+  if (typeof getAt(doc, item) === 'string' && item.includes('.') && Object.keys(values).some((k) => k !== 'value')) {
+    item = item.slice(0, item.lastIndexOf('.'));
+  }
   let out = doc;
   for (const [key, value] of Object.entries(values)) {
-    out = key === 'value' ? setAt(out, card.target_path, value) : setAt(out, `${card.target_path}.${key}`, value);
+    out = key === 'value' ? setAt(out, card.target_path, value) : setAt(out, `${item}.${key}`, value);
   }
   return out;
 }

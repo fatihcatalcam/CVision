@@ -33,7 +33,7 @@ vi.mock('react-i18next', () => ({
 
 function renderOffer() {
   const onOutOfCredits = vi.fn();
-  render(<MemoryRouter><CvFixOffer cvId="cv1" onOutOfCredits={onOutOfCredits} /></MemoryRouter>);
+  render(<MemoryRouter><CvFixOffer cvId="cv1" onOutOfCredits={onOutOfCredits} pollMs={5} /></MemoryRouter>);
   return onOutOfCredits;
 }
 
@@ -87,5 +87,22 @@ describe('CvFixOffer', () => {
     renderOffer();
     await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }));
     expect(await screen.findByText('cvFix.entry.failed')).toBeInTheDocument();
+  });
+
+  it('when the connection drops, finds the fix the server finished and opens it', async () => {
+    startCvFix.mockRejectedValue({ code: 'ECONNABORTED' });
+    findCvFixForCv.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue('fix5');
+    renderOffer();
+    await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cv-fix/fix5'));
+  });
+
+  it('when the connection drops and no fix appears, says it failed', async () => {
+    startCvFix.mockRejectedValue({ code: 'ERR_NETWORK' });
+    findCvFixForCv.mockResolvedValue(null);
+    renderOffer();
+    await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }));
+    expect(await screen.findByText('cvFix.entry.failed', {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

@@ -59,4 +59,21 @@ describe('useCvFixState', () => {
     act(() => result.current.editDoc(doc));
     expect(result.current.state.cards[0].status).toBe('stale');
   });
+
+  it('does not mark a card accepted when it changed nothing', () => {
+    const lost = card({ id: 'f1', kind: 'fill_structured', target_path: 'languages[7].level', before: '', after: '' });
+    const { result } = renderHook(() => useCvFixState(fix([lost])));
+    act(() => result.current.accept('f1', { value: 'B2' }));
+    expect(result.current.state.cards[0].status).toBe('pending');
+  });
+
+  it('an answered card for a line edited meanwhile arrives stale', () => {
+    const q = card({ id: 'q1', kind: 'fill_free', after: '' });
+    const { result } = renderHook(() => useCvFixState(fix([q])));
+    const doc = structuredClone(SAMPLE_DOC);
+    doc.experience[1].bullets[0] = 'Elle yazdım';
+    act(() => result.current.editDoc(doc));
+    act(() => result.current.replaceCard({ ...q, kind: 'rewrite', after: 'Yeni', status: 'pending' }));
+    expect(result.current.state.cards[0].status).toBe('stale');
+  });
 });

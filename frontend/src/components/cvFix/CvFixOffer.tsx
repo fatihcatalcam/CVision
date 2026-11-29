@@ -24,9 +24,14 @@ const STEP_KEYS = ['cvFix.entry.step1', 'cvFix.entry.step2', 'cvFix.entry.step3'
 interface Props {
   cvId: string;
   onOutOfCredits: (cost: number, action: PaidAction) => void;
+  /** How often to look for a fix the server finished after the connection dropped. */
+  pollMs?: number;
 }
 
-export function CvFixOffer({ cvId, onOutOfCredits }: Props) {
+/** About a minute of looking, after the 200 s request itself gave up. */
+const POLLS = 12;
+
+export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000 }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [existingId, setExistingId] = useState<string | null>(null);
@@ -60,7 +65,23 @@ export function CvFixOffer({ cvId, onOutOfCredits }: Props) {
       track('cv_fix_started');
       navigate(`/cv-fix/${fix.id}`);
     } catch (err) {
-      const status = (err as { response?: { status?: number } }).response?.status;
+      const response = (err as { response?: { status?: number } }).response;
+      if (!response) {
+        // Timeout or dropped connection: the server may still finish and
+        // charge. Look for the fix before telling the person it failed.
+        for (let i = 0; i < POLLS; i++) {
+          await new Promise((r) => setTimeout(r, pollMs));
+          const id = await findCvFixForCv(cvId).catch(() => null);
+          if (id) {
+            track('cv_fix_started');
+            navigate(`/cv-fix/${id}`);
+            return;
+          }
+        }
+        setError('failed');
+        return;
+      }
+      const status = response.status;
       if (status === 402) onOutOfCredits(CV_FIX_COST, 'cv_fix');
       else if (status === 422) setError('tooLong');
       else if (status === 409) setError('busy');

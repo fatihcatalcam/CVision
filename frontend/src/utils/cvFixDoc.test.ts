@@ -82,4 +82,13 @@ describe('staleCards', () => {
     const edited = setAt(doc(), 'experience[exp_2].bullets[1]', 'elle yazdım');
     expect(staleCards(edited, [card({ status: 'dismissed' })])).toEqual([]);
   });
+
+describe('acceptCard on a date field', () => {
+  it('writes a date range given on a date field to the item it belongs to', () => {
+    const fill = card({ kind: 'fill_structured', target_path: 'experience[exp_1].start', before: '', after: '' });
+    const out = acceptCard(doc(), fill, { start: '03/2022', end: '05/2024' });
+    expect(out.experience[0].start).toBe('03/2022');
+    expect(out.experience[0].end).toBe('05/2024');
+  });
+});
 });

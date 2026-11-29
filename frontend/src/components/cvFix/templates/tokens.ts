@@ -1,4 +1,4 @@
-import type { TemplateId } from '../../../services/cvFixApi';
+import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
 
 /**
  * The three CV templates, defined once.
@@ -128,6 +128,27 @@ export function upper(text: string, lang: string | null | undefined): string {
 export function dateRange(start: string, end: string, current: boolean, headings: Headings): string {
   const to = current && !end ? headings.present : end;
   return [start, to].filter(Boolean).join(' – ');
+}
+
+const blank = (...xs: string[]) => xs.every((x) => !x || !x.trim());
+
+/**
+ * What the templates actually print: items with nothing filled in are left
+ * out, so an "Add job" left empty never puts a heading over nothing. Extra
+ * sections keep their index in the document, which is their card path.
+ */
+export function printable(doc: ResumeDocument) {
+  return {
+    experience: doc.experience.filter((e) => !blank(e.title, e.company, e.location, e.start, e.end, ...e.bullets)),
+    education: doc.education.filter((e) => !blank(e.degree, e.school, e.location, e.start, e.end, e.details)),
+    projects: doc.projects.filter((p) => !blank(p.name, p.link, p.tech, ...p.bullets)),
+    languages: doc.languages.filter((l) => !blank(l.name, l.level)),
+    certificates: doc.certificates.filter((c) => !blank(c.name, c.issuer, c.date)),
+    skills: doc.skills.filter((g) => !blank(...g.items)),
+    other: doc.other
+      .map((section, index) => ({ section, index }))
+      .filter(({ section }) => !blank(...section.items)),
+  };
 }
 
 /** The contact line under the name, in a fixed order. */

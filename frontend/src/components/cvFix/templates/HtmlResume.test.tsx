@@ -66,4 +66,20 @@ describe('HtmlResume', () => {
   it('falls back to English headings for an unknown language', () => {
     expect(headingsFor('pt').education).toBe('Education');
   });
+
+  it('leaves out a section whose items are all blank', () => {
+    const blankJob = { id: 'exp_9', title: '', company: '', location: '', start: '', end: '', current: false, bullets: [''] };
+    const { container } = render(
+      <HtmlResume doc={doc({ experience: [blankJob], languages: [{ name: '', level: '' }] })} template="klasik" lang="tr" />,
+    );
+    expect(container.textContent).not.toContain('İŞ DENEYİMİ');
+    expect(container.textContent).not.toContain('DİLLER');
+  });
+
+  it('keeps the path of an extra section stable when an earlier one is empty', () => {
+    const other = [{ heading: 'Gönüllülük', items: [''] }, { heading: 'Ödüller', items: ['Yılın çalışanı'] }];
+    const { container } = render(<HtmlResume doc={doc({ other })} template="modern" lang="tr" />);
+    expect(container.querySelector('[data-cv-path="other[1]"]')?.textContent).toContain('Yılın çalışanı');
+    expect(container.querySelector('[data-cv-path="other[0]"]')).toBeNull();
+  });
 });
