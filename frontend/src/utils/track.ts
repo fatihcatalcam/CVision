@@ -21,7 +21,7 @@ declare global {
   }
 }
 
-export type PaidAction = 'analysis' | 'match' | 'cover_letter' | 'unlock';
+export type PaidAction = 'analysis' | 'match' | 'cover_letter' | 'unlock' | 'cv_fix';
 
 /** Send one event. A missing or blocked gtag (ad blockers, tests) is a no-op. */
 export function track(name: string, params: Record<string, unknown> = {}): void {

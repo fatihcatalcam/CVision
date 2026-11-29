@@ -1,0 +1,132 @@
+import api from './api';
+
+/**
+ * "Fix my CV and download it" - the paid step after a finished analysis.
+ *
+ * Types mirror backend/app/services/cv_fix_schema.py and the FixResponse in
+ * backend/app/routers/cv_fix.py. target_path addresses one place in the
+ * document: list items by id ("experience[exp_2]"), bullets by index
+ * ("experience[exp_2].bullets[1]").
+ */
+
+export interface Link { label: string; url: string }
+export interface Contact {
+  full_name: string; headline: string; email: string; phone: string; location: string; links: Link[];
+}
+export interface ExperienceItem {
+  id: string; title: string; company: string; location: string;
+  start: string; end: string; current: boolean; bullets: string[];
+}
+export interface EducationItem {
+  id: string; degree: string; school: string; location: string; start: string; end: string; details: string;
+}
+export interface SkillGroup { group: string; items: string[] }
+export interface ProjectItem { id: string; name: string; link: string; tech: string; bullets: string[] }
+export interface LanguageItem { name: string; level: string }
+export interface CertificateItem { name: string; issuer: string; date: string }
+export interface OtherSection { heading: string; items: string[] }
+
+export interface ResumeDocument {
+  contact: Contact;
+  summary: string;
+  experience: ExperienceItem[];
+  education: EducationItem[];
+  skills: SkillGroup[];
+  projects: ProjectItem[];
+  languages: LanguageItem[];
+  certificates: CertificateItem[];
+  other: OtherSection[];
+}
+
+export type CardSection =
+  | 'contact' | 'summary' | 'experience' | 'education' | 'skills'
+  | 'projects' | 'languages' | 'certificates' | 'other';
+
+export interface CardField { key: string; label: string; kind: 'text' | 'date_range' | 'select'; options: string[] }
+
+export interface FixCard {
+  id: string;
+  section: CardSection;
+  target_path: string;
+  kind: 'rewrite' | 'fill_structured' | 'fill_free';
+  title: string;
+  reason: string;
+  before: string;
+  after: string;
+  question: string;
+  fields: CardField[];
+}
+
+export type CardStatus = 'pending' | 'accepted' | 'dismissed' | 'stale';
+export interface CardState extends FixCard { status: CardStatus; answer: string }
+
+export type TemplateId = 'klasik' | 'modern' | 'kompakt';
+export const TEMPLATE_IDS: TemplateId[] = ['klasik', 'modern', 'kompakt'];
+
+export interface CvFix {
+  id: string;
+  cv_id: string;
+  status: string;
+  language: string | null;
+  document: ResumeDocument;
+  cards: CardState[];
+  template: TemplateId;
+  answer_calls: number;
+  answers_left: number;
+}
+
+export interface CvFixPatch {
+  document?: ResumeDocument;
+  template?: TemplateId;
+  cards?: Pick<CardState, 'id' | 'status' | 'answer'>[];
+}
+
+/** Buy the fix (or reopen the existing one). The AI call can take a minute. */
+export async function startCvFix(cvId: string): Promise<CvFix> {
+  const res = await api.post<CvFix>(`/cv-fix/${cvId}`, undefined, { timeout: 180000 });
+  return res.data;
+}
+
+export async function getCvFix(id: string): Promise<CvFix> {
+  const res = await api.get<CvFix>(`/cv-fix/${id}`);
+  return res.data;
+}
+
+/** The fix id for a CV, or null when it has none yet. */
+export async function findCvFixForCv(cvId: string): Promise<string | null> {
+  try {
+    const res = await api.get<{ id: string }>(`/cv-fix/by-cv/${cvId}`);
+    return res.data.id;
+  } catch (err) {
+    if ((err as { response?: { status?: number } }).response?.status === 404) return null;
+    throw err;
+  }
+}
+
+/**
+ * Autosave. With keepalive the request outlives the page (tab closed inside
+ * the debounce window); axios cannot do that, so that path uses fetch with the
+ * same base URL and token as services/api.ts.
+ */
+export async function saveCvFix(id: string, patch: CvFixPatch, opts: { keepalive?: boolean } = {}): Promise<CvFix | null> {
+  if (opts.keepalive) {
+    const token = localStorage.getItem('token');
+    await fetch(`${api.defaults.baseURL}/cv-fix/${id}`, {
+      method: 'PATCH',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(patch),
+    });
+    return null;
+  }
+  const res = await api.patch<CvFix>(`/cv-fix/${id}`, patch);
+  return res.data;
+}
+
+export async function answerCard(id: string, cardId: string, answer: string): Promise<CardState> {
+  const res = await api.post<CardState>(`/cv-fix/${id}/answer`, { card_id: cardId, answer });
+  return res.data;
+}
