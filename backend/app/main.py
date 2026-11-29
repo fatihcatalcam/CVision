@@ -37,7 +37,7 @@ from app.models import (  # noqa: F401
 )
 
 # Import routers
-from app.routers import auth, cv, analysis, recommendations, dashboard, admin, payment, jd, match, cover_letter, public
+from app.routers import auth, cv, analysis, recommendations, dashboard, admin, payment, jd, match, cover_letter, cv_fix, public
 
 # Import seed data
 from app.seed.skills_data import SKILLS_DATA
@@ -288,6 +288,7 @@ app.include_router(payment.router)
 app.include_router(jd.router)
 app.include_router(match.router)
 app.include_router(cover_letter.router)
+app.include_router(cv_fix.router)
 app.include_router(public.router)
 
 
