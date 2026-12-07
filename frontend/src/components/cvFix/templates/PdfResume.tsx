@@ -1,8 +1,8 @@
-import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { ReactNode } from 'react';
 import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
 import {
-  TEMPLATES, contactParts, dateRange, fitTokens, headingsFor, printable, upper,
+  TEMPLATES, contactParts, dateRange, fitTokens, headingText, headingsFor, photoRadius, printable, upper,
   type HeadingKey, type TemplateTokens,
 } from './tokens';
 
@@ -10,12 +10,15 @@ import {
  * The CV as a PDF (react-pdf). Mirrors HtmlResume element for element and
  * reads the same tokens, so the download looks like the preview.
  *
- * ATS rules this keeps: one column, real text in an embedded font (no images),
- * nothing in a page header or footer, standard headings in the CV's language.
+ * ATS rules this keeps: one column, real text in an embedded font, nothing in a
+ * page header or footer, standard headings in the CV's language. The only image
+ * is the optional photo, and without one nothing is drawn or reserved for it.
  * A heading never ends a page on its own (minPresenceAhead).
  */
 
 function styles(t: TemplateTokens) {
+  const boxed = t.headingStyle === 'box';
+  const frame = { borderWidth: 0.75, borderColor: t.ruleColor, borderRadius: 4, paddingVertical: 6, paddingHorizontal: 8 };
   return StyleSheet.create({
     page: {
       fontFamily: t.fontFamily,
@@ -24,18 +27,45 @@ function styles(t: TemplateTokens) {
       color: t.text,
       padding: t.pagePadding,
     },
-    name: { fontSize: t.nameSize, fontWeight: 700, color: t.accent, lineHeight: 1.15, textAlign: t.nameAlign },
+    header: {
+      flexDirection: t.photo.side === 'left' ? 'row-reverse' : 'row',
+      alignItems: 'center',
+      ...(t.headerRule ? { borderBottomWidth: 0.75, borderBottomColor: t.ruleColor, paddingBottom: 8 } : {}),
+      ...(boxed ? frame : {}),
+    },
+    headerText: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+    photo: {
+      width: t.photo.size,
+      height: t.photo.size,
+      borderRadius: photoRadius(t.photo),
+      objectFit: 'cover',
+      flexShrink: 0,
+      ...(t.photo.side === 'left' ? { marginRight: 14 } : { marginLeft: 14 }),
+    },
+    eyebrow: { fontSize: t.headlineSize, fontWeight: 700, letterSpacing: t.headlineSize * 0.14, color: t.muted, marginBottom: 3, textAlign: t.nameAlign },
+    name: {
+      fontFamily: t.nameFont,
+      fontSize: t.nameSize,
+      fontWeight: 700,
+      color: t.nameColor,
+      lineHeight: 1.15,
+      letterSpacing: t.nameSize * t.nameSpacing,
+      textAlign: t.nameAlign,
+    },
     headline: { fontSize: t.headlineSize, color: t.accent, marginTop: 2, textAlign: t.nameAlign },
     contact: { color: t.muted, marginTop: 3, textAlign: t.nameAlign },
+    section: boxed ? { ...frame, marginTop: t.sectionGap } : {},
     heading: {
+      fontFamily: t.headingFont,
       fontSize: t.headingSize,
       fontWeight: 700,
-      letterSpacing: t.headingSize * 0.06,
+      letterSpacing: t.headingSize * (t.headingUpper ? 0.06 : 0.01),
       color: t.accent,
-      marginTop: t.sectionGap,
+      marginTop: boxed ? 0 : t.sectionGap,
       marginBottom: t.itemGap * 0.6,
-      ...(t.headingStyle === 'rule' ? { borderBottomWidth: 0.75, borderBottomColor: t.text, paddingBottom: 2 } : {}),
+      ...(t.headingStyle === 'rule' ? { borderBottomWidth: 0.75, borderBottomColor: t.ruleColor, paddingBottom: 2 } : {}),
       ...(t.headingStyle === 'band' ? { backgroundColor: t.bandColor, paddingVertical: 1.5, paddingHorizontal: 4 } : {}),
+      ...(t.headingStyle === 'bar' ? { backgroundColor: t.accent, color: '#ffffff', paddingVertical: 2, paddingHorizontal: 6 } : {}),
     },
     item: { marginBottom: t.itemGap },
     row: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -55,21 +85,24 @@ interface Props {
   lang: string | null;
   /** How far the template is tightened to stay on one page (fitTokens). */
   fit?: number;
+  /** Optional photo (JPEG/PNG data URL). */
+  photo?: string | null;
 }
 
-export function PdfResume({ doc, template, lang, fit = 0 }: Props) {
+export function PdfResume({ doc, template, lang, fit = 0, photo }: Props) {
   const t = fitTokens(TEMPLATES[template], fit);
   const s = styles(t);
   const h = headingsFor(lang);
   const contact = contactParts(doc.contact);
   const shown = printable(doc);
   const skills = shown.skills;
+  const headline = doc.contact.headline;
 
   const heading = (text: string) => (
-    <Text style={s.heading} minPresenceAhead={36}>{upper(text, lang)}</Text>
+    <Text style={s.heading} minPresenceAhead={36}>{headingText(text, t, lang)}</Text>
   );
   const section = (key: HeadingKey, body: ReactNode) => (
-    <View>
+    <View style={s.section}>
       {heading(h[key])}
       {body}
     </View>
@@ -91,10 +124,14 @@ export function PdfResume({ doc, template, lang, fit = 0 }: Props) {
   return (
     <Document title={doc.contact.full_name ? `${doc.contact.full_name} CV` : 'CV'} author={doc.contact.full_name} creator="CVision" producer="CVision">
       <Page size="A4" style={s.page}>
-        <View>
-          <Text style={s.name}>{doc.contact.full_name}</Text>
-          {doc.contact.headline ? <Text style={s.headline}>{doc.contact.headline}</Text> : null}
-          {contact.length > 0 ? <Text style={s.contact}>{contact.join('  ·  ')}</Text> : null}
+        <View style={s.header} wrap={false}>
+          <View style={s.headerText}>
+            {t.headlineFirst && headline ? <Text style={s.eyebrow}>{upper(headline, lang)}</Text> : null}
+            <Text style={s.name}>{t.nameUpper ? upper(doc.contact.full_name, lang) : doc.contact.full_name}</Text>
+            {!t.headlineFirst && headline ? <Text style={s.headline}>{headline}</Text> : null}
+            {contact.length > 0 ? <Text style={s.contact}>{contact.join('  ·  ')}</Text> : null}
+          </View>
+          {photo ? <Image src={photo} style={s.photo} /> : null}
         </View>
 
         {doc.summary.trim() ? section('summary', <Text>{doc.summary}</Text>) : null}
@@ -139,7 +176,7 @@ export function PdfResume({ doc, template, lang, fit = 0 }: Props) {
         ))) : null}
 
         {shown.other.map(({ section: o, index }) => (
-          <View key={index}>
+          <View key={index} style={s.section}>
             {o.heading.trim() ? heading(o.heading) : null}
             {o.items.filter((x) => x.trim()).map((item, j) => <Text key={j}>{item}</Text>)}
           </View>

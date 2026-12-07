@@ -65,8 +65,8 @@ export interface CardState extends FixCard {
   locked?: boolean;
 }
 
-export type TemplateId = 'klasik' | 'modern' | 'kompakt';
-export const TEMPLATE_IDS: TemplateId[] = ['klasik', 'modern', 'kompakt'];
+export type TemplateId = 'klasik' | 'modern' | 'kompakt' | 'serit' | 'zarif' | 'kart' | 'merkez' | 'sicak' | 'cizgi';
+export const TEMPLATE_IDS: TemplateId[] = ['klasik', 'modern', 'kompakt', 'serit', 'zarif', 'kart', 'merkez', 'sicak', 'cizgi'];
 
 export interface CvFix {
   id: string;
@@ -80,6 +80,8 @@ export interface CvFix {
   template: TemplateId;
   answer_calls: number;
   answers_left: number;
+  /** Optional photo as a JPEG/PNG data URL; null when there is none. */
+  photo: string | null;
 }
 
 export interface CvFixPatch {

@@ -2,8 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
 import { cssFamily } from './fonts';
 import {
-  PAGE_WIDTH, TEMPLATES, contactParts, dateRange, fitTokens, headingsFor, printable, upper,
-  type HeadingKey, type TemplateTokens,
+  PAGE_WIDTH, TEMPLATES, contactParts, dateRange, fitTokens, headingText, headingsFor, photoRadius,
+  printable, upper, type HeadingKey, type TemplateTokens,
 } from './tokens';
 
 /**
@@ -12,7 +12,8 @@ import {
  * Mirrors PdfResume element for element, reading the same tokens. Every
  * section, item and bullet carries data-cv-path (the card target_path it
  * stands for), which is how the preview finds what a selected card points at.
- * Empty sections are left out entirely.
+ * Empty sections are left out entirely, and so is the photo slot when there is
+ * no photo: nothing is reserved for it.
  */
 
 interface Props {
@@ -21,23 +22,34 @@ interface Props {
   lang: string | null;
   /** How far the template is tightened to stay on one page (fitTokens). */
   fit?: number;
+  /** Optional photo (data URL). */
+  photo?: string | null;
+}
+
+/** The light rounded frame of the "box" heading style, around a section or the header. */
+function boxFrame(t: TemplateTokens): CSSProperties {
+  return { border: `0.75pt solid ${t.ruleColor}`, borderRadius: '4pt', padding: '6pt 8pt' };
 }
 
 function Heading({ t, lang, children }: { t: TemplateTokens; lang: string | null; children: string }) {
+  const boxed = t.headingStyle === 'box';
   const base: CSSProperties = {
+    fontFamily: cssFamily(t.headingFont),
     fontSize: `${t.headingSize}pt`,
     fontWeight: 700,
-    letterSpacing: '0.06em',
+    letterSpacing: t.headingUpper ? '0.06em' : '0.01em',
     color: t.accent,
-    margin: `${t.sectionGap}pt 0 ${t.itemGap * 0.6}pt`,
+    margin: boxed ? `0 0 ${t.itemGap * 0.6}pt` : `${t.sectionGap}pt 0 ${t.itemGap * 0.6}pt`,
   };
   const variant: CSSProperties =
     t.headingStyle === 'rule'
-      ? { borderBottom: `0.75pt solid ${t.text}`, paddingBottom: '2pt' }
+      ? { borderBottom: `0.75pt solid ${t.ruleColor}`, paddingBottom: '2pt' }
       : t.headingStyle === 'band'
         ? { background: t.bandColor, padding: '1.5pt 4pt' }
-        : {};
-  return <div style={{ ...base, ...variant }}>{upper(children, lang)}</div>;
+        : t.headingStyle === 'bar'
+          ? { background: t.accent, color: '#ffffff', padding: '2pt 6pt' }
+          : {};
+  return <div style={{ ...base, ...variant }}>{headingText(children, t, lang)}</div>;
 }
 
 function Row({ left, right, t }: { left: ReactNode; right: string; t: TemplateTokens }) {
@@ -61,11 +73,13 @@ function Bullets({ items, basePath }: { items: string[]; basePath: string }) {
   );
 }
 
-export function HtmlResume({ doc, template, lang, fit = 0 }: Props) {
+export function HtmlResume({ doc, template, lang, fit = 0, photo }: Props) {
   const t = fitTokens(TEMPLATES[template], fit);
   const h = headingsFor(lang);
+  const boxed = t.headingStyle === 'box';
+  const sectionStyle: CSSProperties | undefined = boxed ? { ...boxFrame(t), marginTop: `${t.sectionGap}pt` } : undefined;
   const section = (key: HeadingKey, body: ReactNode) => (
-    <section data-cv-path={key}>
+    <section data-cv-path={key} style={sectionStyle}>
       <Heading t={t} lang={lang}>{h[key]}</Heading>
       {body}
     </section>
@@ -73,6 +87,7 @@ export function HtmlResume({ doc, template, lang, fit = 0 }: Props) {
   const contact = contactParts(doc.contact);
   const shown = printable(doc);
   const skills = shown.skills;
+  const headline = doc.contact.headline;
 
   return (
     <div
@@ -89,17 +104,60 @@ export function HtmlResume({ doc, template, lang, fit = 0 }: Props) {
         textAlign: 'left',
       }}
     >
-      <header data-cv-path="contact" style={{ textAlign: t.nameAlign }}>
-        <div style={{ fontSize: `${t.nameSize}pt`, fontWeight: 700, color: t.accent, lineHeight: 1.15 }}>
-          {doc.contact.full_name}
-        </div>
-        {doc.contact.headline && (
-          <div data-cv-path="contact.headline" style={{ fontSize: `${t.headlineSize}pt`, color: t.accent, marginTop: '2pt' }}>
-            {doc.contact.headline}
+      <header
+        data-cv-path="contact"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '14pt',
+          flexDirection: t.photo.side === 'left' ? 'row-reverse' : 'row',
+          ...(t.headerRule ? { borderBottom: `0.75pt solid ${t.ruleColor}`, paddingBottom: '8pt' } : {}),
+          ...(boxed ? boxFrame(t) : {}),
+        }}
+      >
+        <div data-cv-header-text style={{ flex: '1 1 0%', minWidth: '0px', textAlign: t.nameAlign }}>
+          {t.headlineFirst && headline && (
+            <div
+              data-cv-path="contact.headline"
+              style={{ fontSize: `${t.headlineSize}pt`, fontWeight: 700, letterSpacing: '0.14em', color: t.muted, marginBottom: '3pt' }}
+            >
+              {upper(headline, lang)}
+            </div>
+          )}
+          <div
+            style={{
+              fontFamily: cssFamily(t.nameFont),
+              fontSize: `${t.nameSize}pt`,
+              fontWeight: 700,
+              color: t.nameColor,
+              lineHeight: 1.15,
+              letterSpacing: `${t.nameSpacing}em`,
+            }}
+          >
+            {t.nameUpper ? upper(doc.contact.full_name, lang) : doc.contact.full_name}
           </div>
-        )}
-        {contact.length > 0 && (
-          <div style={{ color: t.muted, marginTop: '3pt' }}>{contact.join('  ·  ')}</div>
+          {!t.headlineFirst && headline && (
+            <div data-cv-path="contact.headline" style={{ fontSize: `${t.headlineSize}pt`, color: t.accent, marginTop: '2pt' }}>
+              {headline}
+            </div>
+          )}
+          {contact.length > 0 && (
+            <div style={{ color: t.muted, marginTop: '3pt' }}>{contact.join('  ·  ')}</div>
+          )}
+        </div>
+        {photo && (
+          <img
+            data-cv-photo
+            src={photo}
+            alt=""
+            style={{
+              width: `${t.photo.size}pt`,
+              height: `${t.photo.size}pt`,
+              objectFit: 'cover',
+              borderRadius: `${photoRadius(t.photo)}pt`,
+              flexShrink: 0,
+            }}
+          />
         )}
       </header>
 
@@ -145,7 +203,7 @@ export function HtmlResume({ doc, template, lang, fit = 0 }: Props) {
       )))}
 
       {shown.other.map(({ section: o, index }) => (
-        <section key={index} data-cv-path={`other[${index}]`}>
+        <section key={index} data-cv-path={`other[${index}]`} style={sectionStyle}>
           {o.heading.trim() && <Heading t={t} lang={lang}>{o.heading}</Heading>}
           {o.items.filter((x) => x.trim()).map((item, j) => <div key={j}>{item}</div>)}
         </section>

@@ -1,20 +1,40 @@
 import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
 
 /**
- * The three CV templates, defined once.
+ * The CV templates, defined once.
  *
  * The HTML preview (HtmlResume) and the PDF (PdfResume) both read these tokens,
  * which is what keeps the preview and the download looking the same. Sizes are
  * in points (1pt = 1/72in); the HTML preview uses pt units directly.
  *
- * Every template is one column with no tables, images or header/footer text:
- * that is what lets an ATS read the PDF in order.
+ * Every template is one column with no tables and no header/footer text:
+ * that is what lets an ATS read the PDF in order. The only image is the
+ * optional photo, and only when the person added one.
  */
 
 export type FontFamily = 'NotoSans' | 'NotoSerif';
 
+/**
+ * How a section heading is drawn:
+ * rule   - a line under the heading (ruleColor)
+ * accent - only the accent colour
+ * band   - a light grey band behind it (bandColor)
+ * bar    - a solid accent bar with white text
+ * box    - the whole section sits in a light rounded box (ruleColor border)
+ */
+export type HeadingStyle = 'rule' | 'accent' | 'band' | 'bar' | 'box';
+
+export interface PhotoSlot {
+  shape: 'circle' | 'square' | 'rounded';
+  /** Width and height in points. Fit levels never shrink it. */
+  size: number;
+  side: 'right' | 'left';
+}
+
 export interface TemplateTokens {
   fontFamily: FontFamily;
+  headingFont: FontFamily;
+  nameFont: FontFamily;
   baseSize: number;
   nameSize: number;
   headlineSize: number;
@@ -23,65 +43,203 @@ export interface TemplateTokens {
   text: string;
   muted: string;
   accent: string;
-  headingStyle: 'rule' | 'accent' | 'band';
+  nameColor: string;
+  headingStyle: HeadingStyle;
+  ruleColor: string;
   bandColor: string;
+  headingUpper: boolean;
+  nameUpper: boolean;
+  /** Letter spacing of the name, in em. */
+  nameSpacing: number;
   nameAlign: 'center' | 'left';
+  /** The headline as a small spaced line above the name instead of under it. */
+  headlineFirst: boolean;
+  /** A line under the whole header. */
+  headerRule: boolean;
   pagePadding: number;
   sectionGap: number;
   itemGap: number;
+  /** Where a photo goes when there is one. Without a photo nothing is reserved. */
+  photo: PhotoSlot;
 }
 
+const KLASIK: TemplateTokens = {
+  fontFamily: 'NotoSerif',
+  headingFont: 'NotoSerif',
+  nameFont: 'NotoSerif',
+  baseSize: 10,
+  nameSize: 20,
+  headlineSize: 11,
+  headingSize: 10.5,
+  lineHeight: 1.4,
+  text: '#1a1a1a',
+  muted: '#444444',
+  accent: '#1a1a1a',
+  nameColor: '#1a1a1a',
+  headingStyle: 'rule',
+  ruleColor: '#1a1a1a',
+  bandColor: 'transparent',
+  headingUpper: true,
+  nameUpper: false,
+  nameSpacing: 0,
+  nameAlign: 'center',
+  headlineFirst: false,
+  headerRule: false,
+  pagePadding: 48,
+  sectionGap: 12,
+  itemGap: 7,
+  photo: { shape: 'square', size: 60, side: 'right' },
+};
+
 export const TEMPLATES: Record<TemplateId, TemplateTokens> = {
-  klasik: {
-    fontFamily: 'NotoSerif',
-    baseSize: 10,
-    nameSize: 20,
-    headlineSize: 11,
-    headingSize: 10.5,
-    lineHeight: 1.4,
-    text: '#1a1a1a',
-    muted: '#444444',
-    accent: '#1a1a1a',
-    headingStyle: 'rule',
-    bandColor: 'transparent',
-    nameAlign: 'center',
-    pagePadding: 48,
-    sectionGap: 12,
-    itemGap: 7,
-  },
+  klasik: KLASIK,
   modern: {
+    ...KLASIK,
     fontFamily: 'NotoSans',
+    headingFont: 'NotoSans',
+    nameFont: 'NotoSans',
     baseSize: 9.5,
     nameSize: 22,
-    headlineSize: 11,
     headingSize: 10,
     lineHeight: 1.45,
-    text: '#1a1a1a',
     muted: '#555555',
     accent: '#1f3a5f',
+    nameColor: '#1f3a5f',
     headingStyle: 'accent',
-    bandColor: 'transparent',
     nameAlign: 'left',
     pagePadding: 44,
-    sectionGap: 12,
-    itemGap: 7,
+    photo: { shape: 'circle', size: 60, side: 'right' },
   },
   kompakt: {
+    ...KLASIK,
     fontFamily: 'NotoSans',
+    headingFont: 'NotoSans',
+    nameFont: 'NotoSans',
     baseSize: 9,
     nameSize: 17,
     headlineSize: 10,
     headingSize: 9,
     lineHeight: 1.32,
-    text: '#1a1a1a',
-    muted: '#444444',
-    accent: '#1a1a1a',
     headingStyle: 'band',
     bandColor: '#f0f0f0',
     nameAlign: 'left',
     pagePadding: 34,
     sectionGap: 8,
     itemGap: 4,
+    photo: { shape: 'square', size: 52, side: 'right' },
+  },
+  // Coloured heading bars, serif name and headings over a sans body.
+  serit: {
+    ...KLASIK,
+    fontFamily: 'NotoSans',
+    baseSize: 9.5,
+    nameSize: 22,
+    headlineSize: 10.5,
+    headingSize: 9.5,
+    lineHeight: 1.42,
+    muted: '#5a5a5a',
+    accent: '#7b3f3f',
+    nameColor: '#1a1a1a',
+    headingStyle: 'bar',
+    ruleColor: '#7b3f3f',
+    nameAlign: 'left',
+    pagePadding: 40,
+    photo: { shape: 'square', size: 64, side: 'right' },
+  },
+  // A small spaced headline above a large serif name; quiet title-case headings.
+  zarif: {
+    ...KLASIK,
+    fontFamily: 'NotoSans',
+    baseSize: 9.5,
+    nameSize: 26,
+    headlineSize: 8,
+    headingSize: 12,
+    lineHeight: 1.45,
+    muted: '#5a5a5a',
+    headingStyle: 'accent',
+    headingUpper: false,
+    nameAlign: 'left',
+    headlineFirst: true,
+    pagePadding: 46,
+    sectionGap: 13,
+    photo: { shape: 'square', size: 62, side: 'right' },
+  },
+  // Every section in a light rounded box; serif title-case headings.
+  kart: {
+    ...KLASIK,
+    fontFamily: 'NotoSans',
+    baseSize: 9.5,
+    nameSize: 21,
+    headlineSize: 10.5,
+    headingSize: 11.5,
+    lineHeight: 1.42,
+    muted: '#555555',
+    accent: '#2a2a2a',
+    nameColor: '#1a1a1a',
+    headingStyle: 'box',
+    ruleColor: '#d9d6d0',
+    headingUpper: false,
+    nameAlign: 'left',
+    pagePadding: 36,
+    sectionGap: 7,
+    photo: { shape: 'rounded', size: 60, side: 'left' },
+  },
+  // A centred, spaced capital name over a rule; small capital headings.
+  merkez: {
+    ...KLASIK,
+    fontFamily: 'NotoSans',
+    headingFont: 'NotoSans',
+    nameFont: 'NotoSans',
+    baseSize: 9.5,
+    nameSize: 22,
+    headlineSize: 10.5,
+    headingSize: 9.5,
+    lineHeight: 1.42,
+    muted: '#555555',
+    nameUpper: true,
+    nameSpacing: 0.08,
+    headerRule: true,
+    pagePadding: 42,
+    photo: { shape: 'circle', size: 58, side: 'right' },
+  },
+  // Warm brown capital headings over a brown rule.
+  sicak: {
+    ...KLASIK,
+    fontFamily: 'NotoSans',
+    headingFont: 'NotoSans',
+    nameFont: 'NotoSerif',
+    baseSize: 9.5,
+    nameSize: 22,
+    headlineSize: 10.5,
+    headingSize: 9.5,
+    lineHeight: 1.45,
+    muted: '#5e5048',
+    accent: '#9c5a2e',
+    nameColor: '#2b2420',
+    ruleColor: '#c9a385',
+    nameAlign: 'left',
+    pagePadding: 44,
+    photo: { shape: 'square', size: 58, side: 'right' },
+  },
+  // Blue title-case headings over a thin blue rule; round photo.
+  cizgi: {
+    ...KLASIK,
+    fontFamily: 'NotoSans',
+    headingFont: 'NotoSans',
+    nameFont: 'NotoSans',
+    baseSize: 9.5,
+    nameSize: 21,
+    headlineSize: 10.5,
+    headingSize: 11.5,
+    lineHeight: 1.45,
+    muted: '#555555',
+    accent: '#2d5f8b',
+    nameColor: '#1a1a1a',
+    ruleColor: '#9bb7d1',
+    headingUpper: false,
+    nameAlign: 'left',
+    pagePadding: 42,
+    photo: { shape: 'circle', size: 60, side: 'right' },
   },
 };
 
@@ -122,6 +280,16 @@ export function upper(text: string, lang: string | null | undefined): string {
   } catch {
     return text.toUpperCase();
   }
+}
+
+/** A section heading as the template writes it: capitals, or as typed. */
+export function headingText(text: string, t: TemplateTokens, lang: string | null | undefined): string {
+  return t.headingUpper ? upper(text, lang) : text;
+}
+
+/** Corner radius of the photo, in points. */
+export function photoRadius(slot: PhotoSlot): number {
+  return slot.shape === 'circle' ? slot.size / 2 : slot.shape === 'rounded' ? 6 : 0;
 }
 
 /** "03/2022 – Günümüz", "2016 – 2020", or whichever side exists. */

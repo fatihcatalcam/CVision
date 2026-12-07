@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { HtmlResume } from './HtmlResume';
-import { MAX_FIT, headingsFor } from './tokens';
-import type { ResumeDocument } from '../../../services/cvFixApi';
+import { MAX_FIT, TEMPLATES, headingsFor } from './tokens';
+import { TEST_PHOTO } from './testPhoto';
+import { TEMPLATE_IDS, type ResumeDocument } from '../../../services/cvFixApi';
 
 function doc(over: Partial<ResumeDocument> = {}): ResumeDocument {
   return {
@@ -94,5 +95,70 @@ describe('HtmlResume', () => {
       return parseFloat((container.querySelector('.cv-paper') as HTMLElement).style.fontSize);
     };
     expect(size(MAX_FIT)).toBeLessThan(size(0));
+  });
+});
+
+describe('HtmlResume with a photo', () => {
+  it('shows the photo in every template when there is one', () => {
+    for (const id of TEMPLATE_IDS) {
+      const { container, unmount } = render(<HtmlResume doc={doc()} template={id} lang="tr" photo={TEST_PHOTO} />);
+      const img = container.querySelector('img[data-cv-photo]') as HTMLImageElement;
+      expect(img, id).not.toBeNull();
+      expect(img.getAttribute('src')).toBe(TEST_PHOTO);
+      expect(img.style.width).toBe(`${TEMPLATES[id].photo.size}pt`);
+      unmount();
+    }
+  });
+
+  it('leaves no frame or placeholder without a photo', () => {
+    for (const id of TEMPLATE_IDS) {
+      for (const photo of [null, undefined, '']) {
+        const { container, unmount } = render(<HtmlResume doc={doc()} template={id} lang="tr" photo={photo} />);
+        expect(container.querySelector('img'), id).toBeNull();
+        expect(container.querySelector('[data-cv-photo]'), id).toBeNull();
+        unmount();
+      }
+    }
+  });
+
+  it('lets a very long name wrap beside the photo instead of pushing it out', () => {
+    const long = doc({ contact: { ...doc().contact, full_name: 'Ayşe Gülşen Karaosmanoğlu Büyükçekmeceli Yıldırımoğulları' } });
+    const { container } = render(<HtmlResume doc={long} template="cizgi" lang="tr" photo={TEST_PHOTO} />);
+    const text = container.querySelector('[data-cv-header-text]') as HTMLElement;
+    expect(text.style.minWidth).toBe('0px');
+    expect(text.style.flex).toContain('1');
+    expect((container.querySelector('img[data-cv-photo]') as HTMLElement).style.flexShrink).toBe('0');
+  });
+
+  it('puts the photo on the side the template asks for', () => {
+    const { container } = render(<HtmlResume doc={doc()} template="kart" lang="tr" photo={TEST_PHOTO} />);
+    const header = container.querySelector('header') as HTMLElement;
+    expect(header.style.flexDirection).toBe('row-reverse');
+  });
+});
+
+describe('HtmlResume heading styles', () => {
+  it('draws solid bars for serit and boxed sections for kart', () => {
+    const serit = render(<HtmlResume doc={doc()} template="serit" lang="tr" />).container;
+    const bar = serit.querySelector('[data-cv-path="experience"] > div') as HTMLElement;
+    expect(bar.style.background).not.toBe('');
+    expect(bar.style.color).toBe('rgb(255, 255, 255)');
+
+    const kart = render(<HtmlResume doc={doc()} template="kart" lang="tr" />).container;
+    const box = kart.querySelector('[data-cv-path="experience"]') as HTMLElement;
+    expect(box.style.border).toContain('solid');
+    expect(box.style.borderRadius).not.toBe('');
+  });
+
+  it('keeps title case where the template asks for it', () => {
+    const { container } = render(<HtmlResume doc={doc()} template="cizgi" lang="tr" />);
+    expect(container.textContent).toContain('İş Deneyimi');
+    expect(container.textContent).not.toContain('İŞ DENEYİMİ');
+  });
+
+  it('puts the headline above the name for zarif', () => {
+    const { container } = render(<HtmlResume doc={doc()} template="zarif" lang="tr" />);
+    const text = container.querySelector('[data-cv-header-text]')!.textContent!;
+    expect(text.indexOf('PAZARLAMA UZMANI')).toBeLessThan(text.indexOf('Örnek Aday'));
   });
 });

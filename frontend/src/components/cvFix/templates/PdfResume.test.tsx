@@ -6,7 +6,8 @@ import { PdfResume } from './PdfResume';
 import { registerPdfFonts } from './pdfFonts';
 import { SAMPLE_DOC, longSampleDoc } from './sampleDoc';
 import { findFit } from '../downloadPdf';
-import type { TemplateId } from '../../../services/cvFixApi';
+import { TEMPLATE_IDS, type TemplateId } from '../../../services/cvFixApi';
+import { TEST_PHOTO } from './testPhoto';
 
 const require = createRequire(import.meta.url);
 
@@ -19,7 +20,7 @@ beforeAll(() => {
 });
 
 describe('PdfResume', () => {
-  for (const template of ['klasik', 'modern', 'kompakt'] as const) {
+  for (const template of TEMPLATE_IDS) {
     it(`renders ${template} as a one-page PDF with embedded fonts`, async () => {
       const pdf = await renderToBuffer(<PdfResume doc={SAMPLE_DOC} template={template} lang="tr" />);
       expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
@@ -27,6 +28,19 @@ describe('PdfResume', () => {
       expect(pages(pdf)).toBe(1);
     }, 30000);
   }
+
+  for (const template of TEMPLATE_IDS) {
+    it(`renders ${template} with a photo, still on one page`, async () => {
+      const pdf = await renderToBuffer(<PdfResume doc={SAMPLE_DOC} template={template} lang="tr" photo={TEST_PHOTO} />);
+      expect(pages(pdf)).toBe(1);
+      expect(pdf.toString('latin1')).toContain('/Subtype /Image');
+    }, 30000);
+  }
+
+  it('puts no image in a PDF without a photo', async () => {
+    const pdf = await renderToBuffer(<PdfResume doc={SAMPLE_DOC} template="cizgi" lang="tr" photo={null} />);
+    expect(pdf.toString('latin1')).not.toContain('/Subtype /Image');
+  }, 30000);
 
   it('breaks a long CV onto a second page', async () => {
     const pdf = await renderToBuffer(<PdfResume doc={longSampleDoc()} template="modern" lang="tr" />);

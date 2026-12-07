@@ -1,7 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_FIT, TEMPLATES, fitTokens } from './tokens';
+import { TEMPLATE_IDS } from '../../../services/cvFixApi';
 
-const IDS = ['klasik', 'modern', 'kompakt'] as const;
+const IDS = TEMPLATE_IDS;
+
+describe('TEMPLATES', () => {
+  it('has the nine templates in order', () => {
+    expect(TEMPLATE_IDS).toEqual(['klasik', 'modern', 'kompakt', 'serit', 'zarif', 'kart', 'merkez', 'sicak', 'cizgi']);
+    for (const id of IDS) expect(TEMPLATES[id]).toBeDefined();
+  });
+
+  it('gives every template a photo slot of a sensible size and only the embedded fonts', () => {
+    for (const id of IDS) {
+      const t = TEMPLATES[id];
+      expect(t.photo.size).toBeGreaterThanOrEqual(48);
+      expect(t.photo.size).toBeLessThanOrEqual(72);
+      for (const f of [t.fontFamily, t.headingFont, t.nameFont]) expect(['NotoSans', 'NotoSerif']).toContain(f);
+    }
+  });
+
+  it('keeps the first three looking as they did', () => {
+    for (const id of ['klasik', 'modern', 'kompakt'] as const) {
+      const t = TEMPLATES[id];
+      expect(t.headingFont).toBe(t.fontFamily);
+      expect(t.nameFont).toBe(t.fontFamily);
+      expect(t.headingUpper).toBe(true);
+      expect(t.nameUpper).toBe(false);
+      expect(t.headlineFirst).toBe(false);
+      expect(t.headerRule).toBe(false);
+      expect(t.nameColor).toBe(t.accent);
+    }
+    expect(TEMPLATES.klasik.ruleColor).toBe(TEMPLATES.klasik.text);
+  });
+});
 
 describe('fitTokens', () => {
   it('leaves a template alone at level 0', () => {
@@ -36,6 +67,10 @@ describe('fitTokens', () => {
     expect(t.fontFamily).toBe(TEMPLATES.modern.fontFamily);
     expect(t.accent).toBe(TEMPLATES.modern.accent);
     expect(t.headingStyle).toBe(TEMPLATES.modern.headingStyle);
+    for (const id of IDS) {
+      const f = fitTokens(TEMPLATES[id], MAX_FIT);
+      expect([f.headingFont, f.nameFont, f.headingStyle, f.photo]).toEqual([TEMPLATES[id].headingFont, TEMPLATES[id].nameFont, TEMPLATES[id].headingStyle, TEMPLATES[id].photo]);
+    }
   });
 
   it('treats a level past the last one as the last one', () => {
