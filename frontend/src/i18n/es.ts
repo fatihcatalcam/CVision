@@ -329,6 +329,7 @@ const es = {
       waiting: 'Procesando tus créditos, tarda unos segundos...',
       slow: 'Si el saldo aún no ha cambiado, lo hará en unos minutos. Escríbenos si no ocurre.',
       cta: 'Ir al panel',
+      back: "Volver a donde estabas",
     },
 
     pricing: {
@@ -895,10 +896,13 @@ const es = {
       pitchTitle: "Corregimos esto por ti",
       readyTitle: "Tu CV corregido está listo",
       cta: "Corregir mi CV · {{cost}} créditos",
+      ctaFree: "Verlo gratis primero",
+      freeNote: "Mira el resultado y, si te gusta, desbloquéalo por {{cost}} créditos.",
       includes: "También se abre el informe completo. No se inventa nada.",
       open: "Abrir tu CV corregido",
       tooLong: "Tu CV es demasiado largo para esta función.",
       failed: "No pudimos corregir tu CV ahora. Te devolvimos los créditos; inténtalo de nuevo en un momento.",
+      failedFree: "No pudimos corregir tu CV ahora; inténtalo de nuevo en un momento.",
       busy: "Tu CV ya se está preparando; vuelve a intentarlo en unos segundos.",
       exampleAlt: "Ejemplo: un CV corregido",
       exampleLabel: "Ejemplo",
@@ -918,6 +922,15 @@ const es = {
       overflow: "No cabe en una página; prueba a acortar algunas líneas",
       loading: "Cargando",
       loadFailed: "No pudimos abrir tu CV corregido.",
+    },
+    unlock: {
+      cta: "Desbloquear · {{cost}} créditos",
+      more_one: "{{count}} sugerencia más bloqueada",
+      more_other: "{{count}} sugerencias más bloqueadas",
+      body: "Al desbloquear verás todas las sugerencias y podrás editar tu CV y descargar el PDF. También se abre el informe completo.",
+    },
+    preview: {
+      watermark: "VISTA PREVIA",
     },
     tabs: {
       suggestions: "Sugerencias",
@@ -964,6 +977,7 @@ const es = {
       limit: "Ya usaste todas las respuestas de esta corrección.",
       answerRejected: "Tu respuesta llevó a algo que no está en tu CV, así que no la usamos. Prueba a decirlo de otra forma.",
       answerFailed: "No pudimos usar tu respuesta ahora; inténtalo de nuevo en un momento.",
+      locked: "Visible al desbloquear",
     },
     fields: {
       start: "Inicio",
@@ -971,6 +985,7 @@ const es = {
       endPlaceholder: "Actualidad",
     },
     content: {
+      locked: "Desbloquea para editar tu CV a mano.",
       fullName: "Nombre completo",
       headline: "Título profesional",
       email: "Correo",

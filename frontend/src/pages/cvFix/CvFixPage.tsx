@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, Eye, Loader2, X } from 'lucide-react';
-import { answerCard, getCvFix, type CvFix } from '../../services/cvFixApi';
+import { ArrowLeft, Download, Eye, Loader2, Lock, X } from 'lucide-react';
+import { answerCard, getCvFix, unlockCvFix, type CvFix } from '../../services/cvFixApi';
 import { PreviewPane } from '../../components/cvFix/PreviewPane';
 import { SuggestionsTab } from '../../components/cvFix/SuggestionsTab';
 import type { AnswerResult } from '../../components/cvFix/SuggestionCard';
@@ -12,18 +12,29 @@ import { DesignTab } from '../../components/cvFix/DesignTab';
 import { useAutosave } from '../../components/cvFix/useAutosave';
 import { downloadPdf, fitToOnePage, type Fit } from '../../components/cvFix/downloadPdf';
 import { track } from '../../utils/track';
+import { isOutOfCredits, notifyOutOfCredits } from '../../utils/outOfCredits';
+import { CV_FIX_COST } from '../../constants/credits';
+import { useAuth } from '../../context/AuthContext';
 
 /**
  * The paid CV editor: review the AI's cards, edit, pick a template, download.
  * Left: tabs. Right: the live A4 preview. On a phone the preview opens full
  * screen from a button instead of sitting beside the tabs.
+ *
+ * An account's first fix is a free preview (fix.paid false): a watermark over
+ * the paper, two cards open, the others locked, no hand editing and no
+ * download. Unlocking pays for it and fills the locked cards in place, so
+ * nothing the person did in the preview is lost.
  */
 
 type Tab = 'suggestions' | 'content' | 'design';
 
 function Editor({ fix }: { fix: CvFix }) {
   const { t } = useTranslation();
-  const { state, accept, acceptAll, dismiss, undo, replaceCard, editDoc, setTemplate } = useCvFixState(fix);
+  const { state, accept, acceptAll, dismiss, undo, replaceCard, editDoc, setTemplate, unlock: openCards } = useCvFixState(fix);
+  const { refreshUser } = useAuth();
+  const [paid, setPaid] = useState(fix.paid);
+  const [unlocking, setUnlocking] = useState(false);
   const [tab, setTab] = useState<Tab>('suggestions');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answersLeft, setAnswersLeft] = useState(fix.answers_left);
@@ -57,6 +68,22 @@ function Editor({ fix }: { fix: CvFix }) {
     }
   };
 
+  const unlock = async () => {
+    setUnlocking(true);
+    try {
+      const full = await unlockCvFix(fix.id);
+      openCards(full.cards);
+      setPaid(true);
+      track('cv_fix_unlock');
+      void refreshUser();
+    } catch (err) {
+      if (isOutOfCredits(err)) notifyOutOfCredits(CV_FIX_COST, 'cv_fix');
+    } finally {
+      setUnlocking(false);
+    }
+  };
+  const lockedCount = paid ? 0 : state.cards.filter((c) => c.locked && c.status !== 'stale').length;
+
   const selected = state.cards.find((c) => c.id === selectedId && c.status !== 'stale') ?? null;
 
   const onAnswer = useCallback(async (id: string, answer: string): Promise<AnswerResult> => {
@@ -88,6 +115,7 @@ function Editor({ fix }: { fix: CvFix }) {
       fit={fitLevel}
       selectedPath={tab === 'suggestions' ? selected?.target_path ?? null : null}
       flash={state.flash}
+      watermark={paid ? undefined : t('cvFix.preview.watermark')}
     />
   );
 
@@ -120,15 +148,27 @@ function Editor({ fix }: { fix: CvFix }) {
           >
             <Eye className="w-4 h-4" />{t('cvFix.page.preview')}
           </button>
-          <button
-            type="button"
-            onClick={download}
-            disabled={downloading}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-[var(--radius-md)] bg-[#16a34a] text-white hover:bg-[#15803d] disabled:opacity-60 transition-colors"
-          >
-            {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-            {downloading ? t('cvFix.page.downloading') : t('cvFix.page.download')}
-          </button>
+          {paid ? (
+            <button
+              type="button"
+              onClick={download}
+              disabled={downloading}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-[var(--radius-md)] bg-[#16a34a] text-white hover:bg-[#15803d] disabled:opacity-60 transition-colors"
+            >
+              {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              {downloading ? t('cvFix.page.downloading') : t('cvFix.page.download')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={unlock}
+              disabled={unlocking}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-[var(--radius-md)] bg-[#16a34a] text-white hover:bg-[#15803d] disabled:opacity-60 transition-colors"
+            >
+              {unlocking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
+              {t('cvFix.unlock.cta', { cost: CV_FIX_COST })}
+            </button>
+          )}
         </div>
       </div>
 
@@ -165,9 +205,25 @@ function Editor({ fix }: { fix: CvFix }) {
                 onDismiss={dismiss}
                 onUndo={undo}
                 onAnswer={onAnswer}
+                lockedCount={lockedCount}
+                onUnlock={unlock}
+                unlocking={unlocking}
               />
             )}
-            {tab === 'content' && <ContentTab doc={state.doc} onChange={editDoc} />}
+            {tab === 'content' && (paid ? <ContentTab doc={state.doc} onChange={editDoc} /> : (
+              <div className="h-full flex flex-col items-center justify-center gap-3 p-8 text-center">
+                <Lock className="w-6 h-6 text-[#16a34a]" aria-hidden />
+                <p className="text-sm text-[#111111] dark:text-[#e8e7e4] max-w-xs">{t('cvFix.content.locked')}</p>
+                <button
+                  type="button"
+                  onClick={unlock}
+                  disabled={unlocking}
+                  className="px-4 py-2 text-sm font-semibold rounded-[var(--radius-md)] bg-[#16a34a] text-white hover:bg-[#15803d] disabled:opacity-60 transition-colors"
+                >
+                  {t('cvFix.unlock.cta', { cost: CV_FIX_COST })}
+                </button>
+              </div>
+            ))}
             {tab === 'design' && (
               <DesignTab doc={state.doc} lang={fix.language} template={state.template} onChange={setTemplate} />
             )}

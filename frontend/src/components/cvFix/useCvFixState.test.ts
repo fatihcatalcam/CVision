@@ -17,7 +17,7 @@ function card(over: Partial<CardState> = {}): CardState {
 function fix(cards: CardState[]): CvFix {
   return {
     id: 'f1', cv_id: 'cv1', status: 'ready', language: 'tr', document: SAMPLE_DOC, cards,
-    template: 'modern', answer_calls: 0, answers_left: 8,
+    template: 'modern', answer_calls: 0, answers_left: 8, paid: true,
   };
 }
 
@@ -91,5 +91,43 @@ describe('useCvFixState', () => {
     const noop = card({ id: 'n1', after: `  ${OLD.toUpperCase()} ` });
     const { result } = renderHook(() => useCvFixState(fix([noop, card()])));
     expect(result.current.state.cards.map((c) => c.id)).toEqual(['c1']);
+  });
+
+  it('a locked card cannot be accepted, alone or with accept all', () => {
+    const { result } = renderHook(() => useCvFixState(fix([card({ locked: true, after: '' })])));
+    act(() => result.current.accept('c1'));
+    act(() => result.current.acceptAll());
+    expect(result.current.state.cards[0].status).toBe('pending');
+    expect(result.current.state.doc.experience[1].bullets[0]).toBe(OLD);
+  });
+
+  it('keeps a locked card even though its held-back text looks like no change', () => {
+    const { result } = renderHook(() => useCvFixState(fix([card({ locked: true, before: '', after: '' })])));
+    expect(result.current.state.cards).toHaveLength(1);
+  });
+
+  it('unlocking fills in the held-back cards and keeps what was already decided', () => {
+    const open = card({ id: 'c1' });
+    const lockedQ = card({ id: 'q1', kind: 'fill_free', after: '', question: '', locked: true,
+      target_path: 'experience[exp_1].bullets[0]', before: SAMPLE_DOC.experience[0].bullets[0] });
+    const { result } = renderHook(() => useCvFixState(fix([open, lockedQ])));
+    act(() => result.current.accept('c1'));
+    act(() => result.current.unlock([{ ...open }, { ...lockedQ, locked: false, question: 'Ekip miydi?' }]));
+    const [a, q] = result.current.state.cards;
+    expect(a.status).toBe('accepted');
+    expect(q.locked).toBe(false);
+    expect(q.question).toBe('Ekip miydi?');
+    expect(q.status).toBe('pending');
+  });
+
+  it('an unlocked card whose line was edited meanwhile arrives stale', () => {
+    const locked = card({ id: 'c2', locked: true, after: '' });
+    const { result } = renderHook(() => useCvFixState(fix([locked])));
+    const doc = structuredClone(SAMPLE_DOC);
+    doc.experience[1].bullets[0] = 'Kendi yazdığım satır';
+    act(() => result.current.editDoc(doc));
+    act(() => result.current.unlock([{ ...locked, locked: false, after: 'Yeni madde' }]));
+    expect(result.current.state.cards[0].status).toBe('stale');
+    expect(result.current.state.cards[0].after).toBe('Yeni madde');
   });
 });

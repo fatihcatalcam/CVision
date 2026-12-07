@@ -58,7 +58,12 @@ export interface FixCard {
 }
 
 export type CardStatus = 'pending' | 'accepted' | 'dismissed' | 'stale';
-export interface CardState extends FixCard { status: CardStatus; answer: string }
+export interface CardState extends FixCard {
+  status: CardStatus;
+  answer: string;
+  /** A free-preview card whose new text the server holds back until the unlock. */
+  locked?: boolean;
+}
 
 export type TemplateId = 'klasik' | 'modern' | 'kompakt';
 export const TEMPLATE_IDS: TemplateId[] = ['klasik', 'modern', 'kompakt'];
@@ -67,6 +72,8 @@ export interface CvFix {
   id: string;
   cv_id: string;
   status: string;
+  /** False while the fix is the account's free preview (some cards locked, no download). */
+  paid: boolean;
   language: string | null;
   document: ResumeDocument;
   cards: CardState[];
@@ -82,7 +89,8 @@ export interface CvFixPatch {
 }
 
 /**
- * Buy the fix (or reopen the existing one). Usually 5-40 s; the server caps
+ * Start the fix (or reopen the existing one): a free preview for an account's
+ * first fix, otherwise paid up front. Usually 5-40 s; the server caps
  * its OpenAI calls (4 x 40 s) below this timeout.
  */
 export async function startCvFix(cvId: string): Promise<CvFix> {
@@ -132,6 +140,12 @@ export async function saveCvFix(id: string, patch: CvFixPatch, opts: { keepalive
     return null;
   }
   const res = await api.patch<CvFix>(`/cv-fix/${id}`, patch);
+  return res.data;
+}
+
+/** Pay for a free preview: every card, editing and the download. 402 without credits. */
+export async function unlockCvFix(id: string): Promise<CvFix> {
+  const res = await api.post<CvFix>(`/cv-fix/${id}/unlock`);
   return res.data;
 }
 

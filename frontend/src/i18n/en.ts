@@ -329,6 +329,7 @@ const en = {
       waiting: 'Processing your credits, this takes a few seconds...',
       slow: 'If the balance has not moved yet it will within a few minutes. Write to us if it does not.',
       cta: 'Go to dashboard',
+      back: "Back to where you were",
     },
 
     pricing: {
@@ -898,10 +899,13 @@ const en = {
       pitchTitle: "Let us fix these for you",
       readyTitle: "Your fixed CV is ready",
       cta: "Fix my CV · {{cost}} credits",
+      ctaFree: "See it free first",
+      freeNote: "See the result first; unlock it for {{cost}} credits if you like it.",
       includes: "The full report opens too. Nothing is made up.",
       open: "Open your fixed CV",
       tooLong: "Your CV is too long for this feature.",
       failed: "We couldn't fix your CV right now. Your credits were refunded; try again shortly.",
+      failedFree: "We couldn't fix your CV right now; try again shortly.",
       busy: "Your CV is already being prepared; try again in a few seconds.",
       exampleAlt: "Example: a fixed CV",
       exampleLabel: "Example",
@@ -921,6 +925,15 @@ const en = {
       overflow: "Doesn't fit on one page; try shortening a few lines",
       loading: "Loading",
       loadFailed: "We couldn't open your fixed CV.",
+    },
+    unlock: {
+      cta: "Unlock · {{cost}} credits",
+      more_one: "{{count}} more suggestion locked",
+      more_other: "{{count}} more suggestions locked",
+      body: "Unlocking shows every suggestion and lets you edit your CV and download the PDF. The full report opens too.",
+    },
+    preview: {
+      watermark: "PREVIEW",
     },
     tabs: {
       suggestions: "Suggestions",
@@ -967,6 +980,7 @@ const en = {
       limit: "You've used all the answers for this fix.",
       answerRejected: "Your answer led to something that isn't in your CV, so we didn't use it. Try saying it differently.",
       answerFailed: "We couldn't use your answer right now; try again shortly.",
+      locked: "Visible once you unlock",
     },
     fields: {
       start: "Start",
@@ -974,6 +988,7 @@ const en = {
       endPlaceholder: "Present",
     },
     content: {
+      locked: "Unlock to edit your CV by hand.",
       fullName: "Full name",
       headline: "Headline",
       email: "Email",

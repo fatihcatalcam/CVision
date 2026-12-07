@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const post = vi.fn();
 vi.mock('../services/api', () => ({ default: { post: (...a: unknown[]) => post(...a) } }));
 
-import { startCheckout, reportPurchase } from './checkout';
+import { startCheckout, reportPurchase, takeReturnPath } from './checkout';
 
 /**
  * GA4 sees the start of a checkout and the purchase. Lemon sends the buyer back
@@ -78,5 +78,35 @@ describe('reportPurchase', () => {
   it('reports nothing for a visit that did not come from a checkout', () => {
     reportPurchase();
     expect(gtag).not.toHaveBeenCalled();
+  });
+});
+
+describe('takeReturnPath', () => {
+  it('brings a buyer who paid from the paywall back to where they were, once', async () => {
+    post.mockResolvedValue({ data: { checkoutUrl: 'https://lemon/checkout' } });
+    vi.stubGlobal('location', { pathname: '/cv-fix/abc', search: '', hash: '', set href(url: string) { assign(url); } });
+
+    await startCheckout(PACK, 'out_of_credits');
+
+    expect(takeReturnPath()).toBe('/cv-fix/abc');
+    expect(takeReturnPath()).toBeNull();
+  });
+
+  it('has nowhere to send someone who bought from the pricing page', async () => {
+    post.mockResolvedValue({ data: { checkoutUrl: 'https://lemon/checkout' } });
+    vi.stubGlobal('location', { pathname: '/pricing', search: '', hash: '', set href(url: string) { assign(url); } });
+
+    await startCheckout(PACK, 'pricing');
+
+    expect(takeReturnPath()).toBeNull();
+  });
+
+  it('ignores anything that is not a path on this site', () => {
+    sessionStorage.setItem('cvision_return_to', 'https://evil.example/x');
+    expect(takeReturnPath()).toBeNull();
+    sessionStorage.setItem('cvision_return_to', '//evil.example/x');
+    expect(takeReturnPath()).toBeNull();
+    sessionStorage.setItem('cvision_return_to', '/\\evil.example/x');
+    expect(takeReturnPath()).toBeNull();
   });
 });

@@ -101,3 +101,29 @@ describe('SuggestionsTab', () => {
     expect(props.onAcceptAll).toHaveBeenCalled();
   });
 });
+
+describe('SuggestionsTab in a preview', () => {
+  const locked = () => card({ id: 'c2', title: 'Özeti güçlendir', reason: 'Özet yok', after: '', locked: true,
+    section: 'summary', target_path: 'summary', before: '' });
+
+  it('shows a locked card by its title and keeps its actions away', async () => {
+    setup([locked()], { selectedId: "c2" });
+    expect(screen.getByText('Özeti güçlendir')).toBeInTheDocument();
+    expect(screen.getByText('cvFix.card.locked')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /cvFix.card.accept/ })).toBeNull();
+  });
+
+  it('counts only the open cards and offers the rest behind the unlock', async () => {
+    const onUnlock = vi.fn();
+    setup([card(), locked(), { ...locked(), id: 'c3' }], { onUnlock, lockedCount: 2 });
+    expect(screen.getByText('cvFix.suggestions.counter:0,1')).toBeInTheDocument();
+    expect(screen.getByText('cvFix.unlock.more:2')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /cvFix.unlock.cta/ }));
+    expect(onUnlock).toHaveBeenCalled();
+  });
+
+  it('does not count locked rewrites for accept all', () => {
+    setup([locked()], { lockedCount: 1, onUnlock: vi.fn() });
+    expect(screen.getByRole('button', { name: 'cvFix.suggestions.acceptAll' })).toBeDisabled();
+  });
+});

@@ -9,6 +9,7 @@ import type { CardState, CvFix } from '../../services/cvFixApi';
 const getCvFix = vi.fn();
 const answerCard = vi.fn();
 const saveCvFix = vi.fn().mockResolvedValue(null);
+const unlockCvFix = vi.fn();
 
 vi.mock('../../services/cvFixApi', async () => {
   const actual = await vi.importActual<typeof import('../../services/cvFixApi')>('../../services/cvFixApi');
@@ -17,7 +18,17 @@ vi.mock('../../services/cvFixApi', async () => {
     getCvFix: (...a: unknown[]) => getCvFix(...a),
     answerCard: (...a: unknown[]) => answerCard(...a),
     saveCvFix: (...a: unknown[]) => saveCvFix(...a),
+    unlockCvFix: (...a: unknown[]) => unlockCvFix(...a),
   };
+});
+
+const refreshUser = vi.fn().mockResolvedValue(undefined);
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ refreshUser }) }));
+
+const notifyOutOfCredits = vi.fn();
+vi.mock('../../utils/outOfCredits', async () => {
+  const actual = await vi.importActual<typeof import('../../utils/outOfCredits')>('../../utils/outOfCredits');
+  return { ...actual, notifyOutOfCredits: (...a: unknown[]) => notifyOutOfCredits(...a) };
 });
 
 const downloadPdf = vi.fn().mockResolvedValue({ pages: 1 });
@@ -57,7 +68,16 @@ function card(over: Partial<CardState> = {}): CardState {
 function fix(cards: CardState[]): CvFix {
   return {
     id: 'fix1', cv_id: 'cv1', status: 'ready', language: 'tr', document: SAMPLE_DOC, cards,
-    template: 'modern', answer_calls: 0, answers_left: 8,
+    template: 'modern', answer_calls: 0, answers_left: 8, paid: true,
+  };
+}
+
+const HIDDEN = SAMPLE_DOC.experience[0].bullets[0];
+
+function preview(): CvFix {
+  return {
+    ...fix([card(), card({ id: 'c2', target_path: 'experience[exp_1].bullets[0]', before: HIDDEN, after: '', title: 'Gizli öneri', locked: true })]),
+    paid: false,
   };
 }
 
@@ -169,5 +189,44 @@ describe('CvFixPage', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'cvFix.tabs.design' }));
     const box = container.querySelector('[data-testid="cv-fix-highlight"]') as HTMLElement;
     await waitFor(() => expect(box.style.opacity).toBe('0'));
+  });
+});
+
+describe('CvFixPage as a free preview', () => {
+  it('offers the unlock instead of the download and marks the preview', async () => {
+    getCvFix.mockResolvedValue(preview());
+    const { container } = renderPage();
+    expect((await screen.findAllByRole('button', { name: /cvFix.unlock.cta/ })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /cvFix.page.download/ })).toBeNull();
+    expect(container.querySelector('[data-testid="cv-fix-watermark"]')).not.toBeNull();
+  });
+
+  it('keeps hand editing behind the unlock', async () => {
+    getCvFix.mockResolvedValue(preview());
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: 'cvFix.tabs.content' }));
+    expect(screen.getByText('cvFix.content.locked')).toBeInTheDocument();
+  });
+
+  it('unlocking opens the held-back cards and the download, and records it', async () => {
+    getCvFix.mockResolvedValue(preview());
+    const full = fix([card(), card({ id: 'c2', target_path: 'experience[exp_1].bullets[0]', before: HIDDEN, after: 'Açılan öneri', title: 'Gizli öneri' })]);
+    unlockCvFix.mockResolvedValue(full);
+    renderPage();
+    await userEvent.click((await screen.findAllByRole('button', { name: /cvFix.unlock.cta/ }))[0]);
+    expect(unlockCvFix).toHaveBeenCalledWith('fix1');
+    expect(await screen.findByRole('button', { name: /cvFix.page.download/ })).toBeInTheDocument();
+    expect(screen.queryByText('cvFix.card.locked')).toBeNull();
+    expect(track).toHaveBeenCalledWith('cv_fix_unlock');
+    expect(refreshUser).toHaveBeenCalled();
+  });
+
+  it('opens the paywall when the credits do not cover the unlock', async () => {
+    getCvFix.mockResolvedValue(preview());
+    unlockCvFix.mockRejectedValue({ response: { status: 402 } });
+    renderPage();
+    await userEvent.click((await screen.findAllByRole('button', { name: /cvFix.unlock.cta/ }))[0]);
+    await waitFor(() => expect(notifyOutOfCredits).toHaveBeenCalledWith(3, 'cv_fix'));
+    expect(screen.queryByRole('button', { name: /cvFix.page.download/ })).toBeNull();
   });
 });

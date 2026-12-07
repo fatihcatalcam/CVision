@@ -45,7 +45,8 @@ const same = (a: string, b: string) => fold(a) === fold(b);
 export function initialState(fix: CvFix): CvFixState {
   // Fixes saved before the server dropped them can hold a "rewrite" whose
   // after is its before: a card that does nothing when accepted. Leave it out.
-  const cards = fix.cards.filter((c) => !(c.kind === 'rewrite' && same(c.after, c.before)));
+  // A locked card's new text is held back, so it is not judged here.
+  const cards = fix.cards.filter((c) => c.locked || !(c.kind === 'rewrite' && same(c.after, c.before)));
   return { doc: fix.document, cards, template: fix.template, flash: null, version: 0 };
 }
 
@@ -59,7 +60,7 @@ export function useCvFixState(fix: CvFix) {
 
   const accept = useCallback((id: string, values?: Record<string, string>) => update((s) => {
     const card = s.cards.find((c) => c.id === id);
-    if (!card || card.status !== 'pending') return s;
+    if (!card || card.status !== 'pending' || card.locked) return s;
     const doc = acceptCard(s.doc, card, values);
     // A card whose target no longer exists changes nothing; do not claim it did.
     if (doc === s.doc) return s;
@@ -72,7 +73,7 @@ export function useCvFixState(fix: CvFix) {
     let cards = s.cards;
     for (const card of s.cards) {
       const current = cards.find((c) => c.id === card.id);
-      if (!current || current.status !== 'pending' || current.kind !== 'rewrite') continue;
+      if (!current || current.status !== 'pending' || current.kind !== 'rewrite' || current.locked) continue;
       doc = acceptCard(doc, current, undefined);
       cards = withStale(doc, setCard(cards, card.id, { status: 'accepted' }));
     }
@@ -109,7 +110,19 @@ export function useCvFixState(fix: CvFix) {
     ...s, template, version: s.version + 1,
   })), [update]);
 
-  return { state, accept, acceptAll, dismiss, undo, replaceCard, editDoc, setTemplate };
+  // The preview was paid for: the server sent every card whole. Locked cards
+  // take their full text; what was already decided about the open ones stays,
+  // and a card whose line was edited in the meantime arrives stale.
+  const unlock = useCallback((full: CardState[]) => update((s) => {
+    const byId = new Map(full.map((c) => [c.id, c]));
+    const cards = s.cards.map((c) => {
+      const whole = byId.get(c.id);
+      return c.locked && whole ? { ...whole, locked: false, status: c.status, answer: c.answer } : c;
+    });
+    return { ...s, cards: withStale(s.doc, cards) };
+  }), [update]);
+
+  return { state, accept, acceptAll, dismiss, undo, replaceCard, editDoc, setTemplate, unlock };
 }
 
 /** Whether an accepted card can still be taken back (its line is unchanged). */

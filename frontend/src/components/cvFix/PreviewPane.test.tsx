@@ -58,3 +58,18 @@ describe('PreviewPane', () => {
     expect(container.querySelectorAll('[data-testid="cv-fix-page-break"]')).toHaveLength(2);
   });
 });
+
+describe('PreviewPane watermark', () => {
+  it('marks a preview so it does not pass for the finished CV', () => {
+    const { container } = render(<PreviewPane doc={SAMPLE_DOC} template="modern" lang="tr" pages={1} selectedPath={null} flash={null} watermark="ÖNİZLEME" />);
+    const mark = container.querySelector('[data-testid="cv-fix-watermark"]') as HTMLElement;
+    expect(mark).not.toBeNull();
+    expect(mark.textContent).toContain('ÖNİZLEME');
+    expect(mark).toHaveAttribute('aria-hidden');
+  });
+
+  it('has no watermark on a paid fix', () => {
+    const { container } = render(<PreviewPane doc={SAMPLE_DOC} template="modern" lang="tr" pages={1} selectedPath={null} flash={null} />);
+    expect(container.querySelector('[data-testid="cv-fix-watermark"]')).toBeNull();
+  });
+});

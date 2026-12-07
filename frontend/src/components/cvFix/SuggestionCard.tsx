@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, CornerUpLeft, MessageCircleQuestion, Sparkles, X } from 'lucide-react';
+import { Check, CornerUpLeft, Lock, MessageCircleQuestion, Sparkles, X } from 'lucide-react';
 import type { CardState, ResumeDocument } from '../../services/cvFixApi';
 import { getAt } from '../../utils/cvFixDoc';
 import { wordDiff } from '../../utils/wordDiff';
@@ -46,7 +46,7 @@ export function SuggestionCard({ card, doc, selected, answersLeft, onSelect, onA
   const [message, setMessage] = useState<string | null>(null);
 
   const done = card.status === 'accepted' || card.status === 'dismissed';
-  const Icon = card.kind === 'rewrite' ? Sparkles : MessageCircleQuestion;
+  const Icon = card.locked ? Lock : card.kind === 'rewrite' ? Sparkles : MessageCircleQuestion;
 
   // A text or select answer goes to the path itself when it names a text
   // field (contact.headline), or to that field of the item it names.
@@ -102,7 +102,16 @@ export function SuggestionCard({ card, doc, selected, answersLeft, onSelect, onA
         )}
       </button>
 
-      {selected && (
+      {selected && card.locked && (
+        <div className="px-4 pb-4 space-y-2">
+          {card.reason && <p className="text-xs text-[#6B6A65]">{card.reason}</p>}
+          <p className="flex items-center gap-1.5 text-xs font-medium text-[#15803d] dark:text-[#86efac]">
+            <Lock className="w-3.5 h-3.5" aria-hidden />{t('cvFix.card.locked')}
+          </p>
+        </div>
+      )}
+
+      {selected && !card.locked && (
         <div className="px-4 pb-4 space-y-3">
           {card.kind === 'rewrite' && <Diff before={card.before} after={card.after} />}
 

@@ -329,6 +329,7 @@ const tr = {
       waiting: 'Krediler işleniyor, birkaç saniye sürebilir...',
       slow: 'Bakiye henüz güncellenmediyse birkaç dakika içinde görünecek. Sorun sürerse bize yaz.',
       cta: 'Dashboard\'a git',
+      back: "Kaldığın yere dön",
     },
 
     pricing: {
@@ -912,10 +913,13 @@ const tr = {
       pitchTitle: "Bu sorunları senin için düzeltelim",
       readyTitle: "Düzeltilmiş CV'n hazır",
       cta: "CV'mi düzelt · {{cost}} kredi",
+      ctaFree: "Önce ücretsiz gör",
+      freeNote: "Sonucu gör, beğenirsen {{cost}} krediyle kilidini aç.",
       includes: "Raporun tamamı da açılır. CV'nde olmayan hiçbir bilgiyi eklemeyiz.",
       open: "Düzeltilmiş CV'ni aç",
       tooLong: "CV'n bu özellik için fazla uzun.",
       failed: "CV'n şu an düzeltilemedi. Kredin iade edildi, birazdan tekrar dene.",
+      failedFree: "CV'n şu an düzeltilemedi, birazdan tekrar dene.",
       busy: "CV'n zaten hazırlanıyor, birkaç saniye sonra tekrar dene.",
       exampleAlt: "Örnek: düzeltilmiş bir CV",
       exampleLabel: "Örnek",
@@ -935,6 +939,15 @@ const tr = {
       overflow: "Tek sayfaya sığmıyor, birkaç satırı kısaltmayı dene",
       loading: "Yükleniyor",
       loadFailed: "Düzeltilmiş CV açılamadı.",
+    },
+    unlock: {
+      cta: "Kilidi aç · {{cost}} kredi",
+      more_one: "{{count}} öneri daha kilitli",
+      more_other: "{{count}} öneri daha kilitli",
+      body: "Kilidi açtığında bütün öneriler görünür; CV'ni elle düzenleyebilir, PDF'ini indirebilirsin. Raporun tamamı da açılır.",
+    },
+    preview: {
+      watermark: "ÖNİZLEME",
     },
     tabs: {
       suggestions: "Öneriler",
@@ -981,6 +994,7 @@ const tr = {
       limit: "Bu düzeltme için cevap hakkın doldu.",
       answerRejected: "Cevabından çıkan cümle CV'nde olmayan bir bilgi içeriyordu, o yüzden kullanmadık. Başka şekilde anlatmayı dene.",
       answerFailed: "Cevabın şu an işlenemedi, birazdan tekrar dene.",
+      locked: "Kilidi açınca görünür",
     },
     fields: {
       start: "Başlangıç",
@@ -988,6 +1002,7 @@ const tr = {
       endPlaceholder: "Günümüz",
     },
     content: {
+      locked: "CV'ni elle düzenlemek için kilidi aç.",
       fullName: "Ad soyad",
       headline: "Unvan",
       email: "E-posta",

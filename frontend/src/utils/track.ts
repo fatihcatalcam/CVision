@@ -10,6 +10,10 @@
  *   purchase              back on /payment/success after paying
  *   (page_view /pricing)  already collected by GA4
  *
+ * The CV fix adds its own steps: cv_fix_preview (an account's free first fix
+ * was made), cv_fix_unlock (that preview was paid for), cv_fix_started (a
+ * fix paid up front) and cv_fix_download.
+ *
  * begin_checkout and purchase are GA4's recommended names and shapes, so they
  * land in the built-in monetisation reports. No personal data goes in: no
  * email, no name, no user id.

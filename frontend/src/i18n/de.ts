@@ -329,6 +329,7 @@ const de = {
       waiting: 'Deine Credits werden verarbeitet, das dauert ein paar Sekunden...',
       slow: 'Falls sich das Guthaben noch nicht geändert hat, passiert das in wenigen Minuten. Melde dich sonst bei uns.',
       cta: 'Zum Dashboard',
+      back: "Zurück zur vorherigen Seite",
     },
 
     pricing: {
@@ -895,10 +896,13 @@ const de = {
       pitchTitle: "Wir beheben das für dich",
       readyTitle: "Dein überarbeiteter Lebenslauf ist fertig",
       cta: "Lebenslauf überarbeiten · {{cost}} Credits",
+      ctaFree: "Erst kostenlos ansehen",
+      freeNote: "Sieh dir das Ergebnis an und schalte es für {{cost}} Credits frei, wenn es dir gefällt.",
       includes: "Der vollständige Bericht wird ebenfalls freigeschaltet. Nichts wird erfunden.",
       open: "Überarbeiteten Lebenslauf öffnen",
       tooLong: "Dein Lebenslauf ist für diese Funktion zu lang.",
       failed: "Wir konnten deinen Lebenslauf gerade nicht überarbeiten. Deine Credits wurden erstattet; versuch es gleich noch einmal.",
+      failedFree: "Wir konnten deinen Lebenslauf gerade nicht überarbeiten; versuch es gleich noch einmal.",
       busy: "Dein Lebenslauf wird bereits vorbereitet; versuch es in ein paar Sekunden erneut.",
       exampleAlt: "Beispiel: ein überarbeiteter Lebenslauf",
       exampleLabel: "Beispiel",
@@ -918,6 +922,15 @@ const de = {
       overflow: "Passt nicht auf eine Seite – kürze ein paar Zeilen",
       loading: "Wird geladen",
       loadFailed: "Wir konnten deinen überarbeiteten Lebenslauf nicht öffnen.",
+    },
+    unlock: {
+      cta: "Freischalten · {{cost}} Credits",
+      more_one: "{{count}} weiterer Vorschlag gesperrt",
+      more_other: "{{count}} weitere Vorschläge gesperrt",
+      body: "Nach dem Freischalten siehst du alle Vorschläge, kannst deinen Lebenslauf selbst bearbeiten und das PDF herunterladen. Auch der vollständige Bericht wird freigeschaltet.",
+    },
+    preview: {
+      watermark: "VORSCHAU",
     },
     tabs: {
       suggestions: "Vorschläge",
@@ -964,6 +977,7 @@ const de = {
       limit: "Du hast alle Antworten für diese Überarbeitung verbraucht.",
       answerRejected: "Deine Antwort hätte etwas eingefügt, das nicht in deinem Lebenslauf steht, deshalb haben wir sie nicht verwendet. Formuliere es anders.",
       answerFailed: "Wir konnten deine Antwort gerade nicht verwenden; versuch es gleich noch einmal.",
+      locked: "Nach dem Freischalten sichtbar",
     },
     fields: {
       start: "Beginn",
@@ -971,6 +985,7 @@ const de = {
       endPlaceholder: "Heute",
     },
     content: {
+      locked: "Schalte frei, um deinen Lebenslauf selbst zu bearbeiten.",
       fullName: "Vollständiger Name",
       headline: "Berufsbezeichnung",
       email: "E-Mail",

@@ -17,6 +17,8 @@ import type { FixPoint } from '../analysis/reportHelpers';
  * has just read what is wrong. Shows a small example of the result (the
  * fictional sample, labelled as an example) so they know what they are buying.
  * If this CV already has a fix, the button opens it instead of charging again.
+ * An account that has not had its free preview yet starts one here without
+ * paying (the server decides; this only changes the wording).
  */
 
 const THUMB = 0.2;
@@ -38,7 +40,8 @@ const POLLS = 12;
 export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000, points = ['experience', 'content'] }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { refreshUser } = useAuth();
+  const { refreshUser, user } = useAuth();
+  const free = !!user?.free_fix_available;
   const [existingId, setExistingId] = useState<string | null>(null);
   // Until the lookup settles we do not know whether to pitch or to say
   // "ready"; showing the pitch first made the card jump for buyers.
@@ -73,7 +76,7 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000, points = ['exp
     setError(null);
     try {
       const fix = await startCvFix(cvId);
-      track('cv_fix_started');
+      track(fix.paid === false ? 'cv_fix_preview' : 'cv_fix_started');
       // The header shows the balance; 3 credits just left it.
       void refreshUser();
       navigate(`/cv-fix/${fix.id}`);
@@ -86,7 +89,7 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000, points = ['exp
           await new Promise((r) => setTimeout(r, pollMs));
           const id = await findCvFixForCv(cvId).catch(() => null);
           if (id) {
-            track('cv_fix_started');
+            track(free ? 'cv_fix_preview' : 'cv_fix_started');
             void refreshUser();
             navigate(`/cv-fix/${id}`);
             return;
@@ -134,11 +137,14 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000, points = ['exp
           className="mt-4 px-4 py-2.5 inline-flex items-center gap-2 bg-[#16a34a] text-white text-sm font-semibold rounded-[var(--radius-md)] hover:bg-[#15803d] active:scale-[0.98] disabled:opacity-60 disabled:active:scale-100 transition-all"
         >
           {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-          {existingId ? t('cvFix.entry.open') : t('cvFix.entry.cta', { cost: CV_FIX_COST })}
+          {existingId ? t('cvFix.entry.open') : free ? t('cvFix.entry.ctaFree') : t('cvFix.entry.cta', { cost: CV_FIX_COST })}
         </button>
+        {free && checked && !existingId && (
+          <p className="mt-2 text-xs text-[#6B6A65] dark:text-[#908d89]">{t('cvFix.entry.freeNote', { cost: CV_FIX_COST })}</p>
+        )}
 
         {busy && <p role="status" className="mt-3 text-sm text-[#6B6A65]">{t(STEP_KEYS[step])}</p>}
-        {error && <p role="alert" className="mt-3 text-sm text-[#b45309]">{t(`cvFix.entry.${error}`)}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-[#b45309]">{t(error === 'failed' && free ? 'cvFix.entry.failedFree' : `cvFix.entry.${error}`)}</p>}
       </div>
 
       <figure className="hidden sm:block flex-shrink-0 m-0" aria-label={t('cvFix.entry.exampleAlt')}>

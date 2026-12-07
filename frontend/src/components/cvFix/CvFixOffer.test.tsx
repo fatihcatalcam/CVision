@@ -22,7 +22,8 @@ vi.mock('react-router-dom', async () => {
 });
 
 const refreshUser = vi.fn().mockResolvedValue(undefined);
-vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ refreshUser }) }));
+let user: { free_fix_available?: boolean } | null = null;
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ refreshUser, user }) }));
 
 const track = vi.fn();
 vi.mock('../../utils/track', () => ({ track: (...a: unknown[]) => track(...a) }));
@@ -42,6 +43,7 @@ function renderOffer() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  user = null;
   findCvFixForCv.mockResolvedValue(null);
 });
 
@@ -139,5 +141,32 @@ describe('CvFixOffer', () => {
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
     settle(null);
     expect(await screen.findByText('cvFix.points.askMissing')).toBeInTheDocument();
+  });
+});
+
+describe('CvFixOffer with the free preview', () => {
+  it('offers a free look to an account that has not had one', async () => {
+    user = { free_fix_available: true };
+    startCvFix.mockResolvedValue({ id: 'fix7', paid: false });
+    renderOffer();
+    await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.ctaFree' }));
+    expect(screen.getByText('cvFix.entry.freeNote:3')).toBeInTheDocument();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cv-fix/fix7'));
+    expect(track).toHaveBeenCalledWith('cv_fix_preview');
+    expect(track).not.toHaveBeenCalledWith('cv_fix_started');
+  });
+
+  it('does not talk about a refund when a free look fails', async () => {
+    user = { free_fix_available: true };
+    startCvFix.mockRejectedValue({ response: { status: 503 } });
+    renderOffer();
+    await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.ctaFree' }));
+    expect(await screen.findByText('cvFix.entry.failedFree')).toBeInTheDocument();
+  });
+
+  it('asks for credits up front once the free look is used', async () => {
+    user = { free_fix_available: false };
+    renderOffer();
+    expect(await screen.findByRole('button', { name: 'cvFix.entry.cta:3' })).toBeInTheDocument();
   });
 });

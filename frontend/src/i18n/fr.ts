@@ -329,6 +329,7 @@ const fr = {
       waiting: 'Traitement de vos crédits, cela prend quelques secondes...',
       slow: 'Si le solde n\'a pas encore bougé, ce sera fait dans quelques minutes. Écrivez-nous sinon.',
       cta: 'Aller au tableau de bord',
+      back: "Revenir là où tu étais",
     },
 
     pricing: {
@@ -895,10 +896,13 @@ const fr = {
       pitchTitle: "On corrige ça pour toi",
       readyTitle: "Ton CV corrigé est prêt",
       cta: "Corriger mon CV · {{cost}} crédits",
+      ctaFree: "Voir d'abord gratuitement",
+      freeNote: "Découvre le résultat, puis débloque-le pour {{cost}} crédits s'il te plaît.",
       includes: "Le rapport complet est aussi débloqué. Rien n'est inventé.",
       open: "Ouvrir ton CV corrigé",
       tooLong: "Ton CV est trop long pour cette fonctionnalité.",
       failed: "Nous n'avons pas pu corriger ton CV pour le moment. Tes crédits ont été remboursés ; réessaie dans un instant.",
+      failedFree: "Nous n'avons pas pu corriger ton CV pour le moment ; réessaie dans un instant.",
       busy: "Ton CV est déjà en préparation ; réessaie dans quelques secondes.",
       exampleAlt: "Exemple : un CV corrigé",
       exampleLabel: "Exemple",
@@ -918,6 +922,15 @@ const fr = {
       overflow: "Ne tient pas sur une page ; raccourcis quelques lignes",
       loading: "Chargement",
       loadFailed: "Nous n'avons pas pu ouvrir ton CV corrigé.",
+    },
+    unlock: {
+      cta: "Débloquer · {{cost}} crédits",
+      more_one: "{{count}} autre suggestion verrouillée",
+      more_other: "{{count}} autres suggestions verrouillées",
+      body: "Une fois débloqué, tu vois toutes les suggestions, tu peux modifier ton CV et télécharger le PDF. Le rapport complet s'ouvre aussi.",
+    },
+    preview: {
+      watermark: "APERÇU",
     },
     tabs: {
       suggestions: "Suggestions",
@@ -964,6 +977,7 @@ const fr = {
       limit: "Tu as utilisé toutes les réponses de cette correction.",
       answerRejected: "Ta réponse a conduit à ajouter quelque chose qui n'est pas dans ton CV, nous ne l'avons donc pas utilisée. Essaie de le formuler autrement.",
       answerFailed: "Nous n'avons pas pu utiliser ta réponse pour le moment ; réessaie dans un instant.",
+      locked: "Visible après déblocage",
     },
     fields: {
       start: "Début",
@@ -971,6 +985,7 @@ const fr = {
       endPlaceholder: "Aujourd'hui",
     },
     content: {
+      locked: "Débloque pour modifier ton CV toi-même.",
       fullName: "Nom complet",
       headline: "Titre",
       email: "E-mail",

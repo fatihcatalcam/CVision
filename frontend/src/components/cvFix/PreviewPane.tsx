@@ -43,9 +43,11 @@ interface Props {
   fit?: number;
   selectedPath: string | null;
   flash: { path: string; key: number } | null;
+  /** Text laid across a free preview so it does not pass for the finished CV. */
+  watermark?: string;
 }
 
-export function PreviewPane({ doc, template, lang, pages, fit = 0, selectedPath, flash }: Props) {
+export function PreviewPane({ doc, template, lang, pages, fit = 0, selectedPath, flash, watermark }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -115,6 +117,24 @@ export function PreviewPane({ doc, template, lang, pages, fit = 0, selectedPath,
         >
           <HtmlResume doc={doc} template={template} lang={lang} fit={fit} />
         </div>
+
+        {watermark && (
+          <div
+            data-testid="cv-fix-watermark"
+            aria-hidden
+            className="pointer-events-none select-none absolute inset-0 overflow-hidden flex flex-col justify-around items-center"
+          >
+            {Array.from({ length: pages * 3 }, (_, i) => (
+              <span
+                key={i}
+                className="font-black tracking-[0.2em] whitespace-nowrap text-black/[0.07]"
+                style={{ fontSize: 72 * scale, transform: 'rotate(-28deg)' }}
+              >
+                {watermark}
+              </span>
+            ))}
+          </div>
+        )}
 
         {Array.from({ length: Math.max(0, pages - 1) }, (_, i) => (
           <div

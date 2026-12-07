@@ -9,6 +9,8 @@ export interface User {
   role: string;
   plan_type: string;
   credits: number;
+  /** Whether the next CV fix starts as a free preview (one per account). */
+  free_fix_available?: boolean;
   analysis_count: number;
   quota_reset_at: string | null;
   subscription_end_at: string | null;

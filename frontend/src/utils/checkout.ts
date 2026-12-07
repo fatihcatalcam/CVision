@@ -12,6 +12,7 @@ import { track, packItem } from './track';
  */
 
 const PENDING_KEY = 'cvision_pending_purchase';
+const RETURN_KEY = 'cvision_return_to';
 
 type Pending = Pick<CreditPack, 'variant_id' | 'credits' | 'price' | 'currency'> & {
   id: string;
@@ -47,12 +48,36 @@ export async function startCheckout(pack: CreditPack, source: CheckoutSource): P
       source,
     };
     sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
+    // Bought from the paywall: the person was in the middle of something
+    // (unlocking a CV fix, say). /payment/success offers the way back.
+    if (source === 'out_of_credits') {
+      const { pathname, search, hash } = window.location;
+      sessionStorage.setItem(RETURN_KEY, `${pathname}${search}${hash}`);
+    } else {
+      sessionStorage.removeItem(RETURN_KEY);
+    }
   } catch {
     // Private mode or blocked storage: the sale still happens, it just goes
     // unreported in GA4.
   }
 
   window.location.href = res.data.checkoutUrl;
+}
+
+/**
+ * On /payment/success: where the buyer was when the paywall sent them to pay,
+ * read once. Only a path on this site is returned, never another origin.
+ */
+export function takeReturnPath(): string | null {
+  let raw: string | null = null;
+  try {
+    raw = sessionStorage.getItem(RETURN_KEY);
+    sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    return null;
+  }
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return null;
+  return raw;
 }
 
 /**

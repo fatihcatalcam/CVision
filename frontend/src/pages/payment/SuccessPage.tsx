@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { CheckCircle, Coins, ArrowRight } from 'lucide-react';
-import { reportPurchase } from '../../utils/checkout';
+import { reportPurchase, takeReturnPath } from '../../utils/checkout';
 
 /**
  * Where Lemon Squeezy sends the buyer after paying.
@@ -17,11 +17,15 @@ import { reportPurchase } from '../../utils/checkout';
  * browser has already followed the redirect; showing the old balance at that
  * moment reads as "I paid and got nothing". Polling stops as soon as the number
  * moves, and gives up quietly after ~20s rather than spinning forever.
+ *
+ * A buyer sent here by the paywall gets a way back to what they were doing
+ * (a CV fix waiting to be unlocked, say) instead of only the dashboard.
  */
 export function SuccessPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, refreshUser } = useAuth();
+  const [back] = useState(() => takeReturnPath());
 
   // The balance we arrived with, captured before any refresh can change it.
   const initial = useRef<number | null>(null);
@@ -102,10 +106,10 @@ export function SuccessPage() {
         </div>
 
         <button
-          onClick={() => navigate('/dashboard')}
+          onClick={() => navigate(back ?? '/dashboard')}
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#111111] dark:bg-[#e8e7e4] text-white dark:text-[#111111] font-bold hover:bg-[#2a2a2a] dark:hover:bg-[#d0cfcc] active:scale-[0.98] transition-all"
         >
-          {t('settings.success.cta')}
+          {back ? t('settings.success.back') : t('settings.success.cta')}
           <ArrowRight className="w-4 h-4" />
         </button>
 
