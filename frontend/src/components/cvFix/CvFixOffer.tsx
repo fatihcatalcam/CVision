@@ -18,7 +18,9 @@ import type { FixPoint } from '../analysis/reportHelpers';
  * fictional sample, labelled as an example) so they know what they are buying.
  * If this CV already has a fix, the button opens it instead of charging again.
  * An account that has not had its free preview yet starts one here without
- * paying (the server decides; this only changes the wording).
+ * paying (the server decides; this only changes the wording). The card does
+ * not talk about price or "see first, pay later" then: the unlock is offered
+ * inside the editor, once the person has seen the result.
  */
 
 const THUMB = 0.2;
@@ -128,7 +130,7 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000, points = ['exp
           ))}
         </ul>
         )}
-        <p className="mt-3 text-xs text-[#6B6A65] dark:text-[#908d89]">{t('cvFix.entry.includes')}</p>
+        <p className="mt-3 text-xs text-[#6B6A65] dark:text-[#908d89]">{t(free ? 'cvFix.entry.includesFree' : 'cvFix.entry.includes')}</p>
 
         <button
           type="button"
@@ -139,9 +141,6 @@ export function CvFixOffer({ cvId, onOutOfCredits, pollMs = 5000, points = ['exp
           {busy && <Loader2 className="w-4 h-4 animate-spin" />}
           {existingId ? t('cvFix.entry.open') : free ? t('cvFix.entry.ctaFree') : t('cvFix.entry.cta', { cost: CV_FIX_COST })}
         </button>
-        {free && checked && !existingId && (
-          <p className="mt-2 text-xs text-[#6B6A65] dark:text-[#908d89]">{t('cvFix.entry.freeNote', { cost: CV_FIX_COST })}</p>
-        )}
 
         {busy && <p role="status" className="mt-3 text-sm text-[#6B6A65]">{t(STEP_KEYS[step])}</p>}
         {error && <p role="alert" className="mt-3 text-sm text-[#b45309]">{t(error === 'failed' && free ? 'cvFix.entry.failedFree' : `cvFix.entry.${error}`)}</p>}

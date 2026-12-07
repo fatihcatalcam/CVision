@@ -150,7 +150,8 @@ describe('CvFixOffer with the free preview', () => {
     startCvFix.mockResolvedValue({ id: 'fix7', paid: false });
     renderOffer();
     await userEvent.click(await screen.findByRole('button', { name: 'cvFix.entry.ctaFree' }));
-    expect(screen.getByText('cvFix.entry.freeNote:3')).toBeInTheDocument();
+    expect(screen.getByText('cvFix.entry.includesFree')).toBeInTheDocument();
+    expect(screen.queryByText(/freeNote|cvFix.entry.includes$|:3/)).toBeNull();
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cv-fix/fix7'));
     expect(track).toHaveBeenCalledWith('cv_fix_preview');
     expect(track).not.toHaveBeenCalledWith('cv_fix_started');
