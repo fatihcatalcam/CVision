@@ -49,6 +49,8 @@ class UserResponse(BaseModel):
     role: str
     plan_type: str
     credits: int
+    # Whether the next CV fix starts as a free preview (one per account).
+    free_fix_available: bool = False
     # Legacy quota fields. The credit balance above has replaced them; they are
     # still serialized so a frontend mid-deploy does not break on their absence,
     # and go when the columns do.

@@ -1,8 +1,9 @@
 """
-CV fix router - "fix my CV and download it" (paid, after a finished analysis).
+CV fix router - "fix my CV and download it" (after a finished analysis).
 
 Endpoints:
-    POST  /cv-fix/{cv_id}            - buy the fix (or reopen the existing one, free)
+    POST  /cv-fix/{cv_id}            - start the fix (or reopen the existing one, free)
+    POST  /cv-fix/{fix_id}/unlock    - pay for a free preview: every card, editing, download
     GET   /cv-fix/by-cv/{cv_id}      - the fix id for a CV, 404 if none
     GET   /cv-fix/{fix_id}           - the document, cards and template
     PATCH /cv-fix/{fix_id}           - autosave: document, card states, template
@@ -20,6 +21,13 @@ Money rules, in the order POST applies them:
   and any charge for it that did get committed is refunded.
 - An AI failure, or a document that does not match the CV twice in a row, is
   refunded. Buying the fix also opens the analysis report.
+
+Free preview: an account's first fix is made without charging (the claim on
+users.free_fix_used_at is written with the "processing" row and given back if
+the AI fails or the row goes stale). Until it is unlocked (paid = False) only
+FREE_CARDS cards are served whole; the others keep their title, reason and the
+person's own line, and their new text never leaves the server. Saving cannot
+change a locked card, and the free-text questions wait for the unlock.
 """
 
 import json
@@ -53,6 +61,8 @@ MAX_ANSWER_CALLS = 8
 # A real CV document is a few KB; this only stops a client storing junk.
 MAX_DOCUMENT_CHARS = 200_000
 STALE_AFTER = timedelta(minutes=10)
+# Cards a preview serves whole.
+FREE_CARDS = 2
 
 TemplateId = Literal["klasik", "modern", "kompakt"]
 CardStatus = Literal["pending", "accepted", "dismissed", "stale"]
@@ -65,13 +75,19 @@ class CardState(FixCard):
     answer: str = ""
 
 
+class CardView(CardState):
+    # A preview card whose new text is held back until the fix is unlocked.
+    locked: bool = False
+
+
 class FixResponse(BaseModel):
     id: str
     cv_id: str
     status: str
+    paid: bool
     language: str | None
     document: ResumeDocument
-    cards: list[CardState]
+    cards: list[CardView]
     template: TemplateId
     answer_calls: int
     answers_left: int
@@ -96,14 +112,33 @@ class AnswerRequest(BaseModel):
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
+def _free_ids(cards: list[dict]) -> set[str]:
+    """The cards a preview serves whole: the first rewrites in the AI's order
+    (most useful first) - a rewrite is the one kind that shows the change -
+    topped up from the other cards in order when there are too few."""
+    rewrites = [c["id"] for c in cards if c.get("kind") == "rewrite"]
+    others = [c["id"] for c in cards if c.get("kind") != "rewrite"]
+    return set((rewrites + others)[:FREE_CARDS])
+
+
+def _card_view(card: dict, locked: bool) -> CardView:
+    view = CardView.model_validate({**card, "locked": locked})
+    if locked:
+        view = view.model_copy(update={"after": "", "question": "", "fields": []})
+    return view
+
+
 def _response(fix: CvFix) -> FixResponse:
+    cards = fix.suggestions or []
+    free = None if fix.paid else _free_ids(cards)
     return FixResponse(
         id=encode_id(fix.id),
         cv_id=encode_id(fix.cv_id),
         status=fix.status,
+        paid=fix.paid,
         language=fix.language,
         document=ResumeDocument.model_validate(fix.document),
-        cards=[CardState.model_validate(c) for c in (fix.suggestions or [])],
+        cards=[_card_view(c, locked=free is not None and c["id"] not in free) for c in cards],
         template=fix.template,
         answer_calls=fix.answer_calls,
         answers_left=max(0, MAX_ANSWER_CALLS - fix.answer_calls),
@@ -144,7 +179,9 @@ def _unrefunded_charges(db: Session, user_id: int, cv_id: int) -> int:
 
 def _clear_stale(db: Session, fix: CvFix, user: User) -> None:
     owner = db.query(User).filter(User.id == fix.user_id).first() or user
-    if _unrefunded_charges(db, owner.id, fix.cv_id) > 0:
+    if not fix.paid:
+        owner.free_fix_used_at = None  # the preview never arrived
+    elif _unrefunded_charges(db, owner.id, fix.cv_id) > 0:
         CreditService.refund(db, owner, settings.CREDIT_CV_FIX, "refund_failed_cv_fix", ref_id=str(fix.cv_id))
         logger.warning(f"CV fix for CV {fix.cv_id} was stuck in processing; refunded")
     db.delete(fix)
@@ -152,16 +189,21 @@ def _clear_stale(db: Session, fix: CvFix, user: User) -> None:
 
 
 def _fail(db: Session, fix: CvFix, user: User, why: str) -> HTTPException:
-    CreditService.refund(db, user, settings.CREDIT_CV_FIX, "refund_failed_cv_fix", ref_id=str(fix.cv_id))
+    paid = fix.paid
+    if paid:
+        CreditService.refund(db, user, settings.CREDIT_CV_FIX, "refund_failed_cv_fix", ref_id=str(fix.cv_id))
+    else:
+        user.free_fix_used_at = None  # a failed preview does not use it up
     db.delete(fix)
     db.commit()
-    logger.error(f"CV fix for CV {fix.cv_id} failed ({why}); refunded")
-    return HTTPException(status_code=502, detail="CV düzeltme şu an oluşturulamadı. Kredin iade edildi.")
+    logger.error(f"CV fix for CV {fix.cv_id} failed ({why}); {'refunded' if paid else 'preview given back'}")
+    detail = "CV düzeltme şu an oluşturulamadı."
+    return HTTPException(status_code=502, detail=f"{detail} Kredin iade edildi." if paid else detail)
 
 
 # ── Endpoints ────────────────────────────────────────────────────────────────
 
-@router.post("/{cv_id}", response_model=FixResponse, summary="Buy (or reopen) the CV fix")
+@router.post("/{cv_id}", response_model=FixResponse, summary="Start (or reopen) the CV fix")
 def start_cv_fix(
     cv_id: str,
     current_user: User = Depends(get_current_user),
@@ -193,20 +235,28 @@ def start_cv_fix(
             raise HTTPException(status_code=409, detail="This fix is already being prepared.")
         _clear_stale(db, existing, current_user)
 
-    fix = CvFix(cv_id=cv.id, user_id=current_user.id, status="processing")
+    # The account's first fix is a free preview. The claim is taken under a row
+    # lock and committed with the processing row, so two CVs started together
+    # cannot both be free.
+    owner = db.query(User).filter(User.id == current_user.id).with_for_update().first() or current_user
+    preview = owner.free_fix_used_at is None
+    fix = CvFix(cv_id=cv.id, user_id=current_user.id, status="processing", paid=not preview)
     db.add(fix)
+    if preview:
+        owner.free_fix_used_at = datetime.now(timezone.utc)
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="This fix is already being prepared.")
 
-    try:
-        charge(db, current_user, settings.CREDIT_CV_FIX, "spend_cv_fix", ref_id=str(cv.id))
-    except HTTPException:
-        db.delete(fix)
-        db.commit()
-        raise
+    if not preview:
+        try:
+            charge(db, current_user, settings.CREDIT_CV_FIX, "spend_cv_fix", ref_id=str(cv.id))
+        except HTTPException:
+            db.delete(fix)
+            db.commit()
+            raise
 
     report = list(analysis.ai_suggestions or [])
     output = None
@@ -230,10 +280,14 @@ def start_cv_fix(
     fix.document = document
     fix.suggestions = [CardState(**c.model_dump()).model_dump() for c in cards]
     fix.status = "ready"
-    analysis.is_unlocked = True
+    if fix.paid:
+        analysis.is_unlocked = True
     db.commit()
     db.refresh(fix)
-    logger.info(f"CV fix ready for CV {cv.id}: {len(cards)}/{len(output.cards)} cards kept")
+    logger.info(
+        f"CV fix ready for CV {cv.id}: {len(cards)}/{len(output.cards)} cards kept"
+        f"{'' if fix.paid else ' (free preview)'}"
+    )
     return JSONResponse(status_code=201, content=_response(fix).model_dump(mode="json"))
 
 
@@ -279,10 +333,13 @@ def save_cv_fix(
         fix.template = body.template
     if body.cards is not None:
         by_id = {c.id: c for c in body.cards}
+        # A locked card cannot be accepted - its text was never sent - so a
+        # preview's save leaves locked cards as they are.
+        editable = None if fix.paid else _free_ids(fix.suggestions or [])
         updated = []
         for card in fix.suggestions or []:
             patch = by_id.get(card["id"])
-            if patch is not None:
+            if patch is not None and (editable is None or card["id"] in editable):
                 card = {**card, "status": patch.status, "answer": patch.answer}
             updated.append(card)
         fix.suggestions = updated
@@ -301,6 +358,8 @@ def answer_card(
     # Reserve one answer turn under a row lock, so two answers sent together
     # cannot both pass the limit. The model is called without holding it.
     fix = _owned_fix(fix_id, current_user, db, write=True, lock=True)
+    if not fix.paid:
+        raise HTTPException(status_code=403, detail="Unlock the fix to answer its questions.")
     card = next((c for c in fix.suggestions or [] if c["id"] == body.card_id), None)
     if card is None or card["kind"] != "fill_free":
         raise HTTPException(status_code=404, detail="Question not found.")
@@ -331,3 +390,23 @@ def answer_card(
     fix.suggestions = [new_card.model_dump() if c["id"] == body.card_id else c for c in fix.suggestions or []]
     db.commit()
     return new_card
+
+
+@router.post("/{fix_id}/unlock", response_model=FixResponse, summary="Pay for a free preview")
+def unlock_cv_fix(
+    fix_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # Row-locked, and a fix that is already paid comes back without a charge,
+    # so a double click pays once.
+    fix = _owned_fix(fix_id, current_user, db, write=True, lock=True)
+    if not fix.paid:
+        charge(db, current_user, settings.CREDIT_CV_FIX, "spend_cv_fix", ref_id=str(fix.cv_id))
+        fix.paid = True
+        if fix.cv.analysis_result is not None:
+            fix.cv.analysis_result.is_unlocked = True
+        db.commit()
+        db.refresh(fix)
+        logger.info(f"CV fix preview for CV {fix.cv_id} unlocked")
+    return _response(fix)

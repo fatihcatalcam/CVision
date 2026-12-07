@@ -39,6 +39,12 @@ class User(Base):
     credits_granted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # When this account started its one free CV fix preview. Kept on the user,
+    # not the fix, so deleting the CV does not hand the preview back. Cleared
+    # again if that preview failed.
+    free_fix_used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # Referral. The code is generated on first request rather than at signup:
     # most accounts never open the invite screen, and a lazily-created code keeps
     # the migration from having to mint one for every existing row.
@@ -83,6 +89,11 @@ class User(Base):
     credit_transactions: Mapped[list["CreditTransaction"]] = relationship(
         "CreditTransaction", back_populates="user", cascade="all, delete-orphan"
     )
+
+    @property
+    def free_fix_available(self) -> bool:
+        """Whether the next CV fix of this account starts as a free preview."""
+        return self.free_fix_used_at is None
 
     def __repr__(self) -> str:
         return f"<User(id={self.id}, email='{self.email}', role='{self.role}')>"

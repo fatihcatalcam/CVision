@@ -92,8 +92,12 @@ def fix_ai(monkeypatch, ai_on):
 
 @pytest.fixture
 def setup(db_session, make_user, make_cv):
-    def _make(balance=5, text=CV_TEXT, status="completed", email="fix@test.com"):
+    def _make(balance=5, text=CV_TEXT, status="completed", email="fix@test.com", preview_used=True):
         user = make_user(email=email)
+        # Most tests here are about the pay-first flow, which is what an
+        # account that has had its free preview gets.
+        if preview_used:
+            user.free_fix_used_at = datetime.now(timezone.utc)
         if balance:
             CreditService.grant(db_session, user, balance, "grant_signup")
         cv = make_cv(user, extracted_text=text, status=status)
@@ -456,3 +460,228 @@ def test_an_admin_can_read_but_not_change_someone_elses_fix(client, db_session, 
     resp = client.post(f"/cv-fix/{body['id']}/answer", json={"card_id": "card_2", "answer": "x"}, headers=auth_headers(admin))
     assert resp.status_code == 403
     assert called == []
+
+
+# ── free preview ──────────────────────────────────────────────────────────────
+
+def two_rewrites_and_a_question() -> CvFixOutput:
+    second = make_card(
+        id="c2", target_path="experience[exp_1].bullets[1]",
+        before="Kampanya bütçesini %20 verimle yönettim",
+        after="Kampanya bütçesini %20 verimle yönettim ve ekibe aktardım",
+    )
+    return CvFixOutput(document=make_doc(), cards=[free_card(), make_card(), second])
+
+
+def test_free_cards_are_the_first_rewrites_topped_up_in_order():
+    from app.routers.cv_fix import _free_ids
+    cards = [
+        {"id": "q1", "kind": "fill_free"}, {"id": "c1", "kind": "rewrite"},
+        {"id": "s1", "kind": "fill_structured"}, {"id": "c2", "kind": "rewrite"},
+        {"id": "c3", "kind": "rewrite"},
+    ]
+    assert _free_ids(cards) == {"c1", "c2"}
+    assert _free_ids(cards[:3]) == {"c1", "q1"}
+    assert _free_ids([]) == set()
+
+
+def test_first_fix_of_an_account_is_a_free_preview(client, db_session, setup, auth_headers, fix_ai):
+    user, cv, analysis = setup(balance=0, preview_used=False)
+
+    resp = post_fix(client, cv, auth_headers(user))
+
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["paid"] is False
+    assert balance(db_session, user) == 0
+    assert reasons(db_session, user) == []
+    db_session.refresh(user)
+    db_session.refresh(analysis)
+    assert user.free_fix_used_at is not None
+    assert analysis.is_unlocked is False
+
+
+def test_preview_opens_two_cards_and_sends_nothing_of_the_rest(client, db_session, setup, auth_headers, fix_ai, monkeypatch):
+    monkeypatch.setattr("app.routers.cv_fix.FREE_CARDS", 1)
+    user, cv, _ = setup(balance=0, preview_used=False)
+
+    body = post_fix(client, cv, auth_headers(user)).json()
+
+    by_kind = {c["kind"]: c for c in body["cards"]}
+    assert by_kind["rewrite"]["locked"] is False
+    assert by_kind["rewrite"]["after"] == "Stok takibini düzenli olarak yürüttüm"
+    locked = by_kind["fill_free"]
+    assert locked["locked"] is True
+    assert locked["question"] == "" and locked["after"] == "" and locked["fields"] == []
+    assert locked["title"] and locked["before"]
+    # A reload serves the same locked view.
+    again = client.get(f"/cv-fix/{body['id']}", headers=auth_headers(user)).json()
+    assert [c["locked"] for c in again["cards"]] == [c["locked"] for c in body["cards"]]
+
+
+def test_two_free_cards_by_default(client, db_session, setup, auth_headers, fix_ai):
+    user, cv, _ = setup(balance=0, preview_used=False)
+    fix_ai.outputs["value"] = [two_rewrites_and_a_question()]
+
+    body = post_fix(client, cv, auth_headers(user)).json()
+
+    open_ = [c for c in body["cards"] if not c["locked"]]
+    assert sorted(c["kind"] for c in open_) == ["rewrite", "rewrite"]
+    assert [c["kind"] for c in body["cards"] if c["locked"]] == ["fill_free"]
+
+
+def test_the_preview_is_one_per_account(client, db_session, setup, make_cv, auth_headers, fix_ai):
+    user, cv, _ = setup(balance=0, preview_used=False)
+    post_fix(client, cv, auth_headers(user))
+    other = make_cv(user, extracted_text=CV_TEXT, status="completed")
+    db_session.add(AnalysisResult(cv_id=other.id, is_unlocked=False, ai_suggestions=[]))
+    db_session.commit()
+
+    resp = post_fix(client, other, auth_headers(user))
+
+    assert resp.status_code == 402
+    assert len(fix_ai.calls) == 1
+
+
+def test_deleting_the_cv_does_not_give_the_preview_back(client, db_session, setup, make_cv, auth_headers, fix_ai):
+    user, cv, _ = setup(balance=0, preview_used=False)
+    post_fix(client, cv, auth_headers(user))
+    db_session.delete(cv)
+    db_session.commit()
+    db_session.refresh(user)
+
+    assert user.free_fix_used_at is not None
+
+
+def test_a_failed_preview_gives_the_preview_back(client, db_session, setup, auth_headers, fix_ai):
+    user, cv, _ = setup(balance=0, preview_used=False)
+    fix_ai.outputs["value"] = [None]
+
+    resp = post_fix(client, cv, auth_headers(user))
+
+    assert resp.status_code == 502
+    assert "iade" not in resp.json()["message"]
+    assert reasons(db_session, user) == []
+    assert db_session.query(CvFix).count() == 0
+    db_session.refresh(user)
+    assert user.free_fix_used_at is None
+
+
+def test_a_stale_preview_row_gives_the_preview_back(client, db_session, setup, auth_headers, fix_ai):
+    user, cv, _ = setup(balance=0, preview_used=False)
+    user.free_fix_used_at = datetime.now(timezone.utc)
+    stale = CvFix(cv_id=cv.id, user_id=user.id, status="processing", paid=False)
+    stale.created_at = datetime.now(timezone.utc) - timedelta(minutes=11)
+    db_session.add(stale)
+    db_session.commit()
+
+    resp = post_fix(client, cv, auth_headers(user))
+
+    assert resp.status_code == 201
+    assert resp.json()["paid"] is False
+    assert reasons(db_session, user) == []
+
+
+def _previewed(client, setup, auth_headers, balance=3):
+    user, cv, analysis = setup(balance=balance, preview_used=False)
+    body = post_fix(client, cv, auth_headers(user)).json()
+    return user, cv, analysis, body
+
+
+def test_unlock_charges_three_opens_every_card_and_the_report(client, db_session, setup, auth_headers, fix_ai, monkeypatch):
+    monkeypatch.setattr("app.routers.cv_fix.FREE_CARDS", 1)
+    user, _, analysis, body = _previewed(client, setup, auth_headers, balance=3)
+
+    resp = client.post(f"/cv-fix/{body['id']}/unlock", headers=auth_headers(user))
+
+    assert resp.status_code == 200
+    out = resp.json()
+    assert out["paid"] is True
+    assert all(c["locked"] is False for c in out["cards"])
+    question = next(c for c in out["cards"] if c["kind"] == "fill_free")
+    assert question["question"].startswith("Bu işi")
+    assert balance(db_session, user) == 0
+    assert reasons(db_session, user)[-1] == "spend_cv_fix"
+    db_session.refresh(analysis)
+    assert analysis.is_unlocked is True
+
+
+def test_unlock_without_credits_is_402_and_stays_locked(client, db_session, setup, auth_headers, fix_ai, monkeypatch):
+    monkeypatch.setattr("app.routers.cv_fix.FREE_CARDS", 1)
+    user, _, _, body = _previewed(client, setup, auth_headers, balance=2)
+
+    resp = client.post(f"/cv-fix/{body['id']}/unlock", headers=auth_headers(user))
+
+    assert resp.status_code == 402
+    again = client.get(f"/cv-fix/{body['id']}", headers=auth_headers(user)).json()
+    assert again["paid"] is False
+    assert any(c["locked"] for c in again["cards"])
+    assert balance(db_session, user) == 2
+
+
+def test_unlocking_twice_charges_once(client, db_session, setup, auth_headers, fix_ai):
+    user, _, _, body = _previewed(client, setup, auth_headers, balance=6)
+
+    first = client.post(f"/cv-fix/{body['id']}/unlock", headers=auth_headers(user))
+    second = client.post(f"/cv-fix/{body['id']}/unlock", headers=auth_headers(user))
+
+    assert first.status_code == second.status_code == 200
+    assert balance(db_session, user) == 6 - settings.CREDIT_CV_FIX
+
+
+def test_only_the_owner_can_unlock(client, db_session, setup, make_user, auth_headers, fix_ai):
+    _, _, _, body = _previewed(client, setup, auth_headers)
+    stranger = make_user(email="stranger@test.com")
+    CreditService.grant(db_session, stranger, 3, "grant_signup")
+
+    resp = client.post(f"/cv-fix/{body['id']}/unlock", headers=auth_headers(stranger))
+
+    assert resp.status_code == 403
+    assert balance(db_session, stranger) == 3
+
+
+def test_questions_wait_for_the_unlock(client, db_session, setup, auth_headers, fix_ai, monkeypatch):
+    user, _, _, body = _previewed(client, setup, auth_headers)
+    monkeypatch.setattr("app.routers.cv_fix.ai_cv_fix_answer", lambda *a: "should not be called")
+    question = next(c for c in body["cards"] if c["kind"] == "fill_free")
+
+    resp = client.post(f"/cv-fix/{body['id']}/answer", json={"card_id": question["id"], "answer": "Tek başıma"},
+                       headers=auth_headers(user))
+
+    assert resp.status_code == 403
+
+
+def test_saving_a_preview_keeps_locked_cards_as_they_are(client, db_session, setup, auth_headers, fix_ai, monkeypatch):
+    monkeypatch.setattr("app.routers.cv_fix.FREE_CARDS", 1)
+    user, _, _, body = _previewed(client, setup, auth_headers)
+    locked = next(c for c in body["cards"] if c["locked"])
+    open_ = next(c for c in body["cards"] if not c["locked"])
+
+    resp = client.patch(f"/cv-fix/{body['id']}", headers=auth_headers(user), json={
+        "template": "klasik",
+        "cards": [{"id": locked["id"], "status": "dismissed"}, {"id": open_["id"], "status": "accepted"}],
+    })
+
+    assert resp.status_code == 200
+    states = {c["id"]: c["status"] for c in resp.json()["cards"]}
+    assert states[locked["id"]] == "pending"
+    assert states[open_["id"]] == "accepted"
+    assert resp.json()["template"] == "klasik"
+
+
+def test_me_says_whether_the_free_preview_is_still_there(client, db_session, setup, auth_headers, fix_ai):
+    user, cv, _ = setup(balance=0, preview_used=False)
+    assert client.get("/auth/me", headers=auth_headers(user)).json()["free_fix_available"] is True
+
+    post_fix(client, cv, auth_headers(user))
+
+    assert client.get("/auth/me", headers=auth_headers(user)).json()["free_fix_available"] is False
+
+
+def test_a_paid_first_fix_reports_paid(client, db_session, setup, auth_headers, fix_ai):
+    user, cv, _ = setup(balance=3)
+
+    body = post_fix(client, cv, auth_headers(user)).json()
+
+    assert body["paid"] is True
+    assert all(c["locked"] is False for c in body["cards"])
