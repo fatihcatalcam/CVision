@@ -685,3 +685,89 @@ def test_a_paid_first_fix_reports_paid(client, db_session, setup, auth_headers, 
 
     assert body["paid"] is True
     assert all(c["locked"] is False for c in body["cards"])
+
+
+# ── photo and templates ──────────────────────────────────────────────────────
+
+import base64  # noqa: E402
+
+JPEG = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + b"\x00" * 64).decode()
+PNG = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\x00" * 64).decode()
+
+
+def put_photo(client, fix_id, photo, headers):
+    return client.put(f"/cv-fix/{fix_id}/photo", json={"photo": photo}, headers=headers)
+
+
+def test_photo_set_and_returned(client, setup, auth_headers, fix_ai):
+    user, _, body = _bought(client, setup, auth_headers)
+    assert body["photo"] is None
+
+    resp = put_photo(client, body["id"], JPEG, auth_headers(user))
+
+    assert resp.status_code == 200
+    assert resp.json()["photo"] == JPEG
+    again = client.get(f"/cv-fix/{body['id']}", headers=auth_headers(user)).json()
+    assert again["photo"] == JPEG
+    assert put_photo(client, body["id"], PNG, auth_headers(user)).json()["photo"] == PNG
+
+
+def test_photo_cleared(client, setup, auth_headers, fix_ai):
+    user, _, body = _bought(client, setup, auth_headers)
+    put_photo(client, body["id"], JPEG, auth_headers(user))
+
+    resp = client.delete(f"/cv-fix/{body['id']}/photo", headers=auth_headers(user))
+
+    assert resp.status_code == 200
+    assert resp.json()["photo"] is None
+
+
+def test_photo_allowed_in_preview(client, setup, auth_headers, fix_ai):
+    user, cv, _ = setup(balance=0, preview_used=False)
+    body = post_fix(client, cv, auth_headers(user)).json()
+    assert body["paid"] is False
+
+    resp = put_photo(client, body["id"], JPEG, auth_headers(user))
+
+    assert resp.status_code == 200
+    assert resp.json()["photo"] == JPEG
+
+
+def test_photo_owner_only(client, setup, make_user, auth_headers, fix_ai):
+    _, _, body = _bought(client, setup, auth_headers)
+    stranger = make_user(email="other@test.com")
+
+    assert put_photo(client, body["id"], JPEG, auth_headers(stranger)).status_code == 403
+    assert client.delete(f"/cv-fix/{body['id']}/photo", headers=auth_headers(stranger)).status_code == 403
+
+
+def test_photo_rejects_other_types(client, setup, auth_headers, fix_ai):
+    user, _, body = _bought(client, setup, auth_headers)
+    gif = "data:image/gif;base64," + base64.b64encode(b"GIF89a" + b"\x00" * 16).decode()
+
+    assert put_photo(client, body["id"], gif, auth_headers(user)).status_code == 422
+    assert put_photo(client, body["id"], "https://example.com/me.jpg", auth_headers(user)).status_code == 422
+
+
+def test_photo_rejects_non_image_bytes(client, setup, auth_headers, fix_ai):
+    user, _, body = _bought(client, setup, auth_headers)
+    fake = "data:image/jpeg;base64," + base64.b64encode(b"hello, not a picture").decode()
+
+    assert put_photo(client, body["id"], fake, auth_headers(user)).status_code == 422
+    assert put_photo(client, body["id"], "data:image/jpeg;base64,@@@", auth_headers(user)).status_code == 422
+
+
+def test_photo_too_large(client, setup, auth_headers, fix_ai):
+    user, _, body = _bought(client, setup, auth_headers)
+    big = JPEG + "A" * (300_001 - len(JPEG))
+
+    assert put_photo(client, body["id"], big, auth_headers(user)).status_code == 422
+
+
+def test_new_template_ids_saved(client, setup, auth_headers, fix_ai):
+    user, _, body = _bought(client, setup, auth_headers)
+
+    for template in ["serit", "zarif", "kart", "merkez", "sicak", "cizgi"]:
+        resp = client.patch(f"/cv-fix/{body['id']}", json={"template": template}, headers=auth_headers(user))
+        assert resp.status_code == 200
+        assert client.get(f"/cv-fix/{body['id']}", headers=auth_headers(user)).json()["template"] == template

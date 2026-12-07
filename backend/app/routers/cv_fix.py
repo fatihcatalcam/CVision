@@ -8,6 +8,8 @@ Endpoints:
     GET   /cv-fix/{fix_id}           - the document, cards and template
     PATCH /cv-fix/{fix_id}           - autosave: document, card states, template
     POST  /cv-fix/{fix_id}/answer    - work a free-text answer into its line
+    PUT   /cv-fix/{fix_id}/photo     - set the optional photo (also in a preview)
+    DELETE /cv-fix/{fix_id}/photo    - remove it
 
 Money rules, in the order POST applies them:
 - Nothing is charged when the AI is off, the CV is not the caller's, the
@@ -30,8 +32,11 @@ person's own line, and their new text never leaves the server. Saving cannot
 change a locked card, and the free-text questions wait for the unlock.
 """
 
+import base64
+import binascii
 import json
 import logging
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -64,7 +69,10 @@ STALE_AFTER = timedelta(minutes=10)
 # Cards a preview serves whole.
 FREE_CARDS = 2
 
-TemplateId = Literal["klasik", "modern", "kompakt"]
+TemplateId = Literal["klasik", "modern", "kompakt", "serit", "zarif", "kart", "merkez", "sicak", "cizgi"]
+# The browser sends a 480 px JPEG (~40 KB); this leaves room and stops junk.
+MAX_PHOTO_CHARS = 300_000
+_PHOTO_MAGIC = {"jpeg": b"\xff\xd8\xff", "png": b"\x89PNG\r\n\x1a\n"}
 CardStatus = Literal["pending", "accepted", "dismissed", "stale"]
 
 
@@ -91,6 +99,7 @@ class FixResponse(BaseModel):
     template: TemplateId
     answer_calls: int
     answers_left: int
+    photo: str | None = None
 
 
 class CardPatch(BaseModel):
@@ -103,6 +112,10 @@ class FixPatch(BaseModel):
     document: ResumeDocument | None = None
     cards: list[CardPatch] | None = None
     template: TemplateId | None = None
+
+
+class PhotoBody(BaseModel):
+    photo: str = Field(min_length=1, max_length=MAX_PHOTO_CHARS)
 
 
 class AnswerRequest(BaseModel):
@@ -142,7 +155,22 @@ def _response(fix: CvFix) -> FixResponse:
         template=fix.template,
         answer_calls=fix.answer_calls,
         answers_left=max(0, MAX_ANSWER_CALLS - fix.answer_calls),
+        photo=fix.photo,
     )
+
+
+def _check_photo(data: str) -> str:
+    """A JPEG or PNG data URL whose bytes really start like one; 422 otherwise."""
+    match = re.fullmatch(r"data:image/(jpeg|png);base64,([A-Za-z0-9+/=]+)", data)
+    if not match:
+        raise HTTPException(status_code=422, detail="The photo must be a JPEG or PNG image.")
+    try:
+        head = base64.b64decode(match.group(2), validate=True)[:8]
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=422, detail="The photo could not be read.")
+    if not head.startswith(_PHOTO_MAGIC[match.group(1)]):
+        raise HTTPException(status_code=422, detail="The photo could not be read.")
+    return data
 
 
 def _aware(dt: datetime | None) -> datetime:
@@ -409,4 +437,33 @@ def unlock_cv_fix(
         db.commit()
         db.refresh(fix)
         logger.info(f"CV fix preview for CV {fix.cv_id} unlocked")
+    return _response(fix)
+
+
+@router.put("/{fix_id}/photo", response_model=FixResponse, summary="Set the photo")
+def set_cv_fix_photo(
+    fix_id: str,
+    body: PhotoBody,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # Allowed in a preview: like the template, the photo is how the CV looks,
+    # not what the person pays for.
+    fix = _owned_fix(fix_id, current_user, db, write=True)
+    fix.photo = _check_photo(body.photo)
+    db.commit()
+    db.refresh(fix)
+    return _response(fix)
+
+
+@router.delete("/{fix_id}/photo", response_model=FixResponse, summary="Remove the photo")
+def delete_cv_fix_photo(
+    fix_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    fix = _owned_fix(fix_id, current_user, db, write=True)
+    fix.photo = None
+    db.commit()
+    db.refresh(fix)
     return _response(fix)
