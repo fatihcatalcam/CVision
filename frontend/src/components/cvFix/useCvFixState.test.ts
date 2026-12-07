@@ -17,7 +17,7 @@ function card(over: Partial<CardState> = {}): CardState {
 function fix(cards: CardState[]): CvFix {
   return {
     id: 'f1', cv_id: 'cv1', status: 'ready', language: 'tr', document: SAMPLE_DOC, cards,
-    template: 'modern', answer_calls: 0, answers_left: 8, paid: true,
+    template: 'modern', answer_calls: 0, answers_left: 8, paid: true, photo: null,
   };
 }
 

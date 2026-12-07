@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
 import { TEMPLATE_IDS, type ResumeDocument, type TemplateId } from '../../services/cvFixApi';
 import { HtmlResume } from './templates/HtmlResume';
+import { PhotoControl } from './PhotoControl';
 import { PAGE_HEIGHT, PAGE_WIDTH } from './templates/tokens';
 
 const THUMB_SCALE = 0.26;
@@ -12,16 +13,20 @@ interface Props {
   lang: string | null;
   template: TemplateId;
   onChange: (template: TemplateId) => void;
+  fixId: string;
+  photo: string | null;
+  onPhotoChange: (photo: string | null) => void;
 }
 
-/** The three templates as thumbnails of the person's own CV. Switching is free. */
-export function DesignTab({ doc, lang, template, onChange }: Props) {
+/** The photo, then the templates as thumbnails of the person's own CV. Both are free. */
+export function DesignTab({ doc, lang, template, onChange, fixId, photo, onPhotoChange }: Props) {
   const { t } = useTranslation();
   const w = PAGE_WIDTH * PT_TO_PX * THUMB_SCALE;
   const h = PAGE_HEIGHT * PT_TO_PX * THUMB_SCALE;
 
   return (
     <div className="h-full overflow-auto p-5 space-y-3">
+      <PhotoControl fixId={fixId} photo={photo} onChange={onPhotoChange} />
       <p className="text-xs text-[#6B6A65]">{t('cvFix.design.intro')}</p>
       {TEMPLATE_IDS.map((id) => {
         const active = id === template;
@@ -37,7 +42,7 @@ export function DesignTab({ doc, lang, template, onChange }: Props) {
           >
             <div className="flex-shrink-0 overflow-hidden rounded bg-white shadow-sm" style={{ width: w, height: h }} aria-hidden>
               <div style={{ transform: `scale(${THUMB_SCALE})`, transformOrigin: 'top left', pointerEvents: 'none' }}>
-                <HtmlResume doc={doc} template={id} lang={lang} />
+                <HtmlResume doc={doc} template={id} lang={lang} photo={photo} />
               </div>
             </div>
             <div className="min-w-0 pt-1">

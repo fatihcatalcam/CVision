@@ -95,6 +95,14 @@ export interface CvFixPatch {
  * first fix, otherwise paid up front. Usually 5-40 s; the server caps
  * its OpenAI calls (4 x 40 s) below this timeout.
  */
+/** Set (a JPEG/PNG data URL) or remove (null) the optional photo. */
+export async function setCvFixPhoto(id: string, photo: string | null): Promise<CvFix> {
+  const res = photo
+    ? await api.put<CvFix>(`/cv-fix/${id}/photo`, { photo })
+    : await api.delete<CvFix>(`/cv-fix/${id}/photo`);
+  return res.data;
+}
+
 export async function startCvFix(cvId: string): Promise<CvFix> {
   const res = await api.post<CvFix>(`/cv-fix/${cvId}`, undefined, { timeout: 200000 });
   return res.data;

@@ -45,9 +45,11 @@ interface Props {
   flash: { path: string; key: number } | null;
   /** Text laid across a free preview so it does not pass for the finished CV. */
   watermark?: string;
+  /** Optional photo (data URL). */
+  photo?: string | null;
 }
 
-export function PreviewPane({ doc, template, lang, pages, fit = 0, selectedPath, flash, watermark }: Props) {
+export function PreviewPane({ doc, template, lang, pages, fit = 0, selectedPath, flash, watermark, photo }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -115,7 +117,7 @@ export function PreviewPane({ doc, template, lang, pages, fit = 0, selectedPath,
           className="shadow-[0_1px_6px_rgba(0,0,0,0.12)]"
           style={{ width: PAPER_W, minHeight: PAGE_H * pages, transform: `scale(${scale})`, transformOrigin: 'top left', background: '#fff' }}
         >
-          <HtmlResume doc={doc} template={template} lang={lang} fit={fit} />
+          <HtmlResume doc={doc} template={template} lang={lang} fit={fit} photo={photo} />
         </div>
 
         {watermark && (

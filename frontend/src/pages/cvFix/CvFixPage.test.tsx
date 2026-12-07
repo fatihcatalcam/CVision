@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { CvFixPage } from './CvFixPage';
 import { SAMPLE_DOC } from '../../components/cvFix/templates/sampleDoc';
-import type { CardState, CvFix } from '../../services/cvFixApi';
+import { TEMPLATE_IDS, type CardState, type CvFix } from '../../services/cvFixApi';
+import { TEST_PHOTO } from '../../components/cvFix/templates/testPhoto';
 
 const getCvFix = vi.fn();
 const answerCard = vi.fn();
@@ -68,7 +69,7 @@ function card(over: Partial<CardState> = {}): CardState {
 function fix(cards: CardState[]): CvFix {
   return {
     id: 'fix1', cv_id: 'cv1', status: 'ready', language: 'tr', document: SAMPLE_DOC, cards,
-    template: 'modern', answer_calls: 0, answers_left: 8, paid: true,
+    template: 'modern', answer_calls: 0, answers_left: 8, paid: true, photo: null,
   };
 }
 
@@ -159,7 +160,7 @@ describe('CvFixPage', () => {
     getCvFix.mockResolvedValue(fix([card()]));
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: /cvFix.page.download/ }));
-    await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr', 0));
+    await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr', 0, null));
     expect(track).toHaveBeenCalledWith('cv_fix_download', { template: 'modern' });
   });
 
@@ -167,11 +168,11 @@ describe('CvFixPage', () => {
     fitToOnePage.mockResolvedValueOnce({ fit: 3, pages: 1 });
     getCvFix.mockResolvedValue(fix([card()]));
     const { container } = renderPage();
-    await waitFor(() => expect(fitToOnePage).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr'), { timeout: 3000 });
+    await waitFor(() => expect(fitToOnePage).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr', null), { timeout: 3000 });
     const paper = () => container.querySelector('.cv-paper') as HTMLElement;
     await waitFor(() => expect(paper().style.fontSize).not.toBe('9.5pt'));
     await userEvent.click(screen.getByRole('button', { name: /cvFix.page.download/ }));
-    await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr', 3));
+    await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr', 3, null));
   });
 
   it('warns when the CV still runs past one page', async () => {
@@ -180,6 +181,23 @@ describe('CvFixPage', () => {
     renderPage();
     const label = await screen.findByText(/^cvFix.page.pages:2$/, {}, { timeout: 3000 });
     expect(label).toHaveAttribute('title', 'cvFix.page.overflow');
+  });
+
+  it('fits and downloads with the photo, and shows it in the preview', async () => {
+    getCvFix.mockResolvedValue({ ...fix([card()]), photo: TEST_PHOTO });
+    const { container } = renderPage();
+    await waitFor(() => expect(fitToOnePage).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr', TEST_PHOTO), { timeout: 3000 });
+    expect(container.querySelector('.cv-paper img[data-cv-photo]')).not.toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /cvFix.page.download/ }));
+    await waitFor(() => expect(downloadPdf).toHaveBeenCalledWith(SAMPLE_DOC, 'modern', 'tr', 0, TEST_PHOTO));
+  });
+
+  it('offers all nine templates and the photo in the design tab', async () => {
+    getCvFix.mockResolvedValue(fix([card()]));
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: 'cvFix.tabs.design' }));
+    for (const id of TEMPLATE_IDS) expect(screen.getByRole('button', { name: new RegExp(`^cvFix\\.design\\.${id}(?!Desc)`) })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'cvFix.photo.add' })).toBeInTheDocument();
   });
 
   it('hides the highlight while another tab is open', async () => {

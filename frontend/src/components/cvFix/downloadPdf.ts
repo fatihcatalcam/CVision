@@ -6,7 +6,7 @@ import { MAX_FIT } from './templates/tokens';
  * are only loaded the first time someone counts pages or downloads.
  */
 
-async function renderBlob(doc: ResumeDocument, template: TemplateId, lang: string | null, fit: number): Promise<Blob> {
+async function renderBlob(doc: ResumeDocument, template: TemplateId, lang: string | null, fit: number, photo: string | null): Promise<Blob> {
   const [{ pdf }, { createElement }, { PdfResume }, { registerPdfFonts }] = await Promise.all([
     import('@react-pdf/renderer'),
     import('react'),
@@ -15,7 +15,7 @@ async function renderBlob(doc: ResumeDocument, template: TemplateId, lang: strin
   ]);
   registerPdfFonts();
   // PdfResume returns a <Document>; react-pdf's pdf() types want that element type.
-  const element = createElement(PdfResume, { doc, template, lang, fit }) as unknown as Parameters<typeof pdf>[0];
+  const element = createElement(PdfResume, { doc, template, lang, fit, photo }) as unknown as Parameters<typeof pdf>[0];
   return pdf(element).toBlob();
 }
 
@@ -58,12 +58,14 @@ export async function findFit(count: (fit: number) => Promise<number>): Promise<
   return { fit: hi, pages: 1 };
 }
 
-export function fitToOnePage(doc: ResumeDocument, template: TemplateId, lang: string | null): Promise<Fit> {
-  return findFit(async (fit) => pageCount(await renderBlob(doc, template, lang, fit)));
+export function fitToOnePage(doc: ResumeDocument, template: TemplateId, lang: string | null, photo: string | null): Promise<Fit> {
+  return findFit(async (fit) => pageCount(await renderBlob(doc, template, lang, fit, photo)));
 }
 
-export async function downloadPdf(doc: ResumeDocument, template: TemplateId, lang: string | null, fit: number): Promise<{ pages: number }> {
-  const blob = await renderBlob(doc, template, lang, fit);
+export async function downloadPdf(
+  doc: ResumeDocument, template: TemplateId, lang: string | null, fit: number, photo: string | null,
+): Promise<{ pages: number }> {
+  const blob = await renderBlob(doc, template, lang, fit, photo);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

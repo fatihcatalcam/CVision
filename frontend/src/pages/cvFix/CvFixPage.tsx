@@ -41,6 +41,7 @@ function Editor({ fix }: { fix: CvFix }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [{ fit: fitLevel, pages }, setFit] = useState<Fit>({ fit: 0, pages: 1 });
   const [downloading, setDownloading] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(fix.photo ?? null);
   const { status: saveStatus } = useAutosave(fix.id, state);
 
   // The real page count comes from rendering the PDF. A CV that spills onto a
@@ -50,17 +51,17 @@ function Editor({ fix }: { fix: CvFix }) {
   useEffect(() => {
     let live = true;
     const timer = setTimeout(() => {
-      fitToOnePage(state.doc, state.template, fix.language)
+      fitToOnePage(state.doc, state.template, fix.language, photo)
         .then((f) => { if (live) setFit(f); })
         .catch(() => {});
     }, 800);
     return () => { live = false; clearTimeout(timer); };
-  }, [state.doc, state.template, fix.language]);
+  }, [state.doc, state.template, fix.language, photo]);
 
   const download = async () => {
     setDownloading(true);
     try {
-      const { pages: n } = await downloadPdf(state.doc, state.template, fix.language, fitLevel);
+      const { pages: n } = await downloadPdf(state.doc, state.template, fix.language, fitLevel, photo);
       setFit((f) => (f.pages === n ? f : { ...f, pages: n }));
       track('cv_fix_download', { template: state.template });
     } finally {
@@ -116,6 +117,7 @@ function Editor({ fix }: { fix: CvFix }) {
       selectedPath={tab === 'suggestions' ? selected?.target_path ?? null : null}
       flash={state.flash}
       watermark={paid ? undefined : t('cvFix.preview.watermark')}
+      photo={photo}
     />
   );
 
@@ -225,7 +227,15 @@ function Editor({ fix }: { fix: CvFix }) {
               </div>
             ))}
             {tab === 'design' && (
-              <DesignTab doc={state.doc} lang={fix.language} template={state.template} onChange={setTemplate} />
+              <DesignTab
+                doc={state.doc}
+                lang={fix.language}
+                template={state.template}
+                onChange={setTemplate}
+                fixId={fix.id}
+                photo={photo}
+                onPhotoChange={setPhoto}
+              />
             )}
           </div>
         </div>
