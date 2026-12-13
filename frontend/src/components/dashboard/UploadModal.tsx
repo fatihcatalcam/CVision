@@ -9,9 +9,10 @@ interface UploadModalProps {
   isOpen: boolean;
   onClose: () => void;
   onUploadSuccess: (cvId: string) => void;
+  initialFile?: File;
 }
 
-export function UploadModal({ isOpen, onClose, onUploadSuccess }: UploadModalProps) {
+export function UploadModal({ isOpen, onClose, onUploadSuccess, initialFile }: UploadModalProps) {
   const { t } = useTranslation();
   const { refreshUser } = useAuth();
 
@@ -38,6 +39,7 @@ export function UploadModal({ isOpen, onClose, onUploadSuccess }: UploadModalPro
       <div className="p-6">
         <CVUploader
           embedded
+          initialFile={initialFile}
           // The dialog stays open rather than closing behind the refusal:
           // the file they picked is still there if they top up and retry.
           onOutOfCredits={(cost) => {

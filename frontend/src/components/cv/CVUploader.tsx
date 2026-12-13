@@ -58,14 +58,16 @@ interface CVUploaderProps {
    * component renders without a router in its own tests.
    */
   onOutOfCredits?: (cost: number) => void;
+  /** A file chosen elsewhere (the CV builder's PDF), shown as if picked here. */
+  initialFile?: File;
 }
 
 export function CVUploader({
-  onUploadSuccess, embedded = false, anonymous = false, onLimitReached, onOutOfCredits,
+  onUploadSuccess, embedded = false, anonymous = false, onLimitReached, onOutOfCredits, initialFile,
 }: CVUploaderProps) {
   const { t, i18n } = useTranslation();
   const [isDragging, setIsDragging] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(initialFile ?? null);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedDomain, setSelectedDomain] = useState('Other');
   const fileInputRef = useRef<HTMLInputElement>(null);

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { builtCvFrom } from '../../components/cvBuilder/handoff';
 import { useTranslation } from 'react-i18next';
 import { Lock, ArrowRight, Sparkles, Check, ScanSearch } from 'lucide-react';
 import api from '../../services/api';
@@ -45,6 +46,7 @@ function scoreColor(value: number) {
 export function TryPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const builtCv = builtCvFrom(useLocation().state);
   const { go } = useLocalizedNav();
   const [phase, setPhase] = useState<Phase>('upload');
   const [result, setResult] = useState<AnonResult | null>(null);
@@ -145,6 +147,7 @@ export function TryPage() {
             <p className="text-base mb-8" style={{ color: 'var(--color-muted)' }}>{t('try.sub')}</p>
             <CVUploader
               anonymous
+              initialFile={builtCv}
               onUploadSuccess={handleUploaded}
               onLimitReached={() => navigate('/register?from=try-limit')}
             />

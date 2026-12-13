@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
@@ -63,6 +63,7 @@ export function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
   // Invite code from the link the visitor followed (/register?ref=CODE). An
   // unknown code is ignored by the server rather than rejected, so a mangled
   // link costs the referrer their reward but never blocks the signup.
@@ -113,7 +114,7 @@ export function RegisterPage() {
     // the address is entered. The verify screen does the sign-in and claims any
     // pending /try analysis, which used to happen right here.
     setIsLoading(false);
-    navigate(`/verify-email?email=${encodeURIComponent(email)}`);
+    navigate(`/verify-email?email=${encodeURIComponent(email)}`, { state: location.state });
   };
 
   return (
@@ -221,7 +222,7 @@ export function RegisterPage() {
 
           <p className="mt-8 text-center text-sm text-[#6B6A65] dark:text-[#908d89]">
             {t('auth.register.hasAccount')}{' '}
-            <Link to="/login" className="text-[#1B3A6B] dark:text-[#4a7dd1] hover:text-[#111111] dark:hover:text-[#e8e7e4] font-semibold transition-colors">
+            <Link to="/login" state={location.state} className="text-[#1B3A6B] dark:text-[#4a7dd1] hover:text-[#111111] dark:hover:text-[#e8e7e4] font-semibold transition-colors">
               {t('auth.register.signIn')}
             </Link>
           </p>

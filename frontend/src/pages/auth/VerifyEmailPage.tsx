@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { returnPath } from '../../utils/returnPath';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
@@ -28,6 +29,7 @@ const ERROR_KEYS: Record<string, string> = {
 export function VerifyEmailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
   const [searchParams] = useSearchParams();
   const email = searchParams.get('email') || '';
@@ -56,7 +58,9 @@ export function VerifyEmailPage() {
       login(data.access_token, data.user);
       const claimedId = await claimPendingAnalysis();
       toast.success(t('auth.verifyEmail.successToast'));
-      navigate(claimedId ? `/analysis/${claimedId}` : '/dashboard');
+      // A /try analysis being claimed wins; otherwise back to where signup
+      // started (the CV builder's download), else the dashboard.
+      navigate(claimedId ? `/analysis/${claimedId}` : returnPath(location.state));
     } catch (error) {
       const message = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
       const key = message ? ERROR_KEYS[message] : undefined;

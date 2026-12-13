@@ -173,3 +173,15 @@ describe('Dashboard opened with ?upload=1', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
+
+describe('Dashboard from the CV builder', () => {
+  it('Dashboard passes a built CV to the uploader', async () => {
+    const built = new File(['%PDF'], 'built_CV.pdf', { type: 'application/pdf' });
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/dashboard', state: { builtCv: built } }]}>
+        <DashboardPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('built_CV.pdf')).toBeInTheDocument();
+  });
+});

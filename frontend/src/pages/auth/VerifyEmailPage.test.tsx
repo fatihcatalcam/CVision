@@ -99,3 +99,30 @@ describe('VerifyEmailPage', () => {
     expect(screen.getByRole('button', { name: 'auth.verifyEmail.resendIn' })).toBeDisabled();
   });
 });
+
+describe('VerifyEmailPage return path', () => {
+  const fromBuilder = () =>
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/verify-email', search: '?email=deniz%40test.com', state: { from: '/cv-olustur' } }]}>
+        <VerifyEmailPage />
+      </MemoryRouter>,
+    );
+
+  it('verify returns to the page that sent you', async () => {
+    post.mockResolvedValue({ data: { access_token: 'jwt', user: { id: 1 } } });
+    claimPendingAnalysis.mockResolvedValue(null);
+    fromBuilder();
+    await userEvent.type(screen.getByLabelText('auth.verifyEmail.codeLabel'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'auth.verifyEmail.verifyButton' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/cv-olustur'));
+  });
+
+  it('verify still prefers a claimed analysis', async () => {
+    post.mockResolvedValue({ data: { access_token: 'jwt', user: { id: 1 } } });
+    claimPendingAnalysis.mockResolvedValue('abc');
+    fromBuilder();
+    await userEvent.type(screen.getByLabelText('auth.verifyEmail.codeLabel'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'auth.verifyEmail.verifyButton' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/analysis/abc'));
+  });
+});

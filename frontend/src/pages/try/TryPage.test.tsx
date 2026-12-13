@@ -29,8 +29,11 @@ vi.mock('react-router-dom', async () => {
 // The real uploader needs a file and a request; all that matters here is what
 // happens once the upload has been accepted.
 vi.mock('../../components/cv/CVUploader', () => ({
-  CVUploader: ({ onUploadSuccess }: { onUploadSuccess: (token: string) => void }) => (
-    <button onClick={() => onUploadSuccess('tok-1')}>fake-upload</button>
+  CVUploader: ({ onUploadSuccess, initialFile }: { onUploadSuccess: (token: string) => void; initialFile?: File }) => (
+    <>
+      <button onClick={() => onUploadSuccess('tok-1')}>fake-upload</button>
+      {initialFile && <span>handed:{initialFile.name}</span>}
+    </>
   ),
 }));
 vi.mock('../../components/ui/ThemeToggle', () => ({ ThemeToggle: () => null }));
@@ -120,5 +123,17 @@ describe('TryPage with an unreadable CV', () => {
     expect(await screen.findByText('try.errorGeneric')).toBeInTheDocument();
     expect(screen.queryByTestId('image-pdf-help')).not.toBeInTheDocument();
     await waitFor(() => expect(clearAnonToken).not.toHaveBeenCalled());
+  });
+});
+
+describe('TryPage from the CV builder', () => {
+  it('Try passes a built CV to the uploader', () => {
+    const built = new File(['%PDF'], 'built.pdf', { type: 'application/pdf' });
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/try', state: { builtCv: built } }]}>
+        <TryPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('handed:built.pdf')).toBeInTheDocument();
   });
 });

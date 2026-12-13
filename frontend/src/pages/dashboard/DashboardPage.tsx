@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { builtCvFrom } from '../../components/cvBuilder/handoff';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
@@ -79,7 +80,10 @@ export function DashboardPage() {
   // `?upload=1` opens straight into the upload dialog. The analysis page sends
   // people here after an unreadable file with "Upload a different file" - a
   // button that landed on the plain dashboard would make them hunt for it.
-  const [showUploadModal, setShowUploadModal] = useState(() => searchParams.get('upload') === '1');
+  // A PDF from the CV builder arrives ready to upload: in the first-run
+  // uploader, or in the dialog opened straight away for everyone else.
+  const builtCv = builtCvFrom(useLocation().state);
+  const [showUploadModal, setShowUploadModal] = useState(() => searchParams.get('upload') === '1' || builtCv !== undefined);
 
   // Consume the flag, so a reload or Back does not keep reopening the dialog.
   useEffect(() => {
@@ -196,7 +200,7 @@ export function DashboardPage() {
             <p className="text-sm text-[#6B6A65] dark:text-[#908d89] leading-relaxed mb-6">
               {t('dashboard.firstRun.subtext')}
             </p>
-            <CVUploader embedded onUploadSuccess={(cvId) => navigate(`/analysis/${cvId}`)} />
+            <CVUploader embedded initialFile={builtCv} onUploadSuccess={(cvId) => navigate(`/analysis/${cvId}`)} />
           </div>
           <div className="flex flex-col gap-4">
             <CreditCard
@@ -245,6 +249,7 @@ export function DashboardPage() {
         isOpen={showUploadModal}
         onClose={() => setShowUploadModal(false)}
         onUploadSuccess={(cvId) => navigate(`/analysis/${cvId}`)}
+        initialFile={builtCv}
       />
 
       {/* Mobile FAB */}

@@ -115,3 +115,11 @@ describe('CVUploader when the balance is short', () => {
     expect(onOutOfCredits).not.toHaveBeenCalled();
   });
 });
+
+describe('CVUploader with a file handed to it', () => {
+  it('CVUploader shows a file handed to it', () => {
+    const built = new File(['%PDF'], 'Ayse_Yilmaz_CV.pdf', { type: 'application/pdf' });
+    render(<CVUploader onUploadSuccess={() => {}} initialFile={built} />);
+    expect(screen.getByText('Ayse_Yilmaz_CV.pdf')).toBeInTheDocument();
+  });
+});
