@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import api from '../services/api';
+import { clearDraft } from '../components/cvBuilder/draft';
 
 export interface User {
   id: number;
@@ -76,6 +77,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = () => {
     localStorage.removeItem('token');
+    // The CV builder keeps its draft in this browser; on a shared computer the
+    // next person must not open it.
+    clearDraft();
     setUser(null);
   };
 
