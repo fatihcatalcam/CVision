@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Download, Eye, Loader2, ScanSearch, X } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Download, Eye, Loader2, ScanSearch, X } from 'lucide-react';
+import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { TEMPLATE_IDS, type ResumeDocument, type TemplateId } from '../../services/cvFixApi';
 import { ContentTab } from '../../components/cvFix/ContentTab';
 import { DesignTab } from '../../components/cvFix/DesignTab';
@@ -143,6 +144,18 @@ export function CvBuilderPage() {
   ];
 
   return (
+    <div className="min-h-screen" style={{ background: 'var(--color-background)' }}>
+    {/* A public page outside the app shell: without this, someone arriving
+        from search had no way to the rest of the site. */}
+    <header className="border-b border-[#EAEAEA] dark:border-white/[0.07]">
+      <div className="max-w-[1400px] mx-auto px-4 h-14 flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-1.5 text-sm text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">
+          <ArrowLeft className="w-4 h-4" />{t('cvBuilder.home')}
+        </Link>
+        <span className="text-sm font-bold text-[#111111] dark:text-[#e8e7e4]">CVision</span>
+        <ThemeToggle />
+      </div>
+    </header>
     <div className="w-full max-w-[1400px] mx-auto px-4 py-6">
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div className="min-w-0 max-w-2xl">
@@ -240,6 +253,7 @@ export function CvBuilderPage() {
           <div className="flex-1 min-h-0">{preview}</div>
         </div>
       )}
+    </div>
     </div>
   );
 }

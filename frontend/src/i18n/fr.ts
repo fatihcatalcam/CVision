@@ -888,6 +888,7 @@ const fr = {
     viewDetails: 'Voir les détails',
   },
   cvBuilder: {
+    home: "Accueil",
     title: "Créer un CV gratuitement",
     intro: "Saisissez vos informations, choisissez l'un des 9 modèles compatibles ATS et téléchargez le PDF. Aucun compte n'est nécessaire pour remplir et prévisualiser.",
     localOnly: "Votre brouillon de CV est conservé uniquement dans ce navigateur.",

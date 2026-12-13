@@ -891,6 +891,7 @@ const en = {
     viewDetails: 'View Details',
   },
   cvBuilder: {
+    home: "Home",
     title: "Free CV builder",
     intro: "Fill in your details, pick one of 9 ATS-friendly templates and download a PDF. No account needed to fill in and preview.",
     localOnly: "Your CV draft is kept in this browser only.",

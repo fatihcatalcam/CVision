@@ -149,6 +149,11 @@ describe('CvBuilderPage', () => {
     expect(lastPreview().lang).toBe('en');
   });
 
+  it('has a way back to the home page', () => {
+    open();
+    expect(screen.getByRole('link', { name: /cvBuilder.home/ }).getAttribute('href')).toBe('/');
+  });
+
   it('switching the CV language changes the preview', async () => {
     open();
     await userEvent.click(screen.getByRole('tab', { name: 'cvFix.tabs.design' }));
