@@ -18,6 +18,7 @@
  * small site talks itself into a quality problem. They still switch in place.
  */
 
+import { CV_BUILDER_PATH, CV_TEMPLATES_PATH, CV_TEMPLATE_PATHS } from '../content/cvTemplates';
 export const SITE = 'https://www.cvisionapp.com';
 
 /** Languages with URLs of their own. The first is the unprefixed default. */
@@ -66,7 +67,12 @@ export const LOCALIZED_PATHS = PAGES.map((p) => p[DEFAULT_URL_LANGUAGE]) as read
  * above treats them like any other untranslated path - no /en prefix, and
  * the language switcher leaves the URL alone.
  */
-export const TURKISH_ONLY_PATHS = ['/on-yazi-ornekleri'] as const;
+export const TURKISH_ONLY_PATHS: readonly string[] = [
+  '/on-yazi-ornekleri',
+  CV_BUILDER_PATH,
+  CV_TEMPLATES_PATH,
+  ...CV_TEMPLATE_PATHS,
+];
 
 export type LocalizedPath = (typeof PAGES)[number][typeof DEFAULT_URL_LANGUAGE];
 

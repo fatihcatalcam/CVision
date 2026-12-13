@@ -10,6 +10,8 @@ import { downloadPdf, fitToOnePage, renderPdfFile, type Fit } from '../../compon
 import { emptyDocument, loadDraft, saveDraft, type CvLang, type Draft } from '../../components/cvBuilder/draft';
 import { useAuth } from '../../context/AuthContext';
 import { track } from '../../utils/track';
+import { useSeo } from '../../hooks/useSeo';
+import { CV_BUILDER_PAGE } from '../../content/cvTemplates';
 
 /**
  * /cv-olustur - the free CV builder.
@@ -53,6 +55,7 @@ export function CvBuilderPage() {
   const [busy, setBusy] = useState<'download' | 'analyse' | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const started = useRef(false);
+  useSeo({ title: CV_BUILDER_PAGE.metaTitle, description: CV_BUILDER_PAGE.metaDescription });
 
   const { doc, template, lang, photo } = draft;
   const hasName = doc.contact.full_name.trim() !== '';

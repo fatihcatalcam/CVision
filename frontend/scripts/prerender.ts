@@ -31,6 +31,10 @@ import en from '../src/i18n/en';
 import { ATS_GUIDE_EXTRA, exampleParagraphs, type GuideSection } from '../src/content/atsGuide';
 import { ATS_CV_HOWTO } from '../src/content/atsCvHowTo';
 import { COVER_LETTER_PAGE, COVER_LETTER_EXAMPLES } from '../src/content/coverLetterExamples';
+import {
+  CV_BUILDER_PAGE, CV_BUILDER_PATH, CV_TEMPLATES_PAGE, CV_TEMPLATES_PATH, CV_TEMPLATES_SECTIONS, CV_TEMPLATE_PAGES,
+  CV_TEMPLATE_PATHS, TEMPLATE_PAGE_COPY, templatePagePath, templatePageSections, templatePageTitle,
+} from '../src/content/cvTemplates';
 import { DEVELOPER_NAME, DEVELOPER_URL } from '../src/constants/developer';
 import { articleSchema } from '../src/seo/articleSchema';
 import {
@@ -71,6 +75,9 @@ const LASTMOD: Record<string, string> = {
   '/about': '2026-11-06',
   '/privacy': '2025-05-28',
   '/terms': '2026-11-29',
+  [CV_BUILDER_PATH]: '2026-12-13',
+  [CV_TEMPLATES_PATH]: '2026-12-13',
+  ...Object.fromEntries(CV_TEMPLATE_PATHS.map((p) => [p, '2026-12-13'])),
 };
 
 type Route = {
@@ -337,6 +344,38 @@ function coverLetterBody(): string {
   return h1(c.title) + p(c.definition) + sectionsHtml(COVER_LETTER_EXAMPLES) + h2(c.ctaTitle) + p(c.ctaNote);
 }
 
+const link = (href: string, label: string) => `<a href="${esc(href)}">${esc(label)}</a>`;
+const linkList = (links: [string, string][]) => `<ul>${links.map(([h, l]) => `<li>${link(h, l)}</li>`).join('')}</ul>`;
+
+/** /cv-olustur: what the builder page itself says above the form. */
+function cvBuilderBody(): string {
+  const c = tr.cvBuilder;
+  return h1(c.title) + p(c.intro) + p(c.localOnly);
+}
+
+/** /cv-sablonlari: the same order as the live page - cards, sections, call to action. */
+function cvTemplatesBody(): string {
+  const c = CV_TEMPLATES_PAGE;
+  return (
+    h1(c.title) + p(c.definition) +
+    linkList(CV_TEMPLATE_PAGES.map((t) => [templatePagePath(t.id), t.name])) +
+    sectionsHtml(CV_TEMPLATES_SECTIONS) + h2(c.ctaTitle) + p(c.ctaNote)
+  );
+}
+
+/** One template's page, mirroring CvTemplatePage. */
+function cvTemplateBody(page: (typeof CV_TEMPLATE_PAGES)[number]): string {
+  const c = TEMPLATE_PAGE_COPY;
+  const build = `${CV_BUILDER_PATH}?sablon=${page.id}`;
+  return (
+    h1(templatePageTitle(page)) + p(page.intro) +
+    `<p>${link(build, c.ctaButton)}</p>` + p(c.sampleNote) +
+    h2(c.others) + linkList(CV_TEMPLATE_PAGES.filter((t) => t.id !== page.id).map((t) => [templatePagePath(t.id), t.name])) +
+    `<p>${esc(c.guideLead)} ${link('/ats-uyumlu-cv-nasil-hazirlanir', c.guideLink)} ${esc(c.guideTail)}</p>` +
+    sectionsHtml(templatePageSections(page)) + h2(c.ctaTitle(page)) + p(c.ctaNote)
+  );
+}
+
 /**
  * The pages that exist in Turkish only. Built, written and listed in the
  * sitemap like the others, but kept out of routesFor, which promises the same
@@ -350,6 +389,24 @@ export function turkishOnlyRoutes(): Route[] {
       description: COVER_LETTER_PAGE.metaDescription,
       body: coverLetterBody(),
     },
+    {
+      path: CV_BUILDER_PATH,
+      title: CV_BUILDER_PAGE.metaTitle,
+      description: CV_BUILDER_PAGE.metaDescription,
+      body: cvBuilderBody(),
+    },
+    {
+      path: CV_TEMPLATES_PATH,
+      title: CV_TEMPLATES_PAGE.metaTitle,
+      description: CV_TEMPLATES_PAGE.metaDescription,
+      body: cvTemplatesBody(),
+    },
+    ...CV_TEMPLATE_PAGES.map((page) => ({
+      path: templatePagePath(page.id),
+      title: page.metaTitle,
+      description: page.metaDescription,
+      body: cvTemplateBody(page),
+    })),
   ];
 }
 
@@ -447,6 +504,7 @@ const GUIDE_SECTIONS: Record<string, Partial<Record<UrlLanguage, GuideSection[]>
   '/how-ats-works': ATS_GUIDE_EXTRA,
   '/ats-uyumlu-cv-nasil-hazirlanir': ATS_CV_HOWTO,
   '/on-yazi-ornekleri': { tr: COVER_LETTER_EXAMPLES },
+  [CV_TEMPLATES_PATH]: { tr: CV_TEMPLATES_SECTIONS },
 };
 
 /**

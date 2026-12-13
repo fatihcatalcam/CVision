@@ -34,6 +34,8 @@ const HowAtsWorksPage = lazy(() => import('./pages/guide/HowAtsWorksPage').then(
 const AtsCvHowToPage = lazy(() => import('./pages/guide/AtsCvHowToPage').then(m => ({ default: m.AtsCvHowToPage })));
 const CoverLetterExamplesPage = lazy(() => import('./pages/guide/CoverLetterExamplesPage').then(m => ({ default: m.CoverLetterExamplesPage })));
 const CvBuilderPage = lazy(() => import('./pages/cvBuilder/CvBuilderPage').then(m => ({ default: m.CvBuilderPage })));
+const CvTemplatesPage = lazy(() => import('./pages/cvTemplates/CvTemplatesPage').then(m => ({ default: m.CvTemplatesPage })));
+const CvTemplatePage = lazy(() => import('./pages/cvTemplates/CvTemplatePage').then(m => ({ default: m.CvTemplatePage })));
 const MatchPage = lazy(() => import('./pages/match/MatchPage').then(m => ({ default: m.MatchPage })));
 const CvFixPage = lazy(() => import('./pages/cvFix/CvFixPage').then(m => ({ default: m.CvFixPage })));
 const TryPage = lazy(() => import('./pages/try/TryPage').then(m => ({ default: m.TryPage })));
@@ -96,6 +98,8 @@ function App() {
             {/* Turkish only, so it has no /en twin. See TURKISH_ONLY_PATHS. */}
             <Route path="/on-yazi-ornekleri" element={<CoverLetterExamplesPage />} />
             <Route path="/cv-olustur" element={<CvBuilderPage />} />
+            <Route path="/cv-sablonlari" element={<CvTemplatesPage />} />
+            <Route path="/cv-sablonlari/:slug" element={<CvTemplatePage />} />
             <Route path="/try" element={<TryPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
