@@ -10,6 +10,7 @@ import { useLocalizedNav } from '../../hooks/useLocalizedNav';
 import { localizedUrl } from '../../i18n/routes';
 import { exampleParagraphs, type GuideSection } from '../../content/atsGuide';
 import { COVER_LETTER_PAGE } from '../../content/coverLetterExamples';
+import { CV_BUILDER_LINK, CV_TEMPLATES_PAGE } from '../../content/cvTemplates';
 import { DeveloperCredit } from '../../components/ui/DeveloperCredit';
 import { articleSchema } from '../../seo/articleSchema';
 
@@ -243,7 +244,11 @@ export function ArticlePage({ path, ns, copy, contentLang, ctaPath = '/try', slu
             <a href={href('/ats-uyumlu-cv-nasil-hazirlanir')} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('home.nav.atsCvHowTo')}</a>
             {/* Turkish only, so linked only from the Turkish tree. */}
             {lang === 'tr' && (
-              <a href="/on-yazi-ornekleri" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{COVER_LETTER_PAGE.title}</a>
+              <>
+                <a href="/on-yazi-ornekleri" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{COVER_LETTER_PAGE.title}</a>
+                <a href="/cv-sablonlari" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{CV_TEMPLATES_PAGE.title}</a>
+                <a href="/cv-olustur" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{CV_BUILDER_LINK}</a>
+              </>
             )}
             <a href={href('/privacy')} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('common.privacy')}</a>
             <a href={href('/terms')} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('common.terms')}</a>

@@ -32,7 +32,7 @@ import { ATS_GUIDE_EXTRA, exampleParagraphs, type GuideSection } from '../src/co
 import { ATS_CV_HOWTO } from '../src/content/atsCvHowTo';
 import { COVER_LETTER_PAGE, COVER_LETTER_EXAMPLES } from '../src/content/coverLetterExamples';
 import {
-  CV_BUILDER_PAGE, CV_BUILDER_PATH, CV_TEMPLATES_PAGE, CV_TEMPLATES_PATH, CV_TEMPLATES_SECTIONS, CV_TEMPLATE_PAGES,
+  CV_BUILDER_LINK, CV_BUILDER_PAGE, CV_BUILDER_PATH, CV_TEMPLATES_PAGE, CV_TEMPLATES_PATH, CV_TEMPLATES_SECTIONS, CV_TEMPLATE_PAGES,
   CV_TEMPLATE_PATHS, TEMPLATE_PAGE_COPY, templatePagePath, templatePageSections, templatePageTitle,
 } from '../src/content/cvTemplates';
 import { DEVELOPER_NAME, DEVELOPER_URL } from '../src/constants/developer';
@@ -143,7 +143,13 @@ function navHtml(b: Bundle, lang: UrlLanguage, self: string): string {
     ['/how-ats-works', b.home.nav.howAts],
     ['/ats-uyumlu-cv-nasil-hazirlanir', b.home.nav.atsCvHowTo],
     // Turkish only, so it is only ever a hop inside the Turkish tree.
-    ...(lang === 'tr' ? [['/on-yazi-ornekleri', COVER_LETTER_PAGE.title] as [string, string]] : []),
+    ...(lang === 'tr'
+      ? ([
+          ['/on-yazi-ornekleri', COVER_LETTER_PAGE.title],
+          [CV_TEMPLATES_PATH, CV_TEMPLATES_PAGE.title],
+          [CV_BUILDER_PATH, CV_BUILDER_LINK],
+        ] as [string, string][])
+      : []),
     ['/pricing', b.packs.title],
     ['/about', b.home.nav.about],
     ['/privacy', b.common.privacy],

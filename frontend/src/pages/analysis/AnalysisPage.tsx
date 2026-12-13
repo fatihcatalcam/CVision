@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { loadDraft } from '../../components/cvBuilder/draft';
 import toast from 'react-hot-toast';
 import {
   ArrowLeft, Zap, FileText,
@@ -216,6 +217,9 @@ export function AnalysisPage() {
   const uiLang = (i18n.language ?? '').split('-')[0];
   const guideLang: UrlLanguage | null = uiLang === 'tr' || uiLang === 'en' ? uiLang : null;
   const { refreshUser } = useAuth();
+  // Someone who came here from the CV builder still has their draft in this
+  // browser; the report is where they decide what to change in it.
+  const [hasBuilderDraft] = useState(() => loadDraft() !== null);
   const [data, setData] = useState<AnalysisData | null>(null);
   const [isNewAnalysis, setIsNewAnalysis] = useState(false);
   const [loadingMsg, setLoadingMsg] = useState(() => t('analysis.loadingInit'));
@@ -485,6 +489,11 @@ export function AnalysisPage() {
 
           {/* The paid fix, built from this report's own problems. */}
           {id && <CvFixOffer cvId={id} onOutOfCredits={handleOutOfCredits} points={fixPoints(data!.ai_suggestions)} />}
+          {hasBuilderDraft && (
+            <Link to="/cv-olustur" className="inline-block text-sm font-medium underline text-[#1B3A6B] dark:text-[#4a7dd1]">
+              {t('cvBuilder.backToBuilder')}
+            </Link>
+          )}
 
           {/* Secondary next steps. A match result opens in place below them. */}
           <div>

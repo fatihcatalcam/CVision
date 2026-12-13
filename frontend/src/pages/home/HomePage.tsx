@@ -13,6 +13,7 @@ import { useSeo } from '../../hooks/useSeo';
 import { useLocalizedNav } from '../../hooks/useLocalizedNav';
 import { DeveloperCredit } from '../../components/ui/DeveloperCredit';
 import { COVER_LETTER_PAGE } from '../../content/coverLetterExamples';
+import { CV_BUILDER_LINK, CV_TEMPLATES_PAGE } from '../../content/cvTemplates';
 
 export function HomePage() {
   const { t, i18n } = useTranslation();
@@ -289,7 +290,11 @@ export function HomePage() {
             <a href={href('/ats-uyumlu-cv-nasil-hazirlanir')} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('home.nav.atsCvHowTo')}</a>
             {/* Turkish only, so linked only from the Turkish tree. */}
             {lang === 'tr' && (
-              <a href="/on-yazi-ornekleri" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{COVER_LETTER_PAGE.title}</a>
+              <>
+                <a href="/on-yazi-ornekleri" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{COVER_LETTER_PAGE.title}</a>
+                <a href="/cv-sablonlari" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{CV_TEMPLATES_PAGE.title}</a>
+                <a href="/cv-olustur" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{CV_BUILDER_LINK}</a>
+              </>
             )}
             <a href={href('/pricing')} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('packs.title')}</a>
             <a href={href('/privacy')} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('common.privacy')}</a>

@@ -19,6 +19,9 @@ import type { GuideSection } from './atsGuide';
 export const CV_BUILDER_PATH = '/cv-olustur';
 export const CV_TEMPLATES_PATH = '/cv-sablonlari';
 
+/** The builder's name in links: footers and the prerendered nav. */
+export const CV_BUILDER_LINK = 'Ücretsiz CV oluştur';
+
 export const CV_BUILDER_PAGE = {
   metaTitle: 'Ücretsiz CV Oluştur: ATS Uyumlu 9 Şablon, PDF İndir | CVision',
   metaDescription:

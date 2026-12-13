@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { turkishOnlyRoutes, guideFaqJsonLd, sitemapXml } from './prerender';
+import fs from 'node:fs';
+import path from 'node:path';
+import { buildPage, routesFor, turkishOnlyRoutes, guideFaqJsonLd, sitemapXml } from './prerender';
 import { TURKISH_ONLY_PATHS } from '../src/i18n/routes';
 import {
   CV_BUILDER_PAGE, CV_TEMPLATES_PAGE, CV_TEMPLATE_PAGES, CV_TEMPLATE_PATHS, templatePagePath,
@@ -48,5 +50,16 @@ describe('CV builder and template pages, prerendered', () => {
       expect(entry![0]).not.toContain('hreflang');
       expect(entry![0]).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
     }
+  });
+});
+
+describe('ways in to the builder and the templates', () => {
+  it('home links to the builder and the templates, in the Turkish tree only', () => {
+    const template = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
+    const home = (lang: 'tr' | 'en') => buildPage(template, routesFor(lang)[0], lang);
+    expect(home('tr')).toContain('<a href="/cv-sablonlari">');
+    expect(home('tr')).toContain('<a href="/cv-olustur">');
+    expect(home('en')).not.toContain('cv-sablonlari');
+    expect(home('en')).not.toContain('cv-olustur');
   });
 });

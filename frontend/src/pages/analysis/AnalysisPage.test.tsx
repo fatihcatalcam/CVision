@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AnalysisPage } from './AnalysisPage';
 import { onOutOfCredits } from '../../utils/outOfCredits';
+import { emptyDocument, saveDraft } from '../../components/cvBuilder/draft';
 
 /**
  * The unlock flow: the most expensive screen in the product to get wrong.
@@ -317,5 +318,22 @@ describe('AnalysisPage report types', () => {
     renderPage();
     await screen.findByRole('tab', { name: /report.tabs.issues/ });
     expect(screen.queryByRole('tab', { name: 'report.tabs.xray' })).toBeNull();
+  });
+});
+
+describe('AnalysisPage and the CV builder', () => {
+  it('analysis page offers the way back to the builder only when a draft exists', async () => {
+    findCvFixForCv.mockResolvedValue(null);
+    localStorage.clear();
+    const { unmount } = renderPage();
+    await screen.findByRole('button', { name: 'cvFix.entry.cta:3' }, { timeout: 4000 });
+    expect(screen.queryByRole('link', { name: 'cvBuilder.backToBuilder' })).toBeNull();
+    unmount();
+
+    saveDraft({ doc: emptyDocument(), template: 'klasik', lang: 'tr', photo: null });
+    renderPage();
+    const link = await screen.findByRole('link', { name: 'cvBuilder.backToBuilder' }, { timeout: 4000 });
+    expect(link.getAttribute('href')).toBe('/cv-olustur');
+    localStorage.clear();
   });
 });

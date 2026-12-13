@@ -61,11 +61,15 @@ you buy credits once and spend them as you need them.
 - AI cover-letter generation: a tailored cover letter from a CV and a job
   description.
 - Fixed CV: after an analysis, the CV is rewritten into an ATS-friendly,
-  single-column template (three to choose from), fixing what the report found.
+  single-column template (nine to choose from), fixing what the report found.
   The person approves or dismisses each change, answers a few short questions
   about missing details (never asked for numbers), edits anything by hand, and
   downloads a text-based PDF. Nothing that is not in the CV or in the person's
   own answers is added.
+- Free CV builder (Turkish page, /cv-olustur): fill in a CV in the browser, pick
+  one of the same nine ATS-friendly single-column templates, preview it, and
+  download a text-based PDF with a free account. The draft stays in the
+  browser. Template gallery: /cv-sablonlari.
 
 ## Key facts
 

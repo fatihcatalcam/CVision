@@ -903,6 +903,7 @@ const en = {
     langLabel: "CV language",
     langTr: "Turkish",
     langEn: "English",
+    backToBuilder: "Back to the CV builder",
   },
   cvFix: {
     points: {

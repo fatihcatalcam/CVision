@@ -900,6 +900,7 @@ const es = {
     langLabel: "Idioma del CV",
     langTr: "Turco",
     langEn: "Inglés",
+    backToBuilder: "Volver al creador de CV",
   },
   cvFix: {
     points: {

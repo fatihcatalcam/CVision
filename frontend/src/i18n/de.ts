@@ -900,6 +900,7 @@ const de = {
     langLabel: "Sprache des Lebenslaufs",
     langTr: "Türkisch",
     langEn: "Englisch",
+    backToBuilder: "Zurück zum Lebenslauf-Editor",
   },
   cvFix: {
     points: {
