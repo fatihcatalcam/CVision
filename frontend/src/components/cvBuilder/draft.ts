@@ -38,11 +38,20 @@ export function emptyDocument(): ResumeDocument {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
-const list = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/**
+ * Each list item rebuilt field by field. The form and both templates walk
+ * these (bullets.map, items.join), so an item with a field missing - from an
+ * older draft or a hand edit - would crash the page on every visit.
+ */
+function items<T>(v: unknown, read: (o: Record<string, unknown>, i: number) => T): T[] {
+  return Array.isArray(v) ? v.filter(isObject).map(read) : [];
+}
+const idOr = (o: Record<string, unknown>, prefix: string, i: number) => str(o.id) || `${prefix}_${i}`;
 
 function readDocument(raw: unknown): ResumeDocument {
-  const base = emptyDocument();
-  if (!isObject(raw)) return base;
+  if (!isObject(raw)) return emptyDocument();
   const c = isObject(raw.contact) ? raw.contact : {};
   return {
     contact: {
@@ -51,16 +60,24 @@ function readDocument(raw: unknown): ResumeDocument {
       email: str(c.email),
       phone: str(c.phone),
       location: str(c.location),
-      links: list(c.links),
+      links: items(c.links, (o) => ({ label: str(o.label), url: str(o.url) })),
     },
     summary: str(raw.summary),
-    experience: list(raw.experience),
-    education: list(raw.education),
-    skills: list(raw.skills),
-    projects: list(raw.projects),
-    languages: list(raw.languages),
-    certificates: list(raw.certificates),
-    other: list(raw.other),
+    experience: items(raw.experience, (o, i) => ({
+      id: idOr(o, 'exp', i), title: str(o.title), company: str(o.company), location: str(o.location),
+      start: str(o.start), end: str(o.end), current: o.current === true, bullets: strings(o.bullets),
+    })),
+    education: items(raw.education, (o, i) => ({
+      id: idOr(o, 'edu', i), degree: str(o.degree), school: str(o.school), location: str(o.location),
+      start: str(o.start), end: str(o.end), details: str(o.details),
+    })),
+    skills: items(raw.skills, (o) => ({ group: str(o.group), items: strings(o.items) })),
+    projects: items(raw.projects, (o, i) => ({
+      id: idOr(o, 'prj', i), name: str(o.name), link: str(o.link), tech: str(o.tech), bullets: strings(o.bullets),
+    })),
+    languages: items(raw.languages, (o) => ({ name: str(o.name), level: str(o.level) })),
+    certificates: items(raw.certificates, (o) => ({ name: str(o.name), issuer: str(o.issuer), date: str(o.date) })),
+    other: items(raw.other, (o) => ({ heading: str(o.heading), items: strings(o.items) })),
   };
 }
 

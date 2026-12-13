@@ -888,6 +888,7 @@ const es = {
     viewDetails: 'Ver detalles',
   },
   cvBuilder: {
+    failed: "No se pudo generar el PDF. Recarga la página e inténtalo de nuevo; tu borrador está guardado.",
     home: "Inicio",
     title: "Crea tu CV gratis",
     intro: "Rellena tus datos, elige una de las 9 plantillas compatibles con ATS y descarga el PDF. No necesitas cuenta para rellenar y previsualizar.",

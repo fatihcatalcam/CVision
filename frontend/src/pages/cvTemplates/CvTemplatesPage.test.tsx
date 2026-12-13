@@ -42,6 +42,7 @@ describe('CV template pages', () => {
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
     for (const page of CV_TEMPLATE_PAGES.filter((p) => p.id !== 'kart')) expect(hrefs).toContain(templatePagePath(page.id));
     expect(hrefs).toContain('/ats-uyumlu-cv-nasil-hazirlanir');
+    expect(screen.getByRole('link', { name: /Tüm şablonlar/ }).getAttribute('href')).toBe('/cv-sablonlari');
   });
 
   it('an unknown template page goes to the gallery', () => {

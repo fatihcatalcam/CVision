@@ -888,6 +888,7 @@ const de = {
     viewDetails: 'Details anzeigen',
   },
   cvBuilder: {
+    failed: "Das PDF konnte nicht erstellt werden. Lade die Seite neu und versuche es noch einmal; dein Entwurf ist gespeichert.",
     home: "Startseite",
     title: "Lebenslauf kostenlos erstellen",
     intro: "Daten eingeben, eine von 9 ATS-freundlichen Vorlagen wählen und als PDF herunterladen. Zum Ausfüllen und für die Vorschau brauchst du kein Konto.",

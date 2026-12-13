@@ -185,3 +185,24 @@ describe('Dashboard from the CV builder', () => {
     expect(await screen.findByText('built_CV.pdf')).toBeInTheDocument();
   });
 });
+
+describe('Dashboard with a built CV on the first run', () => {
+  function Where() {
+    const loc = useLocation();
+    return <span data-testid="state">{JSON.stringify(loc.state ?? null)}</span>;
+  }
+
+  it('shows it once, in the first-run uploader, and forgets it so Back does not bring it back', async () => {
+    const built = new File(['%PDF'], 'built_CV.pdf', { type: 'application/pdf' });
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/dashboard', state: { builtCv: built } }]}>
+        <DashboardPage />
+        <Where />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('dashboard.firstRun.title')).toBeInTheDocument();
+    expect(screen.getAllByText('built_CV.pdf')).toHaveLength(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('state').textContent).toBe('null'));
+  });
+});

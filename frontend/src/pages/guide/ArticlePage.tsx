@@ -54,6 +54,8 @@ export type ArticlePageProps = {
   contentLang?: string;
   /** Where the call to action goes: a page id or an app route. */
   ctaPath?: string;
+  /** Where the header's back link goes. */
+  backPath?: string;
   /** Value for the JSON-LD data-page attribute, so the tag is identifiable. */
   slug: string;
   /** Long-form sections by language. Absent for a language means none render. */
@@ -123,7 +125,7 @@ export function GuideSections({ sections }: { sections: GuideSection[] }) {
   );
 }
 
-export function ArticlePage({ path, ns, copy, contentLang, ctaPath = '/try', slug, content, children, intro }: ArticlePageProps) {
+export function ArticlePage({ path, ns, copy, contentLang, ctaPath = '/try', backPath = '/', slug, content, children, intro }: ArticlePageProps) {
   const { t, i18n } = useTranslation();
   const { href, go, lang } = useLocalizedNav();
 
@@ -183,8 +185,8 @@ export function ArticlePage({ path, ns, copy, contentLang, ctaPath = '/try', slu
         style={{ background: 'color-mix(in srgb, var(--color-background) 95%, transparent)' }}>
         <div className="max-w-3xl mx-auto px-6 h-14 flex items-center justify-between">
           <a
-            href={href('/')}
-            onClick={(e) => { e.preventDefault(); go('/'); }}
+            href={href(backPath)}
+            onClick={(e) => { e.preventDefault(); go(backPath); }}
             className="flex items-center gap-1.5 text-sm text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { builtCvFrom } from '../../components/cvBuilder/handoff';
+import { useNavigate } from 'react-router-dom';
+import { useBuiltCv } from '../../components/cvBuilder/handoff';
 import { useTranslation } from 'react-i18next';
 import { Lock, ArrowRight, Sparkles, Check, ScanSearch } from 'lucide-react';
 import api from '../../services/api';
@@ -46,7 +46,7 @@ function scoreColor(value: number) {
 export function TryPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const builtCv = builtCvFrom(useLocation().state);
+  const builtCv = useBuiltCv();
   const { go } = useLocalizedNav();
   const [phase, setPhase] = useState<Phase>('upload');
   const [result, setResult] = useState<AnonResult | null>(null);

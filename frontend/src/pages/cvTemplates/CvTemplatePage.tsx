@@ -31,6 +31,7 @@ export function CvTemplatePage() {
       }}
       contentLang="tr"
       ctaPath={build}
+      backPath={CV_TEMPLATES_PATH}
       slug={`cv-template-${page.id}`}
       content={{ tr: templatePageSections(page) }}
       intro={page.intro}

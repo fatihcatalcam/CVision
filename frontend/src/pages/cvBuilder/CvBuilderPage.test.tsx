@@ -15,6 +15,9 @@ vi.mock('../../components/cvFix/downloadPdf', () => ({
   pdfFileName: (n: string) => `${n}_CV.pdf`,
 }));
 
+const toastError = vi.fn();
+vi.mock('react-hot-toast', () => ({ default: { error: (...a: unknown[]) => toastError(...a) } }));
+
 const track = vi.fn();
 vi.mock('../../utils/track', () => ({ track: (...a: unknown[]) => track(...a) }));
 
@@ -147,6 +150,25 @@ describe('CvBuilderPage', () => {
     uiLanguage = 'de';
     open();
     expect(lastPreview().lang).toBe('en');
+  });
+
+  it('says so when the PDF cannot be made', async () => {
+    signedIn = true;
+    withName();
+    downloadPdf.mockRejectedValueOnce(new Error('chunk failed'));
+    open();
+    await userEvent.click(screen.getByRole('button', { name: /cvBuilder.download/ }));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('cvBuilder.failed'));
+    expect(screen.getByRole('button', { name: /cvBuilder.download/ })).not.toBeDisabled();
+  });
+
+  it('says so when the PDF for analysis cannot be made', async () => {
+    withName();
+    renderPdfFile.mockRejectedValueOnce(new Error('font failed'));
+    open();
+    await userEvent.click(screen.getByRole('button', { name: /cvBuilder.analyse/ }));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('cvBuilder.failed'));
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('has a way back to the home page', () => {

@@ -888,6 +888,7 @@ const fr = {
     viewDetails: 'Voir les détails',
   },
   cvBuilder: {
+    failed: "Le PDF n'a pas pu être créé. Rechargez la page et réessayez ; votre brouillon est enregistré.",
     home: "Accueil",
     title: "Créer un CV gratuitement",
     intro: "Saisissez vos informations, choisissez l'un des 9 modèles compatibles ATS et téléchargez le PDF. Aucun compte n'est nécessaire pour remplir et prévisualiser.",

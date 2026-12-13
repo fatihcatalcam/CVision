@@ -137,3 +137,19 @@ describe('TryPage from the CV builder', () => {
     expect(screen.getByText('handed:built.pdf')).toBeInTheDocument();
   });
 });
+
+describe('TryPage forgets a built CV once it has it', () => {
+  it('clears it from history so a reload or Back does not hand it over again', async () => {
+    const built = new File(['%PDF'], 'built.pdf', { type: 'application/pdf' });
+    // navigate is mocked in this file: the page asks to replace the entry
+    // with one that carries no state.
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/try', state: { builtCv: built } }]}>
+        <TryPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('handed:built.pdf')).toBeInTheDocument();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/try', { replace: true, state: null }));
+    expect(screen.getByText('handed:built.pdf')).toBeInTheDocument();
+  });
+});

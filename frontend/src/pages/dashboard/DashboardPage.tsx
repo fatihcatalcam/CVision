@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { builtCvFrom } from '../../components/cvBuilder/handoff';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useBuiltCv } from '../../components/cvBuilder/handoff';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
@@ -82,8 +82,8 @@ export function DashboardPage() {
   // button that landed on the plain dashboard would make them hunt for it.
   // A PDF from the CV builder arrives ready to upload: in the first-run
   // uploader, or in the dialog opened straight away for everyone else.
-  const builtCv = builtCvFrom(useLocation().state);
-  const [showUploadModal, setShowUploadModal] = useState(() => searchParams.get('upload') === '1' || builtCv !== undefined);
+  const builtCv = useBuiltCv();
+  const [showUploadModal, setShowUploadModal] = useState(() => searchParams.get('upload') === '1');
 
   // Consume the flag, so a reload or Back does not keep reopening the dialog.
   useEffect(() => {
@@ -123,6 +123,14 @@ export function DashboardPage() {
   }
 
   const hasAnalyses = !!(summary && summary.total_analyses > 0);
+  // Someone with analyses has no inline uploader, so the built PDF opens the
+  // dialog; a first-run user already sees it in the uploader on the page.
+  const builtCvShown = useRef(false);
+  useEffect(() => {
+    if (!builtCv || builtCvShown.current || isLoading) return;
+    builtCvShown.current = true;
+    if (hasAnalyses) setShowUploadModal(true);
+  }, [builtCv, hasAnalyses, isLoading]);
 
   return (
     <div className="min-h-screen flex flex-col">

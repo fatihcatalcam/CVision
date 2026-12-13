@@ -905,6 +905,7 @@ const tr = {
     viewDetails: 'Detayları Gör',
   },
   cvBuilder: {
+    failed: "PDF hazırlanamadı. Sayfayı yenileyip tekrar dener misin? Taslağın kayıtlı.",
     home: "Ana sayfa",
     title: "Ücretsiz CV oluştur",
     intro: "Bilgilerini gir, 9 ATS uyumlu şablondan birini seç, PDF olarak indir. Doldurmak ve önizlemek için hesap gerekmez.",

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Download, Eye, Loader2, ScanSearch, X } from 'lucide-react';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import toast from 'react-hot-toast';
 import { TEMPLATE_IDS, type ResumeDocument, type TemplateId } from '../../services/cvFixApi';
 import { ContentTab } from '../../components/cvFix/ContentTab';
 import { DesignTab } from '../../components/cvFix/DesignTab';
@@ -96,6 +97,9 @@ export function CvBuilderPage() {
       const f = await fitToOnePage(doc, template, lang, photo);
       await downloadPdf(doc, template, lang, f.fit, photo);
       track('builder_download', { template });
+    } catch {
+      // A lazy PDF chunk gone after a deploy, or a font that would not load.
+      toast.error(t('cvBuilder.failed'));
     } finally {
       setBusy(null);
     }
@@ -107,6 +111,8 @@ export function CvBuilderPage() {
       track('builder_analyze', { signed_in: isAuthenticated });
       const file = await renderPdfFile(doc, template, lang, fit, photo);
       navigate(isAuthenticated ? '/dashboard' : '/try', { state: { builtCv: file } });
+    } catch {
+      toast.error(t('cvBuilder.failed'));
     } finally {
       setBusy(null);
     }

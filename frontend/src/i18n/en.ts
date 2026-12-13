@@ -891,6 +891,7 @@ const en = {
     viewDetails: 'View Details',
   },
   cvBuilder: {
+    failed: "The PDF could not be made. Please reload the page and try again; your draft is saved.",
     home: "Home",
     title: "Free CV builder",
     intro: "Fill in your details, pick one of 9 ATS-friendly templates and download a PDF. No account needed to fill in and preview.",
