@@ -322,6 +322,11 @@ const tr = {
     },
 
 
+    checkout: {
+      title: "Ödeme",
+      secure: "Kart bilgilerin doğrudan PayTR'ye gider; bizim sunucularımıza ulaşmaz.",
+      back: "Paketlere dön",
+    },
     success: {
       title: 'Ödemen alındı',
       body: 'Kredilerin hesabına eklendi. Süresi dolmaz, istediğin zaman harcarsın.',

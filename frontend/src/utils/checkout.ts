@@ -3,7 +3,7 @@ import type { CreditPack } from '../hooks/useCreditPacks';
 import { track, packItem } from './track';
 
 /**
- * Opening Lemon Squeezy's checkout for one pack, from wherever Buy was pressed.
+ * Opening the checkout for one pack, from wherever Buy was pressed.
  *
  * The pricing page and the out-of-credits dialog both sell packs; one function
  * keeps them from drifting on the parts that matter - the endpoint, the
@@ -27,7 +27,11 @@ export type CheckoutSource = 'pricing' | 'out_of_credits';
  * the page is already navigating away.
  */
 export async function startCheckout(pack: CreditPack, source: CheckoutSource): Promise<void> {
-  const res = await api.post('/payment/lemon/create-checkout', { variant_id: pack.variant_id });
+  // One endpoint whichever company sells (Lemon Squeezy now, PayTR next);
+  // the backend decides. The language is for PayTR's form, which offers
+  // Turkish and English only.
+  const lang = document.documentElement.lang === 'tr' ? 'tr' : 'en';
+  const res = await api.post('/payment/checkout', { variant_id: pack.variant_id, lang });
 
   track('begin_checkout', {
     currency: pack.currency ?? undefined,
@@ -36,8 +40,8 @@ export async function startCheckout(pack: CreditPack, source: CheckoutSource): P
     source,
   });
 
-  // Lemon sends the buyer back to /payment/success in this same tab, with no
-  // order details in the URL. What they bought is remembered here instead.
+  // The seller sends the buyer back to /payment/success in this same tab, with
+  // no order details in the URL. What they bought is remembered here instead.
   try {
     const pending: Pending = {
       variant_id: pack.variant_id,

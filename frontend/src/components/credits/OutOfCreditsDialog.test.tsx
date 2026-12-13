@@ -113,7 +113,7 @@ describe('OutOfCreditsDialog', () => {
     expect(buy.textContent).toMatch(/29[.,]99/);
     await userEvent.click(buy);
 
-    expect(post).toHaveBeenCalledWith('/payment/lemon/create-checkout', { variant_id: 'small' });
+    expect(post).toHaveBeenCalledWith('/payment/checkout', expect.objectContaining({ variant_id: 'small' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://cvision.lemonsqueezy.com/checkout/x'));
     expect(navigate).not.toHaveBeenCalled();
     // Counted as a checkout started from here, not from the pricing page.
@@ -215,7 +215,7 @@ describe('OutOfCreditsDialog packs', () => {
     await refuse(3, 'cv_fix');
     await userEvent.click((await screen.findAllByRole('radio'))[2]);
     await userEvent.click(screen.getByRole('button', { name: /credits\.offer\.pay/ }));
-    expect(post).toHaveBeenCalledWith('/payment/lemon/create-checkout', { variant_id: 'p30' });
+    expect(post).toHaveBeenCalledWith('/payment/checkout', expect.objectContaining({ variant_id: 'p30' }));
   });
 
   it('keeps the packs that do not fit one click away', async () => {

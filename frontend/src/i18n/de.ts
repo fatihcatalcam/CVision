@@ -322,6 +322,11 @@ const de = {
     },
 
 
+    checkout: {
+      title: "Zahlung",
+      secure: "Deine Kartendaten gehen direkt an PayTR und erreichen nie unsere Server.",
+      back: "Zurück zu den Paketen",
+    },
     success: {
       title: 'Zahlung erhalten',
       body: 'Deine Credits sind auf deinem Konto. Sie verfallen nicht - gib sie aus, wann du willst.',

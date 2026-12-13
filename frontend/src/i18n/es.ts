@@ -322,6 +322,11 @@ const es = {
     },
 
 
+    checkout: {
+      title: "Pago",
+      secure: "Los datos de tu tarjeta van directamente a PayTR y nunca llegan a nuestros servidores.",
+      back: "Volver a los paquetes",
+    },
     success: {
       title: 'Pago recibido',
       body: 'Tus créditos están en tu cuenta. No caducan: úsalos cuando quieras.',

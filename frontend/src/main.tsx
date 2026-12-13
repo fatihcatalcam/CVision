@@ -7,6 +7,7 @@ import * as Sentry from '@sentry/react'
 import './i18n'
 import './index.css'
 import App from './App.tsx'
+import { breakOutOfPaymentFrame } from './utils/frameBreakout'
 
 // Error tracking — no-op unless VITE_SENTRY_DSN is set (production only)
 if (import.meta.env.VITE_SENTRY_DSN) {
@@ -16,7 +17,9 @@ if (import.meta.env.VITE_SENTRY_DSN) {
   })
 }
 
-createRoot(document.getElementById('root')!).render(
+// A PayTR payment ending inside its iframe: send the whole tab to the result
+// page instead of rendering the app a second time in the frame.
+if (!breakOutOfPaymentFrame()) createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <>
       <App />

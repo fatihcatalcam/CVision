@@ -322,6 +322,11 @@ const fr = {
     },
 
 
+    checkout: {
+      title: "Paiement",
+      secure: "Tes données de carte vont directement à PayTR et n'atteignent jamais nos serveurs.",
+      back: "Retour aux packs",
+    },
     success: {
       title: 'Paiement reçu',
       body: 'Vos crédits sont sur votre compte. Ils n\'expirent pas : dépensez-les quand vous voulez.',

@@ -322,6 +322,11 @@ const en = {
     },
 
 
+    checkout: {
+      title: "Payment",
+      secure: "Your card details go straight to PayTR and never reach our servers.",
+      back: "Back to packs",
+    },
     success: {
       title: 'Payment received',
       body: 'Your credits are in your account. They never expire - spend them whenever.',

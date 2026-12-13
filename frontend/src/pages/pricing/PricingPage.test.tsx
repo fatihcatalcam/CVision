@@ -110,9 +110,9 @@ describe('PricingPage', () => {
     await userEvent.click(buttons[1]);
 
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/payment/lemon/create-checkout', {
+      expect(post).toHaveBeenCalledWith('/payment/checkout', expect.objectContaining({
         variant_id: '222',
-      }),
+      })),
     );
   });
 

@@ -35,7 +35,7 @@ describe('startCheckout', () => {
 
     await startCheckout(PACK, 'pricing');
 
-    expect(post).toHaveBeenCalledWith('/payment/lemon/create-checkout', { variant_id: 'small' });
+    expect(post).toHaveBeenCalledWith('/payment/checkout', expect.objectContaining({ variant_id: 'small' }));
     expect(assign).toHaveBeenCalledWith('https://lemon/checkout');
     const [, name, params] = gtag.mock.calls[0];
     expect(name).toBe('begin_checkout');
@@ -108,5 +108,26 @@ describe('takeReturnPath', () => {
     expect(takeReturnPath()).toBeNull();
     sessionStorage.setItem('cvision_return_to', '/\\evil.example/x');
     expect(takeReturnPath()).toBeNull();
+  });
+});
+
+describe('startCheckout language', () => {
+  it('asks for the payment page in the language the site is shown in', async () => {
+    post.mockResolvedValue({ data: { checkoutUrl: '/payment/checkout/tok' } });
+    document.documentElement.lang = 'tr';
+
+    await startCheckout(PACK, 'pricing');
+
+    expect(post).toHaveBeenCalledWith('/payment/checkout', { variant_id: 'small', lang: 'tr' });
+    expect(assign).toHaveBeenCalledWith('/payment/checkout/tok');
+  });
+
+  it('falls back to English for every other language', async () => {
+    post.mockResolvedValue({ data: { checkoutUrl: '/payment/checkout/tok' } });
+    document.documentElement.lang = 'de';
+
+    await startCheckout(PACK, 'pricing');
+
+    expect(post).toHaveBeenCalledWith('/payment/checkout', { variant_id: 'small', lang: 'en' });
   });
 });

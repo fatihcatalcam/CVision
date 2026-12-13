@@ -24,6 +24,7 @@ const AdminPage = lazy(() => import('./pages/admin/AdminPage').then(m => ({ defa
 const PricingPage = lazy(() => import('./pages/pricing/PricingPage').then(m => ({ default: m.PricingPage })));
 const SuccessPage = lazy(() => import('./pages/payment/SuccessPage').then(m => ({ default: m.SuccessPage })));
 const CancelPage = lazy(() => import('./pages/payment/CancelPage').then(m => ({ default: m.CancelPage })));
+const CheckoutPage = lazy(() => import('./pages/payment/CheckoutPage').then(m => ({ default: m.CheckoutPage })));
 const HistoryPage = lazy(() => import('./pages/history/HistoryPage').then(m => ({ default: m.HistoryPage })));
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const PrivacyPage = lazy(() => import('./pages/legal/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
@@ -73,6 +74,10 @@ function App() {
               <Route path="/match" element={<MatchPage />} />
               <Route path="/cv-fix/:id" element={<CvFixPage />} />
             </Route>
+
+            {/* PayTR's payment form. Public: the token is the credential, and
+                PayTR's own page asks for nothing of ours. */}
+            <Route path="/payment/checkout/:token" element={<CheckoutPage />} />
 
             <Route path="/" element={<HomePage />} />
             {/* Public on purpose. It used to sit inside ProtectedRoute, so
