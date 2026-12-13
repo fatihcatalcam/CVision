@@ -13,7 +13,7 @@ import { useSeo } from '../../hooks/useSeo';
 import { useLocalizedNav } from '../../hooks/useLocalizedNav';
 import { DeveloperCredit } from '../../components/ui/DeveloperCredit';
 import { COVER_LETTER_PAGE } from '../../content/coverLetterExamples';
-import { CV_BUILDER_LINK, CV_TEMPLATES_PAGE } from '../../content/cvTemplates';
+import { CV_BUILDER_HERO, CV_BUILDER_LINK, CV_BUILDER_NAV, CV_TEMPLATES_NAV, CV_TEMPLATES_PAGE } from '../../content/cvTemplates';
 
 export function HomePage() {
   const { t, i18n } = useTranslation();
@@ -47,7 +47,17 @@ export function HomePage() {
           >
             CVision
           </button>
-          <nav className="hidden md:flex items-center gap-6 text-sm" style={{ color: 'var(--color-muted)' }}>
+          {/* lg, not md: with the builder and the templates in it the menu no
+              longer fits beside the buttons on a tablet; the phone menu takes over. */}
+          <nav className="hidden lg:flex items-center gap-6 text-sm" style={{ color: 'var(--color-muted)' }}>
+            {/* Turkish only: the pages exist only there. They were in the
+                footer alone, where nobody found them. */}
+            {lang === 'tr' && (
+              <>
+                <a href="/cv-olustur" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{CV_BUILDER_NAV}</a>
+                <a href="/cv-sablonlari" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{CV_TEMPLATES_NAV}</a>
+              </>
+            )}
             <a href="#how-it-works" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('home.nav.howItWorks')}</a>
             <a href="#features" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('home.nav.features')}</a>
             <a href="#faq" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('home.nav.faq')}</a>
@@ -71,7 +81,7 @@ export function HomePage() {
             )}
             <button
               onClick={() => setMobileNavOpen(o => !o)}
-              className="md:hidden flex items-center justify-center w-8 h-8 rounded-lg text-[#6B6A65] dark:text-[#908d89] hover:bg-[#F7F6F3] dark:hover:bg-white/[0.06] transition-colors"
+              className="lg:hidden flex items-center justify-center w-8 h-8 rounded-lg text-[#6B6A65] dark:text-[#908d89] hover:bg-[#F7F6F3] dark:hover:bg-white/[0.06] transition-colors"
               aria-label="Menu"
               aria-expanded={mobileNavOpen}
             >
@@ -81,8 +91,14 @@ export function HomePage() {
         </div>
 
         {/* Mobile nav panel */}
-        <Collapse open={mobileNavOpen} className="md:hidden">
+        <Collapse open={mobileNavOpen} className="lg:hidden">
           <nav className="border-t px-6 py-4 flex flex-col gap-4 text-sm" style={{ borderColor: 'var(--color-card-border)', color: 'var(--color-muted)', background: 'var(--color-background)' }}>
+            {lang === 'tr' && (
+              <>
+                <a href="/cv-olustur" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{CV_BUILDER_NAV}</a>
+                <a href="/cv-sablonlari" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{CV_TEMPLATES_NAV}</a>
+              </>
+            )}
             <a href="#how-it-works" onClick={() => setMobileNavOpen(false)} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('home.nav.howItWorks')}</a>
             <a href="#features" onClick={() => setMobileNavOpen(false)} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('home.nav.features')}</a>
             <a href="#faq" onClick={() => setMobileNavOpen(false)} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('home.nav.faq')}</a>
@@ -122,6 +138,15 @@ export function HomePage() {
                 </>
               )}
             </div>
+            {lang === 'tr' && (
+              <p className="mt-5 text-sm" style={{ color: 'var(--color-muted)' }}>
+                {CV_BUILDER_HERO.lead}{' '}
+                <a href="/cv-olustur" className="inline-flex items-center gap-1 font-medium underline underline-offset-4 hover:opacity-80 transition-opacity" style={{ color: 'var(--color-foreground)' }}>
+                  {CV_BUILDER_HERO.link}
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+              </p>
+            )}
           </div>
 
           {/* Clarity: visitors click the product preview - it is the clearest

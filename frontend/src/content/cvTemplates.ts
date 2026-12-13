@@ -22,6 +22,13 @@ export const CV_TEMPLATES_PATH = '/cv-sablonlari';
 /** The builder's name in links: footers and the prerendered nav. */
 export const CV_BUILDER_LINK = 'Ücretsiz CV oluştur';
 
+/** Short names for the Turkish home page's top menu. */
+export const CV_BUILDER_NAV = 'CV oluştur';
+export const CV_TEMPLATES_NAV = 'CV şablonları';
+
+/** Under the home page's main button, for someone with no CV to upload. */
+export const CV_BUILDER_HERO = { lead: "Henüz CV'n yok mu?", link: 'Ücretsiz şablonla kendin oluştur' };
+
 export const CV_BUILDER_PAGE = {
   metaTitle: 'Ücretsiz CV Oluştur: ATS Uyumlu 9 Şablon, PDF İndir | CVision',
   metaDescription:
