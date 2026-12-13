@@ -1,10 +1,12 @@
 """
-Payment router - credit-pack purchases via LemonSqueezy, plus the legacy
-iyzico subscription flow.
+Payment router - credit-pack purchases via LemonSqueezy or PayTR (which one
+is settings.PAYMENT_PROVIDER), plus the legacy iyzico subscription flow.
 Endpoints:
   POST /payment/iyzico/init              - Create iyzico Checkoutform session
   POST /payment/iyzico/callback          - iyzico payment result callback
   GET  /payment/packs                    - Credit packs on sale
+  POST /payment/checkout                 - Checkout for one pack, with whichever seller is on
+  POST /payment/paytr/callback           - PayTR payment result (server to server)
   POST /payment/lemon/create-checkout    - Checkout for one credit pack
   POST /payment/lemon/webhook            - LemonSqueezy webhook handler
   POST /payment/lemon/cancel             - Cancel LemonSqueezy subscription
@@ -15,6 +17,7 @@ import hashlib
 import hmac
 import json
 import logging
+import secrets
 import time
 from datetime import datetime, timezone, timedelta
 
@@ -28,7 +31,10 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import SessionLocal
 from app.dependencies import get_current_user, get_db
+from app.models.paytr_order import PaytrOrder
 from app.models.user import User
+from app.routers.public import _client_ip
+from app.services import paytr
 from app.services.credit_service import CreditService
 
 logger = logging.getLogger("cvision.payment")
@@ -251,6 +257,8 @@ def _lemon_headers() -> dict:
 
 class CheckoutRequest(BaseModel):
     variant_id: str
+    # The checkout page's language; PayTR offers "tr" and "en".
+    lang: str | None = None
 
 
 # Prices fetched from Lemon Squeezy, with the moment they were fetched. Lemon
@@ -341,6 +349,19 @@ def list_credit_packs():
     one number: a second copy in an env var is a copy that can disagree with the
     checkout, and the checkout is the one that takes the money.
     """
+    if settings.PAYMENT_PROVIDER == "paytr":
+        # Our own prices: PayTR charges whatever amount we send.
+        if not settings.paytr_ready:
+            return {"packs": []}
+        return {
+            "packs": [
+                {"variant_id": pack_id, "credits": credits, "price": price, "currency": "TRY"}
+                for pack_id, (credits, price) in sorted(
+                    settings.paytr_packs.items(), key=lambda kv: kv[1][0]
+                )
+            ]
+        }
+
     packs = settings.credit_packs
     ordered = sorted(packs.items(), key=lambda kv: kv[1])
     prices = _lemon_prices([variant for variant, _ in ordered])
@@ -387,7 +408,12 @@ def pricing_markdown():
         "Source: https://www.cvisionapp.com/pricing - generated from the live prices on every request.",
         "",
         "No subscription and no trial to cancel. Credits are bought once and spent as needed;",
-        "purchased credits never expire. Payments are handled by Lemon Squeezy as merchant of record.",
+        "purchased credits never expire. "
+        + (
+            "Payments are processed by PayTR; card details never reach our servers."
+            if settings.PAYMENT_PROVIDER == "paytr"
+            else "Payments are handled by Lemon Squeezy as merchant of record."
+        ),
         "",
         "## Free",
         "",
@@ -646,6 +672,147 @@ def lemon_cancel_subscription(
         "message": "Your subscription will not renew. Pro access continues until the end of the billing period.",
         "subscription_end_at": current_user.subscription_end_at.isoformat() if current_user.subscription_end_at else None,
     }
+
+
+# ─────────────────────────────── Checkout (either seller) ─────────────────────
+
+@router.post("/checkout")
+def create_checkout(
+    body: CheckoutRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Opens a checkout for one pack with whichever seller is switched on.
+
+    The front end only knows this endpoint, so moving from Lemon to PayTR is a
+    config change, not a release.
+    """
+    if settings.PAYMENT_PROVIDER == "paytr":
+        return _paytr_checkout(body, request, current_user, db)
+    return lemon_create_checkout(body, current_user)
+
+
+# ─────────────────────────────── PayTR ────────────────────────────────────────
+
+def _paytr_checkout(body: CheckoutRequest, request: Request, user: User, db: Session) -> dict:
+    if not settings.paytr_ready:
+        raise HTTPException(status_code=503, detail="Payment system not configured.")
+
+    pack = settings.paytr_packs.get(body.variant_id)
+    if pack is None:
+        raise HTTPException(status_code=400, detail="Unknown credit pack.")
+    credits, amount = pack
+
+    # Alphanumeric only, as PayTR requires; the random tail keeps two clicks in
+    # the same second apart.
+    oid = f"CV{user.id}T{int(time.time())}R{secrets.token_hex(4)}"
+    order = PaytrOrder(
+        merchant_oid=oid, user_id=user.id, credits=credits, amount=amount,
+        status="pending", test_mode=settings.PAYTR_TEST_MODE,
+    )
+    db.add(order)
+    db.commit()
+
+    fields = paytr.token_fields(
+        merchant_oid=oid,
+        email=user.email,
+        amount=amount,
+        name=f"CVision {credits} kredi",
+        user_ip=_client_ip(request),
+        user_name=user.full_name or "",
+        ok_url=f"{settings.FRONTEND_URL}/payment/success",
+        fail_url=f"{settings.FRONTEND_URL}/payment/cancel",
+        lang="tr" if (body.lang or "tr") == "tr" else "en",
+    )
+    try:
+        token = paytr.request_token(fields)
+    except paytr.PaytrError as exc:
+        order.status = "failed"
+        order.failed_reason = f"token: {exc}"[:255]
+        db.commit()
+        logger.error("PayTR refused a token for order %s: %s", oid, exc)
+        raise HTTPException(status_code=502, detail="Payment session creation failed.")
+
+    logger.info("Checkout opened: user %s, PayTR order %s (%d credits)", user.id, oid, credits)
+    # Our own page, which frames PayTR's: the iFrame API has no hosted page of
+    # its own to send the buyer to.
+    return {"checkoutUrl": f"/payment/checkout/{token}"}
+
+
+@router.post("/paytr/callback", response_class=PlainTextResponse)
+async def paytr_callback(request: Request, db: Session = Depends(get_db)):
+    """PayTR's server tells us how a payment ended. The only proof of payment:
+    the buyer reaching /payment/success proves nothing.
+
+    PayTR repeats this every minute until it reads exactly "OK", so everything
+    we have handled, or can never handle, is answered "OK"; only a forged or
+    unreadable request is refused.
+    """
+    if not settings.PAYTR_MERCHANT_KEY or not settings.PAYTR_MERCHANT_SALT:
+        raise HTTPException(status_code=503, detail="PayTR not configured.")
+
+    form = await request.form()
+    oid = str(form.get("merchant_oid") or "")
+    status = str(form.get("status") or "")
+    total = str(form.get("total_amount") or "")
+    received = str(form.get("hash") or "")
+
+    if not (oid and status and total and received) or not paytr.callback_is_genuine(
+        oid, status, total, received
+    ):
+        logger.warning("PayTR callback with a bad hash for order %r", oid)
+        return PlainTextResponse("PAYTR notification failed: bad hash", status_code=400)
+
+    order = (
+        db.query(PaytrOrder).filter(PaytrOrder.merchant_oid == oid).with_for_update().first()
+    )
+    if order is None:
+        logger.error("PayTR callback for unknown order %s (%s, %s)", oid, status, total)
+        return PlainTextResponse("OK")
+
+    if order.status == "paid":
+        return PlainTextResponse("OK")  # a repeat delivery
+
+    if status != "success":
+        if order.status == "pending":
+            order.status = "failed"
+            order.failed_reason = (
+                f"{form.get('failed_reason_code') or ''} {form.get('failed_reason_msg') or ''}"
+            ).strip()[:255] or None
+            db.commit()
+        return PlainTextResponse("OK")
+
+    try:
+        collected = int(total)
+    except ValueError:
+        collected = 0
+    order.total_amount = collected
+
+    if collected < order.amount:
+        # Money we cannot square with the pack. Grant nothing and say so
+        # loudly; a wrong guess is either theft or a giveaway.
+        order.status = "underpaid"
+        db.commit()
+        logger.error(
+            "PayTR order %s collected %s of %s kuruş; no credits granted",
+            oid, collected, order.amount,
+        )
+        return PlainTextResponse("OK")
+
+    user = db.query(User).filter(User.id == order.user_id).first()
+    if user is None:
+        logger.error("Paid PayTR order %s names unknown user %s", oid, order.user_id)
+        return PlainTextResponse("OK")
+
+    order.status = "paid"
+    order.paid_at = datetime.now(timezone.utc)
+    # The ledger is the second guard: even two callbacks racing past the status
+    # check cannot grant twice.
+    CreditService.grant_once(db, user, order.credits, "purchase", ref_id=f"paytr_{oid}")
+    db.commit()
+    logger.info("PayTR order %s granted %d credits to user %s", oid, order.credits, user.id)
+    return PlainTextResponse("OK")
 
 
 # ─────────────────────────────── Status ───────────────────────────────────────

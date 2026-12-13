@@ -150,6 +150,50 @@ class Settings(BaseSettings):
     LEMONSQUEEZY_VARIANT_ID: str = ""
     LEMONSQUEEZY_WEBHOOK_SECRET: str = ""
 
+    # ---- Who sells the credit packs ----
+    # "lemon" or "paytr". Lemon Squeezy stops taking payments on 2027-03-31 and
+    # its fixed 50¢ took most of a ₺29.99 sale, so PayTR is the replacement.
+    # Flip this only once the PayTR merchant account is approved and a test
+    # payment has gone through end to end; until then Lemon keeps selling.
+    PAYMENT_PROVIDER: str = "lemon"
+
+    # ---- PayTR ----
+    PAYTR_MERCHANT_ID: str = ""
+    PAYTR_MERCHANT_KEY: str = ""
+    PAYTR_MERCHANT_SALT: str = ""
+    # Sent to PayTR with every token request. A live account takes test cards
+    # while this is on, which is how the first end-to-end run is done.
+    PAYTR_TEST_MODE: bool = True
+    # Packs as "<credits>:<price in kuruş>" pairs, e.g. "3:2999,10:7999".
+    # Unlike Lemon, PayTR holds no product or price: the amount is whatever we
+    # send, so this is the one place the price lives.
+    PAYTR_PACKS: str = ""
+
+    @property
+    def paytr_packs(self) -> dict[str, tuple[int, int]]:
+        """{pack_id: (credits, price_kurus)}, pack_id like "tr3". Malformed
+        entries are skipped, as with CREDIT_PACKS."""
+        packs: dict[str, tuple[int, int]] = {}
+        for entry in self.PAYTR_PACKS.split(","):
+            credits_s, sep, price_s = entry.strip().partition(":")
+            if not sep:
+                continue
+            try:
+                credits, price = int(credits_s), int(price_s)
+            except ValueError:
+                continue
+            if credits > 0 and price > 0:
+                packs[f"tr{credits}"] = (credits, price)
+        return packs
+
+    @property
+    def paytr_ready(self) -> bool:
+        """PayTR is the seller and has everything it needs to take money."""
+        return (
+            self.PAYMENT_PROVIDER == "paytr"
+            and bool(self.PAYTR_MERCHANT_ID and self.PAYTR_MERCHANT_KEY and self.PAYTR_MERCHANT_SALT)
+        )
+
     # ---- Google OAuth ----
     GOOGLE_CLIENT_ID: str = ""
 

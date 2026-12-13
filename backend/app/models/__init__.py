@@ -20,6 +20,7 @@ from app.models.cv_jd_match import CVJDMatch
 from app.models.cover_letter import CoverLetter
 from app.models.credit_transaction import CreditTransaction
 from app.models.cv_fix import CvFix
+from app.models.paytr_order import PaytrOrder
 
 __all__ = [
     "User",
@@ -36,4 +37,5 @@ __all__ = [
     "CoverLetter",
     "CreditTransaction",
     "CvFix",
+    "PaytrOrder",
 ]
