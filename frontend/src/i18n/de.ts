@@ -887,6 +887,20 @@ const de = {
     resultsPlaceholder: 'Wähle einen Lebenslauf und eine Stellenbeschreibung, dann klicke auf Vergleichen.',
     viewDetails: 'Details anzeigen',
   },
+  cvBuilder: {
+    title: "Lebenslauf kostenlos erstellen",
+    intro: "Daten eingeben, eine von 9 ATS-freundlichen Vorlagen wählen und als PDF herunterladen. Zum Ausfüllen und für die Vorschau brauchst du kein Konto.",
+    localOnly: "Dein Entwurf wird nur in diesem Browser gespeichert.",
+    logoutNote: "Beim Abmelden wird der Entwurf auf diesem Gerät gelöscht. Lade dein PDF herunter, um woanders weiterzumachen.",
+    notSaved: "Der Entwurf konnte in diesem Browser nicht gespeichert werden. Lade dein PDF herunter, bevor du die Seite schließt.",
+    needName: "Gib zuerst deinen Namen ein, um herunterzuladen oder zu analysieren.",
+    download: "PDF herunterladen",
+    analyse: "ATS-Score ansehen",
+    signInToDownload: "Kostenloses Konto zum Herunterladen erstellen",
+    langLabel: "Sprache des Lebenslaufs",
+    langTr: "Türkisch",
+    langEn: "Englisch",
+  },
   cvFix: {
     points: {
       experience: "Wir formulieren deine Stichpunkte so, dass sie zeigen, was du getan hast",

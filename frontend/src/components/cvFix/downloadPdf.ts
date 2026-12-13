@@ -76,3 +76,14 @@ export async function downloadPdf(
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   return { pages: await pageCount(blob) };
 }
+
+/**
+ * The same PDF as a File, for handing to the uploader: the CV builder's
+ * "analyse" sends exactly what the person would download.
+ */
+export async function renderPdfFile(
+  doc: ResumeDocument, template: TemplateId, lang: string | null, fit: number, photo: string | null,
+): Promise<File> {
+  const blob = await renderBlob(doc, template, lang, fit, photo);
+  return new File([blob], pdfFileName(doc.contact.full_name), { type: 'application/pdf' });
+}

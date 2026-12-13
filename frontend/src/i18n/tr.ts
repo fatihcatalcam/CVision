@@ -904,6 +904,20 @@ const tr = {
     resultsPlaceholder: 'Bir CV ve iş ilanı seçip eşleştir butonuna basın.',
     viewDetails: 'Detayları Gör',
   },
+  cvBuilder: {
+    title: "Ücretsiz CV oluştur",
+    intro: "Bilgilerini gir, 9 ATS uyumlu şablondan birini seç, PDF olarak indir. Doldurmak ve önizlemek için hesap gerekmez.",
+    localOnly: "CV taslağın sadece bu tarayıcıda saklanır.",
+    logoutNote: "Çıkış yapınca bu cihazdaki taslak silinir. Başka cihazdan devam etmek istersen PDF'ini indir.",
+    notSaved: "Taslak bu tarayıcıya kaydedilemedi. Sayfayı kapatmadan önce PDF'ini indir.",
+    needName: "İndirmek ya da analiz etmek için önce adını yaz.",
+    download: "PDF indir",
+    analyse: "ATS puanını gör",
+    signInToDownload: "İndirmek için ücretsiz hesap aç",
+    langLabel: "CV'nin dili",
+    langTr: "Türkçe",
+    langEn: "İngilizce",
+  },
   cvFix: {
     points: {
       experience: "Maddeleri ne yaptığını gösterecek şekilde yeniden yazarız",

@@ -890,6 +890,20 @@ const en = {
     resultsPlaceholder: 'Select a CV and job description, then click Match.',
     viewDetails: 'View Details',
   },
+  cvBuilder: {
+    title: "Free CV builder",
+    intro: "Fill in your details, pick one of 9 ATS-friendly templates and download a PDF. No account needed to fill in and preview.",
+    localOnly: "Your CV draft is kept in this browser only.",
+    logoutNote: "Logging out deletes the draft on this device. Download your PDF to continue elsewhere.",
+    notSaved: "The draft could not be saved in this browser. Download your PDF before closing the page.",
+    needName: "Add your name first to download or analyse.",
+    download: "Download PDF",
+    analyse: "See my ATS score",
+    signInToDownload: "Create a free account to download",
+    langLabel: "CV language",
+    langTr: "Turkish",
+    langEn: "English",
+  },
   cvFix: {
     points: {
       experience: "We rewrite your bullets to show what you did",

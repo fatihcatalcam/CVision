@@ -887,6 +887,20 @@ const es = {
     resultsPlaceholder: 'Selecciona un CV y una oferta de trabajo, luego haz clic en Comparar.',
     viewDetails: 'Ver detalles',
   },
+  cvBuilder: {
+    title: "Crea tu CV gratis",
+    intro: "Rellena tus datos, elige una de las 9 plantillas compatibles con ATS y descarga el PDF. No necesitas cuenta para rellenar y previsualizar.",
+    localOnly: "El borrador de tu CV se guarda solo en este navegador.",
+    logoutNote: "Al cerrar sesión se borra el borrador de este dispositivo. Descarga tu PDF para seguir en otro.",
+    notSaved: "No se pudo guardar el borrador en este navegador. Descarga tu PDF antes de cerrar la página.",
+    needName: "Escribe primero tu nombre para descargar o analizar.",
+    download: "Descargar PDF",
+    analyse: "Ver mi puntuación ATS",
+    signInToDownload: "Crea una cuenta gratuita para descargar",
+    langLabel: "Idioma del CV",
+    langTr: "Turco",
+    langEn: "Inglés",
+  },
   cvFix: {
     points: {
       experience: "Reescribimos tus puntos para que muestren lo que hiciste",
