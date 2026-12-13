@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Download, Eye, Loader2, Lock, X } from 'lucide-react';
-import { answerCard, getCvFix, unlockCvFix, type CvFix } from '../../services/cvFixApi';
+import { answerCard, getCvFix, setCvFixPhoto, unlockCvFix, type CvFix } from '../../services/cvFixApi';
 import { PreviewPane } from '../../components/cvFix/PreviewPane';
 import { SuggestionsTab } from '../../components/cvFix/SuggestionsTab';
 import type { AnswerResult } from '../../components/cvFix/SuggestionCard';
@@ -232,9 +232,9 @@ function Editor({ fix }: { fix: CvFix }) {
                 lang={fix.language}
                 template={state.template}
                 onChange={setTemplate}
-                fixId={fix.id}
                 photo={photo}
                 onPhotoChange={setPhoto}
+                persistPhoto={(p) => setCvFixPhoto(fix.id, p)}
               />
             )}
           </div>

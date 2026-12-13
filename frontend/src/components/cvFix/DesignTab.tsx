@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
 import { TEMPLATE_IDS, type ResumeDocument, type TemplateId } from '../../services/cvFixApi';
@@ -13,20 +14,24 @@ interface Props {
   lang: string | null;
   template: TemplateId;
   onChange: (template: TemplateId) => void;
-  fixId: string;
   photo: string | null;
   onPhotoChange: (photo: string | null) => void;
+  /** Keeps the photo: on the server for a CV fix, in the browser for the builder. */
+  persistPhoto: (photo: string | null) => Promise<unknown>;
+  /** Shown under the photo control, e.g. the builder's CV language. */
+  header?: ReactNode;
 }
 
 /** The photo, then the templates as thumbnails of the person's own CV. Both are free. */
-export function DesignTab({ doc, lang, template, onChange, fixId, photo, onPhotoChange }: Props) {
+export function DesignTab({ doc, lang, template, onChange, photo, onPhotoChange, persistPhoto, header }: Props) {
   const { t } = useTranslation();
   const w = PAGE_WIDTH * PT_TO_PX * THUMB_SCALE;
   const h = PAGE_HEIGHT * PT_TO_PX * THUMB_SCALE;
 
   return (
     <div className="h-full overflow-auto p-5 space-y-3">
-      <PhotoControl fixId={fixId} photo={photo} onChange={onPhotoChange} />
+      <PhotoControl photo={photo} onChange={onPhotoChange} persist={persistPhoto} />
+      {header}
       <p className="text-xs text-[#6B6A65]">{t('cvFix.design.intro')}</p>
       {TEMPLATE_IDS.map((id) => {
         const active = id === template;

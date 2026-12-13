@@ -1,22 +1,25 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImagePlus, Loader2 } from 'lucide-react';
-import { setCvFixPhoto } from '../../services/cvFixApi';
 import { toSquareJpeg } from './photo';
 
 /**
  * The optional photo, at the top of the Design tab. Free in a preview too:
  * like the template, it is how the CV looks. Without a photo this shows only
  * the add button; the CV itself keeps no empty frame for it.
+ *
+ * Where the photo is kept is the caller's: the CV fix saves it on the server,
+ * the builder in this browser. `persist` runs before the change is shown, so a
+ * failed save never shows a photo that was not kept.
  */
 
 interface Props {
-  fixId: string;
   photo: string | null;
   onChange: (photo: string | null) => void;
+  persist: (photo: string | null) => Promise<unknown>;
 }
 
-export function PhotoControl({ fixId, photo, onChange }: Props) {
+export function PhotoControl({ photo, onChange, persist }: Props) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -24,7 +27,7 @@ export function PhotoControl({ fixId, photo, onChange }: Props) {
 
   const save = async (next: string | null) => {
     try {
-      await setCvFixPhoto(fixId, next);
+      await persist(next);
       onChange(next);
     } catch {
       setError('failed');
