@@ -39,3 +39,33 @@ def test_already_migrated_db_just_upgrades(monkeypatch):
     assert result == "upgraded"
     assert calls["stamp"] == []
     assert calls["upgrade"] == ["head"]
+
+
+def test_migrating_at_startup_leaves_the_apps_logging_alone(monkeypatch, tmp_path):
+    """alembic.ini's logging is for the command line. Applied inside the running
+    app it disabled every existing logger, so production wrote nothing after
+    startup: no requests, no payment errors."""
+    import logging
+
+    from alembic import command
+
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "DATABASE_URL", f"sqlite:///{(tmp_path / 'm.db').as_posix()}")
+    root = logging.getLogger()
+    names = ["cvision.payment", "uvicorn.access", "uvicorn.error"]
+    loggers = [logging.getLogger(n) for n in names]
+    before = (root.level, list(root.handlers), [lg.disabled for lg in loggers])
+    root.setLevel(logging.INFO)
+    for lg in loggers:
+        lg.disabled = False
+    try:
+        command.current(dbm._make_config())  # runs env.py without migrating
+
+        assert root.level == logging.INFO
+        assert [n for n, lg in zip(names, loggers) if lg.disabled] == []
+    finally:
+        root.setLevel(before[0])
+        root.handlers[:] = before[1]
+        for lg, disabled in zip(loggers, before[2]):
+            lg.disabled = disabled

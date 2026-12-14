@@ -27,7 +27,9 @@ CATCHUP_BASELINE_REVISION = "d1e2f3a4b5c6"
 def _make_config() -> Config:
     # alembic.ini lives in the backend/ working directory; env.py pulls the URL
     # from app settings, so no sqlalchemy.url override is needed here.
-    return Config("alembic.ini")
+    cfg = Config("alembic.ini")
+    cfg.attributes["configure_logger"] = False  # the app has its own logging
+    return cfg
 
 
 def _current_revision(engine) -> str | None:

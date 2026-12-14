@@ -35,8 +35,10 @@ config = context.config
 # value it hands back to SQLAlchemy is the original string.
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
-# Set up Python logging from the config file
-if config.config_file_name is not None:
+# Set up Python logging from the config file - for the alembic command only. The
+# app migrates itself at startup, and there fileConfig would disable every
+# logger already created, silencing the server until the next restart.
+if config.config_file_name is not None and config.attributes.get("configure_logger", True):
     fileConfig(config.config_file_name)
 
 # This is the MetaData object for autogenerate support
