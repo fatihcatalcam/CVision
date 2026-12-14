@@ -174,6 +174,7 @@ export function PrivacyPage() {
           <div className="flex items-center gap-5 text-xs text-[#6B6A65] dark:text-[#908d89]">
             <a href={href('/privacy')} className="text-[#1B3A6B] dark:text-[#4a7dd1] font-medium">{t('common.privacy')}</a>
             <a href={href('/terms')} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('common.terms')}</a>
+            <a href="/satis-kosullari" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('common.salesTerms')}</a>
             <span>{t('common.copyright')}</span>
           </div>
         </div>

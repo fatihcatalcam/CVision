@@ -14,6 +14,7 @@ const fr = {
     developer: 'Développeur',
     privacy: 'Confidentialité',
     terms: "Conditions d'utilisation",
+    salesTerms: "Vente, remboursement et contact",
   },
 
   auth: {
@@ -323,6 +324,18 @@ const fr = {
 
 
     checkout: {
+      pack_one: "{{count}} crédit",
+      pack_other: "{{count}} crédits",
+      total: "Total à payer",
+      delivery: "Les crédits sont ajoutés à votre compte dès que le paiement est confirmé. Sans abonnement ni date d'expiration.",
+      refund: "Si vous n'avez pas utilisé les crédits, vous pouvez être intégralement remboursé sous 14 jours. Dès que vous commencez à les utiliser, votre droit de rétractation prend fin.",
+      acceptBefore: "J'ai lu et j'accepte ",
+      acceptLink: "les informations préalables et le contrat de vente à distance (en anglais)",
+      acceptAfter: ". Je souhaite que les crédits soient ajoutés immédiatement.",
+      pay: "Confirmer la commande et payer",
+      obligation: "Confirmer la commande vous engage à payer.",
+      failed: "Le formulaire de paiement n'a pas pu s'ouvrir et rien n'a été débité. Revenez aux packs et réessayez.",
+      closed: "Cette commande n'est plus ouverte. Revenez aux packs pour acheter des crédits.",
       title: "Paiement",
       secure: "Tes données de carte vont directement à PayTR et n'atteignent jamais nos serveurs.",
       back: "Retour aux packs",
@@ -733,7 +746,7 @@ const fr = {
 
     terms: {
       title: "Conditions d'utilisation",
-      lastUpdated: 'Dernière mise à jour : 29 novembre 2026',
+      lastUpdated: 'Dernière mise à jour : 14 décembre 2026',
       s1Heading: '1. Acceptation',
       s1Body: "En accédant à CVision ou en utilisant nos services, tu acceptes ces conditions d'utilisation. Si tu n'acceptes pas ces conditions, merci de ne pas utiliser le service.",
       s2Heading: '2. Description du service',
@@ -755,7 +768,7 @@ const fr = {
       s5Body: "Les fichiers de CV et le contenu que tu télécharges t'appartiennent. Tu accordes à CVision uniquement la licence limitée nécessaire pour fournir le service. Le contenu de ton CV n'est pas utilisé pour la publicité, les données d'entraînement ou tout autre objectif. Lorsque tu supprimes ton compte, toutes tes données sont définitivement supprimées sous 30 jours.",
       s6Heading: '6. Tarification et crédits',
       s6Body1: "CVision fonctionne avec des crédits ; il n'y a pas d'abonnement récurrent. Chaque nouveau compte reçoit des crédits gratuits. Les actions telles qu'une analyse, une comparaison avec une offre d'emploi, une lettre de motivation générée ou un CV corrigé déduisent des crédits de votre solde ; le coût actuel de chacune est publié sur la page tarifs.",
-      s6Body2: "Les crédits supplémentaires sont vendus en packs à paiement unique. Les paiements sont traités en toute sécurité via Lemon Squeezy, qui agit en tant que revendeur officiel ; vos données bancaires ne sont jamais stockées sur nos serveurs. Comme il n'existe pas d'abonnement récurrent, il n'y a rien à annuler. Les crédits achetés n'expirent pas. Les demandes de remboursement sont traitées par Lemon Squeezy en tant que revendeur officiel, selon ses propres conditions ; vous pouvez également nous écrire à notre adresse d'assistance.",
+      s6Body2: "Les crédits supplémentaires sont vendus en packs à paiement unique. Les paiements sont traités en toute sécurité via Lemon Squeezy ou PayTR ; la page de paiement indique lequel. Vos données bancaires ne sont jamais stockées sur nos serveurs. Comme il n'existe pas d'abonnement récurrent, il n'y a rien à annuler. Les crédits achetés n'expirent pas. Pour les paiements via Lemon Squeezy, le vendeur (revendeur officiel) est Lemon Squeezy, qui traite les remboursements selon ses propres conditions. Pour les paiements via PayTR, nous sommes le vendeur ; notre page de conditions de vente s'applique à la livraison, à la rétractation et aux remboursements.",
       s7Heading: "7. Résultats d'analyse IA",
       s7Body: "Les résultats d'analyse, scores, suggestions de carrière et recommandations d'amélioration produits par CVision sont générés automatiquement par des modèles d'IA. Ces résultats sont fournis à titre informatif uniquement ; ils ne garantissent pas le résultat d'une candidature ou d'une embauche. Aucune garantie n'est donnée quant à l'exactitude des résultats.",
       s8Heading: '8. Interruptions et modifications du service',

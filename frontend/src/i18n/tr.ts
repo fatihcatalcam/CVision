@@ -14,6 +14,7 @@ const tr = {
     developer: 'Geliştirici',
     privacy: 'Gizlilik',
     terms: 'Kullanım Şartları',
+    salesTerms: "Satış, iade ve iletişim",
   },
 
   auth: {
@@ -323,6 +324,18 @@ const tr = {
 
 
     checkout: {
+      pack_one: "{{count}} kredi",
+      pack_other: "{{count}} kredi",
+      total: "Ödeyeceğin toplam tutar",
+      delivery: "Krediler ödemen onaylanınca hesabına yüklenir. Abonelik yok, son kullanma tarihi yok.",
+      refund: "Kredileri harcamadıysan 14 gün içinde paranın tamamını geri alabilirsin. Harcamaya başladığında cayma hakkın sona erer.",
+      acceptBefore: "",
+      acceptLink: "Ön bilgilendirmeyi ve mesafeli satış sözleşmesini",
+      acceptAfter: " okudum, kabul ediyorum. Kredilerin hemen yüklenmesini istiyorum.",
+      pay: "Siparişi onayla ve öde",
+      obligation: "Siparişi onayladığında ödeme yükümlülüğü altına girersin.",
+      failed: "Ödeme formu açılamadı, kartından para çekilmedi. Paketlere dönüp tekrar dene.",
+      closed: "Bu sipariş artık açık değil. Kredi almak için paketlere dön.",
       title: "Ödeme",
       secure: "Kart bilgilerin doğrudan PayTR'ye gider; bizim sunucularımıza ulaşmaz.",
       back: "Paketlere dön",
@@ -746,7 +759,7 @@ const tr = {
 
     terms: {
       title: 'Kullanım Şartları',
-      lastUpdated: 'Son güncelleme: 29 Kasım 2026',
+      lastUpdated: 'Son güncelleme: 14 Aralık 2026',
       s1Heading: '1. Kabul',
       s1Body: 'CVision\'a erişerek veya hizmetlerimizi kullanarak bu Kullanım Şartlarını kabul etmiş sayılırsınız. Bu şartları kabul etmiyorsanız lütfen hizmeti kullanmayınız.',
       s2Heading: '2. Hizmet Tanımı',
@@ -768,7 +781,7 @@ const tr = {
       s5Body: 'Yüklediğiniz CV dosyaları ve içerikleri size aittir. CVision\'a yalnızca hizmeti sunmak amacıyla gerekli sınırlı lisansı vermiş olursunuz. CV içerikleriniz reklam, eğitim verisi veya başka bir amaçla kullanılmaz. Hesabınızı sildiğinizde tüm verileriniz 30 gün içinde kalıcı olarak silinir.',
       s6Heading: '6. Ücretlendirme ve Krediler',
       s6Body1: 'CVision kredi esaslı çalışır; yenilenen bir abonelik yoktur. Kayıt olan her hesaba ücretsiz kredi tanımlanır. Analiz, iş ilanı eşleştirme, ön yazı oluşturma ve CV düzeltme gibi işlemler bakiyenizden kredi düşer; her işlemin güncel kredi bedeli fiyatlandırma sayfasında yayımlanır.',
-      s6Body2: 'Ek krediler tek seferlik paketler hâlinde satılır. Ödemeler, kayıtlı satıcı (merchant of record) sıfatıyla hareket eden Lemon Squeezy üzerinden güvenli biçimde işlenir; kart bilgileriniz sunucularımızda saklanmaz. Yenilenen bir abonelik bulunmadığından iptal edilecek bir ödeme de yoktur. Satın alınan krediler son kullanma tarihi taşımaz. İade talepleri, kayıtlı satıcı sıfatıyla Lemon Squeezy tarafından kendi koşulları çerçevesinde değerlendirilir; bize destek adresinden ulaşabilirsiniz.',
+      s6Body2: 'Ek krediler tek seferlik paketler hâlinde satılır. Ödemeler Lemon Squeezy veya PayTR üzerinden güvenli biçimde işlenir; hangisi olduğunu ödeme sayfasında görürsünüz. Kart bilgileriniz sunucularımızda saklanmaz. Yenilenen bir abonelik bulunmadığından iptal edilecek bir ödeme de yoktur. Satın alınan krediler son kullanma tarihi taşımaz. Lemon Squeezy ile yapılan ödemelerde satıcı (merchant of record) Lemon Squeezy\'dir ve iade talepleri onun koşullarına göre değerlendirilir. PayTR ile yapılan ödemelerde satıcı biziz; teslimat, cayma hakkı ve iade için satış koşulları sayfamız geçerlidir.',
       s7Heading: '7. Yapay Zeka Analiz Sonuçları',
       s7Body: 'CVision tarafından üretilen analiz sonuçları, puanlar, kariyer önerileri ve iyileştirme tavsiyeleri yapay zeka modelleri tarafından otomatik olarak oluşturulur. Bu sonuçlar bilgilendirme amaçlıdır; iş başvurusunun sonucunu veya işe alınmayı garanti etmez. Sonuçların doğruluğu konusunda hiçbir garanti verilmemektedir.',
       s8Heading: '8. Hizmet Kesintileri ve Değişiklikler',

@@ -14,6 +14,7 @@ const de = {
     developer: 'Entwickler',
     privacy: 'Datenschutz',
     terms: 'Nutzungsbedingungen',
+    salesTerms: "Verkauf, Erstattung und Kontakt",
   },
 
   auth: {
@@ -323,6 +324,18 @@ const de = {
 
 
     checkout: {
+      pack_one: "{{count}} Credit",
+      pack_other: "{{count}} Credits",
+      total: "Gesamtbetrag",
+      delivery: "Die Credits werden deinem Konto gutgeschrieben, sobald die Zahlung bestätigt ist. Kein Abo, kein Ablaufdatum.",
+      refund: "Solange du die Credits nicht verwendet hast, bekommst du innerhalb von 14 Tagen den vollen Betrag zurück. Sobald du sie verwendest, erlischt dein Widerrufsrecht.",
+      acceptBefore: "Ich habe ",
+      acceptLink: "die Vorabinformationen und den Fernabsatzvertrag (auf Englisch)",
+      acceptAfter: " gelesen und stimme zu. Die Credits sollen sofort gutgeschrieben werden.",
+      pay: "Zahlungspflichtig bestellen",
+      obligation: "Mit der Bestellung gehst du eine Zahlungspflicht ein.",
+      failed: "Das Zahlungsformular konnte nicht geöffnet werden, es wurde nichts abgebucht. Geh zurück zu den Paketen und versuche es erneut.",
+      closed: "Diese Bestellung ist nicht mehr offen. Geh zurück zu den Paketen, um Credits zu kaufen.",
       title: "Zahlung",
       secure: "Deine Kartendaten gehen direkt an PayTR und erreichen nie unsere Server.",
       back: "Zurück zu den Paketen",
@@ -733,7 +746,7 @@ const de = {
 
     terms: {
       title: 'Nutzungsbedingungen',
-      lastUpdated: 'Zuletzt aktualisiert: 29. November 2026',
+      lastUpdated: 'Zuletzt aktualisiert: 14. Dezember 2026',
       s1Heading: '1. Akzeptanz',
       s1Body: 'Durch den Zugriff auf CVision oder die Nutzung unserer Dienste stimmst du diesen Nutzungsbedingungen zu. Wenn du diese Bedingungen nicht akzeptierst, nutze den Dienst bitte nicht.',
       s2Heading: '2. Dienstbeschreibung',
@@ -755,7 +768,7 @@ const de = {
       s5Body: 'Die von dir hochgeladenen Lebenslauf-Dateien und Inhalte gehören dir. Du gewährst CVision nur die begrenzte Lizenz, die zur Erbringung des Dienstes erforderlich ist. Deine Lebenslauf-Inhalte werden nicht für Werbung, Trainingsdaten oder andere Zwecke verwendet. Wenn du dein Konto löschst, werden alle deine Daten innerhalb von 30 Tagen dauerhaft gelöscht.',
       s6Heading: '6. Preise und Credits',
       s6Body1: 'CVision läuft über Credits; es gibt kein wiederkehrendes Abonnement. Jedes neue Konto erhält kostenlose Credits. Aktionen wie eine Analyse, ein Stellenabgleich, ein erzeugtes Anschreiben oder ein überarbeiteter Lebenslauf ziehen Credits von deinem Guthaben ab; die aktuellen Kosten stehen auf der Preisseite.',
-      s6Body2: 'Zusätzliche Credits werden als einmalige Pakete verkauft. Zahlungen werden sicher über Lemon Squeezy abgewickelt, das als eingetragener Händler (Merchant of Record) agiert; deine Kartendaten werden nie auf unseren Servern gespeichert. Da es kein wiederkehrendes Abonnement gibt, gibt es auch nichts zu kündigen. Gekaufte Credits verfallen nicht. Rückerstattungsanfragen bearbeitet Lemon Squeezy als Merchant of Record nach den eigenen Bedingungen; du kannst uns auch über unsere Support-Adresse erreichen.',
+      s6Body2: 'Zusätzliche Credits werden als einmalige Pakete verkauft. Zahlungen werden sicher über Lemon Squeezy oder PayTR abgewickelt; auf der Zahlungsseite siehst du, über wen. Deine Kartendaten werden nie auf unseren Servern gespeichert. Da es kein wiederkehrendes Abonnement gibt, gibt es auch nichts zu kündigen. Gekaufte Credits verfallen nicht. Bei Zahlungen über Lemon Squeezy ist Lemon Squeezy der Verkäufer (Merchant of Record) und bearbeitet Erstattungen nach den eigenen Bedingungen. Bei Zahlungen über PayTR sind wir der Verkäufer; für Lieferung, Widerruf und Erstattung gilt unsere Seite mit den Verkaufsbedingungen.',
       s7Heading: '7. KI-Analyseergebnisse',
       s7Body: 'Von CVision erstellte Analyseergebnisse, Scores, Karrierevorschläge und Verbesserungsempfehlungen werden automatisch von KI-Modellen generiert. Diese Ergebnisse dienen nur zu Informationszwecken; sie garantieren nicht den Ausgang einer Bewerbung. Es wird keine Gewähr für die Richtigkeit der Ergebnisse übernommen.',
       s8Heading: '8. Dienstunterbrechungen und Änderungen',

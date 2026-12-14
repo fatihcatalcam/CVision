@@ -254,6 +254,7 @@ export function ArticlePage({ path, ns, copy, contentLang, ctaPath = '/try', bac
             )}
             <a href={href('/privacy')} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('common.privacy')}</a>
             <a href={href('/terms')} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('common.terms')}</a>
+            <a href="/satis-kosullari" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('common.salesTerms')}</a>
           </div>
         </div>
         <DeveloperCredit className="max-w-3xl mx-auto px-6 pb-5 -mt-2 text-center sm:text-left" />

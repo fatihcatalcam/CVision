@@ -12,6 +12,7 @@ import { OutOfCreditsDialog } from './components/credits/OutOfCreditsDialog';
 // heavy, auth-only screens (admin + recharts, analysis + PDF viewer, match)
 // never ship in the initial bundle a mobile visitor downloads.
 import { HomePage } from './pages/home/HomePage';
+import { SALES_TERMS_PATH } from './content/salesTerms';
 
 const LoginPage = lazy(() => import('./pages/auth/LoginPage').then(m => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage').then(m => ({ default: m.RegisterPage })));
@@ -28,6 +29,7 @@ const CheckoutPage = lazy(() => import('./pages/payment/CheckoutPage').then(m =>
 const HistoryPage = lazy(() => import('./pages/history/HistoryPage').then(m => ({ default: m.HistoryPage })));
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const PrivacyPage = lazy(() => import('./pages/legal/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
+const SalesTermsPage = lazy(() => import('./pages/legal/SalesTermsPage').then(m => ({ default: m.SalesTermsPage })));
 const TermsPage = lazy(() => import('./pages/legal/TermsPage').then(m => ({ default: m.TermsPage })));
 const AboutPage = lazy(() => import('./pages/about/AboutPage').then(m => ({ default: m.AboutPage })));
 const HowAtsWorksPage = lazy(() => import('./pages/guide/HowAtsWorksPage').then(m => ({ default: m.HowAtsWorksPage })));
@@ -72,15 +74,12 @@ function App() {
               <Route path="/hq-portal" element={<AdminPage />} />
               <Route path="/history" element={<HistoryPage />} />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/payment/checkout/:oid" element={<CheckoutPage />} />
               <Route path="/payment/success" element={<SuccessPage />} />
               <Route path="/payment/cancel" element={<CancelPage />} />
               <Route path="/match" element={<MatchPage />} />
               <Route path="/cv-fix/:id" element={<CvFixPage />} />
             </Route>
-
-            {/* PayTR's payment form. Public: the token is the credential, and
-                PayTR's own page asks for nothing of ours. */}
-            <Route path="/payment/checkout/:token" element={<CheckoutPage />} />
 
             <Route path="/" element={<HomePage />} />
             {/* Public on purpose. It used to sit inside ProtectedRoute, so
@@ -103,6 +102,7 @@ function App() {
             <Route path="/try" element={<TryPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
+            <Route path={SALES_TERMS_PATH} element={<SalesTermsPage />} />
 
             {/* The English tree. Same components, same order, one prefix.
                 Turkish keeps the bare paths because it is ~80% of traffic and

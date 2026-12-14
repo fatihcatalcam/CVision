@@ -243,6 +243,11 @@ export function PricingPage() {
             <Shield className="w-3 h-3" /> {t('packs.noExpiry')}
           </span>
         </div>
+        <p className="mt-3 text-center text-xs text-[#6B6A65] dark:text-[#908d89]">
+          <a href="/satis-kosullari" className="underline underline-offset-2 hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">
+            {t('common.salesTerms')}
+          </a>
+        </p>
 
         {/* Below the packs so it never delays the decision, but in the DOM as
             well as in the prerendered HTML. The cards above are fetched from

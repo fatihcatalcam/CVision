@@ -14,6 +14,7 @@ const es = {
     developer: 'Desarrollador',
     privacy: 'Privacidad',
     terms: 'Términos de servicio',
+    salesTerms: "Ventas, reembolsos y contacto",
   },
 
   auth: {
@@ -323,6 +324,18 @@ const es = {
 
 
     checkout: {
+      pack_one: "{{count}} crédito",
+      pack_other: "{{count}} créditos",
+      total: "Total a pagar",
+      delivery: "Los créditos se añaden a tu cuenta cuando se confirma el pago. Sin suscripción y sin fecha de caducidad.",
+      refund: "Si no has gastado los créditos, puedes recuperar todo el importe en un plazo de 14 días. Cuando empiezas a gastarlos, pierdes el derecho de desistimiento.",
+      acceptBefore: "He leído y acepto ",
+      acceptLink: "la información previa y el contrato de venta a distancia (en inglés)",
+      acceptAfter: ". Quiero que los créditos se añadan de inmediato.",
+      pay: "Confirmar pedido y pagar",
+      obligation: "Al confirmar el pedido, te comprometes a pagarlo.",
+      failed: "No se pudo abrir el formulario de pago y no se ha cobrado nada. Vuelve a los packs e inténtalo de nuevo.",
+      closed: "Este pedido ya no está abierto. Vuelve a los packs para comprar créditos.",
       title: "Pago",
       secure: "Los datos de tu tarjeta van directamente a PayTR y nunca llegan a nuestros servidores.",
       back: "Volver a los paquetes",
@@ -733,7 +746,7 @@ const es = {
 
     terms: {
       title: 'Términos de servicio',
-      lastUpdated: 'Última actualización: 29 de noviembre de 2026',
+      lastUpdated: 'Última actualización: 14 de diciembre de 2026',
       s1Heading: '1. Aceptación',
       s1Body: 'Al acceder a CVision o usar nuestros servicios, aceptas estos Términos de servicio. Si no aceptas estos términos, por favor no uses el servicio.',
       s2Heading: '2. Descripción del servicio',
@@ -755,7 +768,7 @@ const es = {
       s5Body: 'Los archivos de CV y el contenido que subes son tuyos. Otorgas a CVision solo la licencia limitada necesaria para proporcionar el servicio. El contenido de tu CV no se usa para publicidad, datos de entrenamiento u otro fin. Cuando eliminas tu cuenta, todos tus datos se eliminan permanentemente en 30 días.',
       s6Heading: '6. Precios y créditos',
       s6Body1: 'CVision funciona con créditos; no hay suscripción recurrente. Toda cuenta nueva recibe créditos gratuitos. Acciones como un análisis, una comparación con una oferta de empleo, una carta de presentación o un CV corregido descuentan créditos de tu saldo; el coste actual de cada una se publica en la página de precios.',
-      s6Body2: 'Los créditos adicionales se venden en packs de un solo pago. Los pagos se procesan de forma segura a través de Lemon Squeezy, que actúa como comerciante registrado; los datos de tu tarjeta nunca se guardan en nuestros servidores. Al no existir una suscripción recurrente, no hay nada que cancelar. Los créditos comprados no caducan. Las solicitudes de reembolso las gestiona Lemon Squeezy como comerciante registrado según sus propias condiciones; también puedes escribirnos a nuestra dirección de soporte.',
+      s6Body2: 'Los créditos adicionales se venden en packs de un solo pago. Los pagos se procesan de forma segura a través de Lemon Squeezy o PayTR; la página de pago indica cuál. Los datos de tu tarjeta nunca se guardan en nuestros servidores. Al no existir una suscripción recurrente, no hay nada que cancelar. Los créditos comprados no caducan. En los pagos con Lemon Squeezy, el vendedor (comerciante registrado) es Lemon Squeezy, que gestiona los reembolsos según sus propias condiciones. En los pagos con PayTR, los vendedores somos nosotros y se aplica nuestra página de condiciones de venta para la entrega, el desistimiento y los reembolsos.',
       s7Heading: '7. Resultados del análisis de IA',
       s7Body: 'Los resultados del análisis, puntuaciones, sugerencias de carrera y recomendaciones de mejora producidos por CVision se generan automáticamente mediante modelos de IA. Estos resultados son solo informativos; no garantizan el resultado de una solicitud de empleo. No se da ninguna garantía sobre la exactitud de los resultados.',
       s8Heading: '8. Interrupciones y cambios del servicio',

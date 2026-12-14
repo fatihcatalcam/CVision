@@ -14,6 +14,7 @@ const en = {
     developer: 'Developer',
     privacy: 'Privacy',
     terms: 'Terms of Service',
+    salesTerms: "Sales, refunds and contact",
   },
 
   auth: {
@@ -323,6 +324,18 @@ const en = {
 
 
     checkout: {
+      pack_one: "{{count}} credit",
+      pack_other: "{{count}} credits",
+      total: "Total to pay",
+      delivery: "Credits are added to your account once your payment is confirmed. No subscription, no expiry date.",
+      refund: "If you have not spent the credits, you can get a full refund within 14 days. Once you start spending them, your right of withdrawal ends.",
+      acceptBefore: "I have read and accept ",
+      acceptLink: "the advance information and distance sales contract",
+      acceptAfter: ". I want the credits added right away.",
+      pay: "Confirm order and pay",
+      obligation: "Confirming the order creates an obligation to pay.",
+      failed: "The payment form could not be opened and your card was not charged. Go back to the packs and try again.",
+      closed: "This order is no longer open. Go back to the packs to buy credits.",
       title: "Payment",
       secure: "Your card details go straight to PayTR and never reach our servers.",
       back: "Back to packs",
@@ -736,7 +749,7 @@ const en = {
 
     terms: {
       title: 'Terms of Service',
-      lastUpdated: 'Last updated: November 29, 2026',
+      lastUpdated: 'Last updated: December 14, 2026',
       s1Heading: '1. Acceptance',
       s1Body: 'By accessing CVision or using our services, you agree to be bound by these Terms of Service. If you do not accept these terms, please do not use the service.',
       s2Heading: '2. Service Description',
@@ -758,7 +771,7 @@ const en = {
       s5Body: 'The CV files and content you upload belong to you. You grant CVision only the limited licence necessary to provide the service. Your CV content is not used for advertising, training data, or any other purpose. When you delete your account, all your data is permanently deleted within 30 days.',
       s6Heading: '6. Pricing and Credits',
       s6Body1: 'CVision runs on credits; there is no recurring subscription. Every new account is granted free credits. Actions such as an analysis, a job-description match, a generated cover letter or a fixed CV deduct credits from your balance; the current cost of each is published on the pricing page.',
-      s6Body2: 'Additional credits are sold as one-off packs. Payments are processed securely through Lemon Squeezy, acting as merchant of record; your card details are never stored on our servers. As there is no recurring subscription, there is nothing to cancel. Purchased credits do not expire. Refund requests are handled by Lemon Squeezy as merchant of record under its own terms; you can also reach us at our support address.',
+      s6Body2: 'Additional credits are sold as one-off packs. Payments are processed securely through Lemon Squeezy or PayTR; the payment page shows which one. Your card details are never stored on our servers. As there is no recurring subscription, there is nothing to cancel. Purchased credits do not expire. For payments through Lemon Squeezy, Lemon Squeezy is the seller (merchant of record) and handles refunds under its own terms. For payments through PayTR we are the seller, and our sales terms page covers delivery, withdrawal and refunds.',
       s7Heading: '7. AI Analysis Results',
       s7Body: 'Analysis results, scores, career suggestions, and improvement recommendations produced by CVision are generated automatically by AI models. These results are for informational purposes only; they do not guarantee the outcome of a job application or employment. No warranty is given regarding the accuracy of the results.',
       s8Heading: '8. Service Interruptions and Changes',
