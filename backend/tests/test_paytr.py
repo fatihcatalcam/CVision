@@ -83,10 +83,26 @@ def _purchases(db, user_id):
     )
 
 
-def _checkout(client, user, auth_headers, variant_id="tr3"):
+def _open(client, user, auth_headers, variant_id="tr3"):
     return client.post(
         "/payment/checkout", json={"variant_id": variant_id}, headers=auth_headers(user)
     )
+
+
+def _accept(client, user, auth_headers, oid, **extra):
+    return client.post(
+        f"/payment/paytr/orders/{oid}/accept",
+        json={"terms_version": "2026-12-14", "lang": "tr"},
+        headers={**auth_headers(user), **extra},
+    )
+
+
+def _checkout(client, user, auth_headers, variant_id="tr3", **extra):
+    """Buy, then accept the sales terms: the point where PayTR is asked."""
+    opened = _open(client, user, auth_headers, variant_id)
+    if opened.status_code != 200:
+        return opened
+    return _accept(client, user, auth_headers, opened.json()["checkoutUrl"].split("/")[-1], **extra)
 
 
 # ── the switch ────────────────────────────────────────────────────────────────
@@ -118,7 +134,7 @@ def test_nothing_is_on_sale_when_paytr_is_chosen_but_not_configured(client, payt
 
 # ── opening a checkout ───────────────────────────────────────────────────────
 
-def test_checkout_writes_the_order_down_and_returns_our_payment_page(
+def test_checkout_writes_the_order_down_and_asks_paytr_once_accepted(
     client, db_session, make_user, auth_headers, paytr_on, token_requests
 ):
     user = make_user(email="buyer@paytr.test")
@@ -126,7 +142,7 @@ def test_checkout_writes_the_order_down_and_returns_our_payment_page(
     resp = _checkout(client, user, auth_headers)
 
     assert resp.status_code == 200
-    assert resp.json() == {"checkoutUrl": "/payment/checkout/tok123"}
+    assert resp.json() == {"token": "tok123"}
     order = db_session.query(PaytrOrder).filter(PaytrOrder.user_id == user.id).one()
     assert (order.credits, order.amount, order.status) == (3, 2999, "pending")
     assert order.merchant_oid.isalnum() and len(order.merchant_oid) <= 64
@@ -183,11 +199,7 @@ def test_checkout_uses_the_real_client_ip_behind_the_proxy(
 ):
     user = make_user(email="ip@paytr.test")
 
-    client.post(
-        "/payment/checkout", json={"variant_id": "tr3"}, headers={
-            **auth_headers(user), "X-Forwarded-For": "88.1.2.3, 10.0.0.1",
-        },
-    )
+    _checkout(client, user, auth_headers, **{"X-Forwarded-For": "88.1.2.3, 10.0.0.1"})
 
     assert token_requests[0]["user_ip"] == "88.1.2.3"
 
@@ -229,6 +241,70 @@ def test_the_shared_checkout_still_goes_to_lemon_while_lemon_sells(
     assert resp.status_code == 503
 
 
+# ── the sales terms ──────────────────────────────────────────────────────────
+# Mesafeli Sözleşmeler Yönetmeliği: without the buyer confirming the advance
+# information there is no contract (7/1), and proving it is on the seller (5/6).
+
+def test_opening_a_checkout_does_not_ask_paytr_before_the_terms_are_accepted(
+    client, db_session, make_user, auth_headers, paytr_on, token_requests
+):
+    user = make_user(email="reads@paytr.test")
+
+    resp = _open(client, user, auth_headers)
+
+    order = db_session.query(PaytrOrder).filter(PaytrOrder.user_id == user.id).one()
+    assert resp.json() == {"checkoutUrl": f"/payment/checkout/{order.merchant_oid}"}
+    assert token_requests == []
+    assert order.terms_accepted_at is None
+    shown = client.get(f"/payment/paytr/orders/{order.merchant_oid}", headers=auth_headers(user))
+    assert shown.json() == {"credits": 3, "amount": 2999, "status": "pending"}
+
+
+def test_accepting_records_when_and_which_version(
+    client, db_session, make_user, auth_headers, paytr_on, token_requests
+):
+    user = make_user(email="accepts@paytr.test")
+
+    _checkout(client, user, auth_headers)
+
+    order = db_session.query(PaytrOrder).filter(PaytrOrder.user_id == user.id).one()
+    assert order.terms_accepted_at is not None
+    assert order.terms_version == "2026-12-14"
+
+
+def test_accepting_twice_returns_the_same_form(
+    client, db_session, make_user, auth_headers, paytr_on, token_requests
+):
+    """A reload of the payment page must not open a second payment."""
+    user = make_user(email="reloads@paytr.test")
+    _checkout(client, user, auth_headers)
+    order = db_session.query(PaytrOrder).filter(PaytrOrder.user_id == user.id).one()
+
+    again = _accept(client, user, auth_headers, order.merchant_oid)
+
+    assert again.json() == {"token": "tok123"}
+    assert len(token_requests) == 1
+
+
+def test_nobody_else_can_see_or_accept_an_order(
+    client, db_session, make_user, auth_headers, paytr_on, token_requests
+):
+    owner = make_user(email="owner@paytr.test")
+    other = make_user(email="other@paytr.test")
+    oid = _open(client, owner, auth_headers).json()["checkoutUrl"].split("/")[-1]
+
+    assert client.get(f"/payment/paytr/orders/{oid}", headers=auth_headers(other)).status_code == 404
+    assert _accept(client, other, auth_headers, oid).status_code == 404
+    assert token_requests == []
+
+
+def test_a_finished_order_cannot_be_paid_again(client, auth_headers, pending_order):
+    user, order = pending_order
+    _callback(client, order.merchant_oid)
+
+    assert _accept(client, user, auth_headers, order.merchant_oid).status_code == 409
+
+
 # ── trying PayTR on the live site ─────────────────────────────────────────────
 # PayTR's test cards are published. While test mode is on, anyone who could
 # open a PayTR checkout could hand themselves credits for nothing.
@@ -240,7 +316,7 @@ def test_the_tester_gets_paytr_for_the_pack_they_see_while_lemon_sells(
 
     resp = _checkout(client, user, auth_headers, variant_id="1001")  # a Lemon id
 
-    assert resp.json() == {"checkoutUrl": "/payment/checkout/tok123"}
+    assert resp.json() == {"token": "tok123"}
     assert token_requests[0]["test_mode"] == "1"
     order = db_session.query(PaytrOrder).filter(PaytrOrder.user_id == user.id).one()
     assert (order.credits, order.amount, order.test_mode) == (3, 2999, True)
@@ -391,3 +467,12 @@ def test_pricing_markdown_names_the_seller_in_use(client, paytr_on):
 
     assert "PayTR" in text and "Lemon" not in text
     assert "| 3 | 29.99 TRY |" in text
+
+
+def test_deleting_the_account_keeps_the_sale_without_the_person(client, db_session, auth_headers, pending_order):
+    """Sale records are kept three years (Yönetmelik 20/1)."""
+    from sqlalchemy import inspect
+
+    (fk,) = inspect(PaytrOrder).local_table.c.user_id.foreign_keys
+    assert fk.ondelete == "SET NULL"
+    assert PaytrOrder.__table__.c.user_id.nullable

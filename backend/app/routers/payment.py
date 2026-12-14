@@ -6,6 +6,8 @@ Endpoints:
   POST /payment/iyzico/callback          - iyzico payment result callback
   GET  /payment/packs                    - Credit packs on sale
   POST /payment/checkout                 - Checkout for one pack, with whichever seller is on
+  GET  /payment/paytr/orders/{oid}        - What the buyer is about to pay for
+  POST /payment/paytr/orders/{oid}/accept - Sales terms accepted; returns PayTR's form token
   POST /payment/paytr/callback           - PayTR payment result (server to server)
   POST /payment/lemon/create-checkout    - Checkout for one credit pack
   POST /payment/lemon/webhook            - LemonSqueezy webhook handler
@@ -25,7 +27,7 @@ import httpx
 import iyzipay
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -679,7 +681,6 @@ def lemon_cancel_subscription(
 @router.post("/checkout")
 def create_checkout(
     body: CheckoutRequest,
-    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -691,13 +692,15 @@ def create_checkout(
     # While PayTR is in test mode only the tester reaches it, whoever sells.
     trial = settings.PAYTR_TEST_MODE and settings.is_paytr_tester(current_user.email)
     if settings.PAYMENT_PROVIDER == "paytr" or (trial and settings.paytr_configured):
-        return _paytr_checkout(body, request, current_user, db)
+        return _paytr_checkout(body, current_user, db)
     return lemon_create_checkout(body, current_user)
 
 
 # ─────────────────────────────── PayTR ────────────────────────────────────────
 
-def _paytr_checkout(body: CheckoutRequest, request: Request, user: User, db: Session) -> dict:
+def _paytr_checkout(body: CheckoutRequest, user: User, db: Session) -> dict:
+    """Write the order down and send the buyer to our payment page. PayTR is
+    not asked for anything until they accept the sales terms there."""
     if not settings.paytr_configured:
         raise HTTPException(status_code=503, detail="Payment system not configured.")
     if settings.PAYTR_TEST_MODE and not settings.is_paytr_tester(user.email):
@@ -722,12 +725,63 @@ def _paytr_checkout(body: CheckoutRequest, request: Request, user: User, db: Ses
     )
     db.add(order)
     db.commit()
+    logger.info("Checkout opened: user %s, PayTR order %s (%d credits)", user.id, oid, credits)
+    return {"checkoutUrl": f"/payment/checkout/{oid}"}
+
+
+class AcceptTermsRequest(BaseModel):
+    terms_version: str = Field(min_length=1, max_length=32)
+    lang: str | None = None  # of PayTR's form, "tr" or "en"
+
+
+def _own_order(oid: str, user: User, db: Session, lock: bool = False) -> PaytrOrder:
+    query = db.query(PaytrOrder).filter(
+        PaytrOrder.merchant_oid == oid, PaytrOrder.user_id == user.id
+    )
+    order = (query.with_for_update() if lock else query).first()
+    if order is None:
+        raise HTTPException(status_code=404, detail="Order not found.")
+    return order
+
+
+@router.get("/paytr/orders/{oid}")
+def paytr_order(
+    oid: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    """What our payment page shows next to the terms: the pack and its price."""
+    order = _own_order(oid, current_user, db)
+    return {"credits": order.credits, "amount": order.amount, "status": order.status}
+
+
+@router.post("/paytr/orders/{oid}/accept")
+def accept_paytr_terms(
+    oid: str,
+    body: AcceptTermsRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """The buyer accepted the sales terms: record it, then get PayTR's form.
+
+    In this order on purpose. Without the confirmation there is no contract
+    (Mesafeli Sözleşmeler Yönetmeliği 7/1) and the proof is ours to keep, so
+    there must be no way to a payment form that skips the record.
+    """
+    user = current_user
+    order = _own_order(oid, user, db, lock=True)
+    if order.status != "pending":
+        raise HTTPException(status_code=409, detail="This order is closed.")
+    if order.token:
+        return {"token": order.token}  # a reload: the same payment, not a second
+
+    order.terms_accepted_at = datetime.now(timezone.utc)
+    order.terms_version = body.terms_version
 
     fields = paytr.token_fields(
         merchant_oid=oid,
         email=user.email,
-        amount=amount,
-        name=f"CVision {credits} kredi",
+        amount=order.amount,
+        name=f"CVision {order.credits} kredi",
         user_ip=_client_ip(request),
         user_name=user.full_name or user.email,
         ok_url=f"{settings.FRONTEND_URL}/payment/success",
@@ -743,10 +797,9 @@ def _paytr_checkout(body: CheckoutRequest, request: Request, user: User, db: Ses
         logger.error("PayTR refused a token for order %s: %s", oid, exc)
         raise HTTPException(status_code=502, detail="Payment session creation failed.")
 
-    logger.info("Checkout opened: user %s, PayTR order %s (%d credits)", user.id, oid, credits)
-    # Our own page, which frames PayTR's: the iFrame API has no hosted page of
-    # its own to send the buyer to.
-    return {"checkoutUrl": f"/payment/checkout/{token}"}
+    order.token = token
+    db.commit()
+    return {"token": token}
 
 
 @router.post("/paytr/callback", response_class=PlainTextResponse)
