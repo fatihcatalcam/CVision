@@ -688,7 +688,9 @@ def create_checkout(
     The front end only knows this endpoint, so moving from Lemon to PayTR is a
     config change, not a release.
     """
-    if settings.PAYMENT_PROVIDER == "paytr":
+    # While PayTR is in test mode only the tester reaches it, whoever sells.
+    trial = settings.PAYTR_TEST_MODE and settings.is_paytr_tester(current_user.email)
+    if settings.PAYMENT_PROVIDER == "paytr" or (trial and settings.paytr_configured):
         return _paytr_checkout(body, request, current_user, db)
     return lemon_create_checkout(body, current_user)
 
@@ -696,10 +698,17 @@ def create_checkout(
 # ─────────────────────────────── PayTR ────────────────────────────────────────
 
 def _paytr_checkout(body: CheckoutRequest, request: Request, user: User, db: Session) -> dict:
-    if not settings.paytr_ready:
+    if not settings.paytr_configured:
+        raise HTTPException(status_code=503, detail="Payment system not configured.")
+    if settings.PAYTR_TEST_MODE and not settings.is_paytr_tester(user.email):
+        logger.error("PayTR is the seller but still in test mode; checkout refused")
         raise HTTPException(status_code=503, detail="Payment system not configured.")
 
-    pack = settings.paytr_packs.get(body.variant_id)
+    # The tester sees Lemon's packs while Lemon sells: same credits, our price.
+    pack_id = body.variant_id
+    if pack_id in settings.credit_packs:
+        pack_id = f"tr{settings.credit_packs[pack_id]}"
+    pack = settings.paytr_packs.get(pack_id)
     if pack is None:
         raise HTTPException(status_code=400, detail="Unknown credit pack.")
     credits, amount = pack
@@ -782,6 +791,17 @@ async def paytr_callback(request: Request, db: Session = Depends(get_db)):
             ).strip()[:255] or None
             db.commit()
         return PlainTextResponse("OK")
+
+    # No money moved. Ours or PayTR's flag: the store can be in test mode on
+    # their side while ours is off.
+    if order.test_mode or form.get("test_mode") == "1":
+        buyer = db.query(User).filter(User.id == order.user_id).first()
+        if buyer is None or not settings.is_paytr_tester(buyer.email):
+            order.status = "failed"
+            order.failed_reason = "test payment by a non-tester"
+            db.commit()
+            logger.error("PayTR order %s is a test payment; no credits granted", oid)
+            return PlainTextResponse("OK")
 
     try:
         collected = int(total)

@@ -164,6 +164,10 @@ class Settings(BaseSettings):
     # Sent to PayTR with every token request. A live account takes test cards
     # while this is on, which is how the first end-to-end run is done.
     PAYTR_TEST_MODE: bool = True
+    # Comma-separated accounts that may pay through PayTR while test mode is on,
+    # even with Lemon still selling to everyone else. PayTR's test cards are
+    # published, so a test checkout open to all would be free credits for all.
+    PAYTR_TESTER_EMAILS: str = ""
     # Packs as "<credits>:<price in kuruş>" pairs, e.g. "3:2999,10:7999".
     # Unlike Lemon, PayTR holds no product or price: the amount is whatever we
     # send, so this is the one place the price lives.
@@ -187,12 +191,17 @@ class Settings(BaseSettings):
         return packs
 
     @property
+    def paytr_configured(self) -> bool:
+        return bool(self.PAYTR_MERCHANT_ID and self.PAYTR_MERCHANT_KEY and self.PAYTR_MERCHANT_SALT)
+
+    @property
     def paytr_ready(self) -> bool:
         """PayTR is the seller and has everything it needs to take money."""
-        return (
-            self.PAYMENT_PROVIDER == "paytr"
-            and bool(self.PAYTR_MERCHANT_ID and self.PAYTR_MERCHANT_KEY and self.PAYTR_MERCHANT_SALT)
-        )
+        return self.PAYMENT_PROVIDER == "paytr" and self.paytr_configured
+
+    def is_paytr_tester(self, email: str) -> bool:
+        testers = {e.strip().lower() for e in self.PAYTR_TESTER_EMAILS.split(",") if e.strip()}
+        return email.strip().lower() in testers
 
     # ---- Google OAuth ----
     GOOGLE_CLIENT_ID: str = ""

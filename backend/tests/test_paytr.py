@@ -35,8 +35,18 @@ def paytr_on(monkeypatch):
     monkeypatch.setattr(settings, "PAYTR_MERCHANT_ID", "123456")
     monkeypatch.setattr(settings, "PAYTR_MERCHANT_KEY", KEY)
     monkeypatch.setattr(settings, "PAYTR_MERCHANT_SALT", SALT)
-    monkeypatch.setattr(settings, "PAYTR_TEST_MODE", True)
+    monkeypatch.setattr(settings, "PAYTR_TEST_MODE", False)
     monkeypatch.setattr(settings, "PAYTR_PACKS", "10:7999,3:2999")
+
+
+@pytest.fixture
+def paytr_trial(monkeypatch, paytr_on):
+    """Before the switch: Lemon sells to everyone, one account tries PayTR."""
+    monkeypatch.setattr(settings, "PAYMENT_PROVIDER", "lemon")
+    monkeypatch.setattr(settings, "PAYTR_TEST_MODE", True)
+    monkeypatch.setattr(settings, "PAYTR_TESTER_EMAILS", "Founder@paytr.test")
+    monkeypatch.setattr(settings, "CREDIT_PACKS", "1001:3,1002:10")
+    monkeypatch.setattr(settings, "LEMONSQUEEZY_API_KEY", "")
 
 
 @pytest.fixture
@@ -125,7 +135,7 @@ def test_checkout_writes_the_order_down_and_returns_our_payment_page(
     assert fields["merchant_oid"] == order.merchant_oid
     assert fields["payment_amount"] == "2999"
     assert fields["currency"] == "TL"
-    assert fields["test_mode"] == "1"
+    assert fields["test_mode"] == "0"
     assert fields["no_installment"] == "1"
     assert fields["email"] == "buyer@paytr.test"
     assert fields["merchant_ok_url"].endswith("/payment/success")
@@ -143,7 +153,7 @@ def test_checkout_signs_the_token_request_as_paytr_documents(paytr_on):
 
     hash_str = (
         "123456" + "1.2.3.4" + "CV1T1" + "a@b.co" + "2999" + fields["user_basket"]
-        + "1" + "0" + "TL" + "1" + SALT
+        + "1" + "0" + "TL" + "0" + SALT
     )
     expected = base64.b64encode(
         hmac.new(KEY.encode(), hash_str.encode(), hashlib.sha256).digest()
@@ -201,6 +211,68 @@ def test_the_shared_checkout_still_goes_to_lemon_while_lemon_sells(
 
     # The Lemon path's own answer when no packs are configured.
     assert resp.status_code == 503
+
+
+# ── trying PayTR on the live site ─────────────────────────────────────────────
+# PayTR's test cards are published. While test mode is on, anyone who could
+# open a PayTR checkout could hand themselves credits for nothing.
+
+def test_the_tester_gets_paytr_for_the_pack_they_see_while_lemon_sells(
+    client, db_session, make_user, auth_headers, paytr_trial, token_requests
+):
+    user = make_user(email="founder@paytr.test")
+
+    resp = _checkout(client, user, auth_headers, variant_id="1001")  # a Lemon id
+
+    assert resp.json() == {"checkoutUrl": "/payment/checkout/tok123"}
+    assert token_requests[0]["test_mode"] == "1"
+    order = db_session.query(PaytrOrder).filter(PaytrOrder.user_id == user.id).one()
+    assert (order.credits, order.amount, order.test_mode) == (3, 2999, True)
+
+    before = user.credits
+    _callback(client, order.merchant_oid, test_mode="1")
+    db_session.refresh(user)
+    assert user.credits == before + 3
+
+
+def test_everyone_else_stays_on_lemon_during_the_trial(
+    client, make_user, auth_headers, paytr_trial, token_requests
+):
+    user = make_user(email="visitor@paytr.test")
+
+    assert _checkout(client, user, auth_headers, variant_id="1001").status_code == 503  # Lemon's answer
+    assert token_requests == []
+
+
+def test_switching_to_paytr_with_test_mode_left_on_sells_to_nobody_but_the_tester(
+    client, make_user, auth_headers, paytr_trial, token_requests, monkeypatch
+):
+    monkeypatch.setattr(settings, "PAYMENT_PROVIDER", "paytr")
+
+    visitor = make_user(email="visitor2@paytr.test")
+    assert _checkout(client, visitor, auth_headers).status_code == 503
+    assert token_requests == []
+
+    founder = make_user(email="founder@paytr.test")
+    assert _checkout(client, founder, auth_headers).status_code == 200
+
+
+def test_a_test_payment_from_anyone_but_the_tester_grants_nothing(
+    client, db_session, make_user, auth_headers, paytr_on, token_requests
+):
+    """The store itself can be in test mode at PayTR while ours is off."""
+    user = make_user(email="sneaky@paytr.test")
+    _checkout(client, user, auth_headers)
+    order = db_session.query(PaytrOrder).filter(PaytrOrder.user_id == user.id).one()
+    before = user.credits
+
+    resp = _callback(client, order.merchant_oid, test_mode="1")
+
+    assert resp.text == "OK"
+    db_session.refresh(user)
+    db_session.refresh(order)
+    assert user.credits == before
+    assert order.status == "failed"
 
 
 # ── getting paid ─────────────────────────────────────────────────────────────
