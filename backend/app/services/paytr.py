@@ -60,10 +60,10 @@ def token_fields(
         "currency": "TL",
         "test_mode": "1" if settings.PAYTR_TEST_MODE else "0",
         "user_name": user_name[:60],
-        # Required by the table, sent empty in PayTR's own samples. Nothing is
-        # shipped, and we do not collect an address or phone number.
-        "user_address": "",
-        "user_phone": "",
+        # PayTR refuses these empty, whatever its own samples do. Nothing is
+        # shipped and we collect neither, so say that rather than invent one.
+        "user_address": "Dijital hizmet, teslimat adresi yok",
+        "user_phone": "00000000000",
         "merchant_ok_url": ok_url,
         "merchant_fail_url": fail_url,
         "debug_on": "1" if settings.PAYTR_TEST_MODE else "0",

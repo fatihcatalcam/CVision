@@ -729,7 +729,7 @@ def _paytr_checkout(body: CheckoutRequest, request: Request, user: User, db: Ses
         amount=amount,
         name=f"CVision {credits} kredi",
         user_ip=_client_ip(request),
-        user_name=user.full_name or "",
+        user_name=user.full_name or user.email,
         ok_url=f"{settings.FRONTEND_URL}/payment/success",
         fail_url=f"{settings.FRONTEND_URL}/payment/cancel",
         lang="tr" if (body.lang or "tr") == "tr" else "en",

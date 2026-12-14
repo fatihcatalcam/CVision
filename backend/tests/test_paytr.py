@@ -144,6 +144,22 @@ def test_checkout_writes_the_order_down_and_returns_our_payment_page(
     assert basket == [["CVision 3 kredi", "29.99", 1]]
 
 
+def test_checkout_leaves_no_required_buyer_field_empty(
+    client, make_user, auth_headers, paytr_on, token_requests
+):
+    """PayTR refused the first real checkout: "Zorunlu alan degeri gecersiz veya
+    gonderilmedi (get-token): user_address". Its samples send it empty."""
+    user = make_user(email="nameless@paytr.test", full_name="")
+
+    _checkout(client, user, auth_headers)
+
+    fields = token_requests[0]
+    for name in ("user_name", "user_address", "user_phone", "email", "user_ip"):
+        assert fields[name].strip(), name
+    # Not a number that could belong to someone.
+    assert set(fields["user_phone"]) == {"0"}
+
+
 def test_checkout_signs_the_token_request_as_paytr_documents(paytr_on):
     fields = paytr.token_fields(
         merchant_oid="CV1T1", email="a@b.co", amount=2999, name="CVision 3 kredi",
