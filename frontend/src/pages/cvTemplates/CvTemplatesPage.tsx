@@ -25,7 +25,7 @@ export function CvTemplatesPage() {
         {CV_TEMPLATE_PAGES.map((page) => (
           <li key={page.id}>
             <Link to={templatePagePath(page.id)} className="group block">
-              <TemplateThumb template={page.id} scale={0.25} />
+              <TemplateThumb template={page.id} maxWidth={198} />
               <span className="mt-2 block text-sm font-semibold text-[#111111] dark:text-[#e8e7e4] group-hover:underline">
                 {page.name}
               </span>

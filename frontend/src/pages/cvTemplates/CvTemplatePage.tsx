@@ -37,7 +37,7 @@ export function CvTemplatePage() {
       intro={page.intro}
     >
       <div className="flex flex-col sm:flex-row gap-6 items-start">
-        <TemplateThumb template={page.id} scale={0.5} />
+        <TemplateThumb template={page.id} maxWidth={397} />
         <div className="space-y-3">
           <Link
             to={build}
