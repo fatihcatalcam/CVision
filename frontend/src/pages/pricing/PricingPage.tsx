@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
@@ -46,6 +46,15 @@ export function PricingPage() {
   const { packs } = useCreditPacks();
   const [loadingVariant, setLoadingVariant] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Back from the checkout can restore this page from the browser's memory,
+  // as it was when the buyer left: the clicked pack still spinning and every
+  // button disabled. Start over whenever that happens.
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => { if (e.persisted) setLoadingVariant(null); };
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
 
   const buy = async (pack: CreditPack) => {
     // No session, no checkout. Sending them to the API anyway would answer 401

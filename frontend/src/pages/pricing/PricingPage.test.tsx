@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { PricingPage } from './PricingPage';
@@ -114,6 +114,22 @@ describe('PricingPage', () => {
         variant_id: '222',
       })),
     );
+  });
+
+  it('can be bought from again after Back from the checkout', async () => {
+    // The browser may restore this page from memory, buttons still spinning
+    // from the click that opened the checkout. Nothing would be clickable.
+    post.mockReturnValue(new Promise(() => {})); // the page is left mid-request
+    renderPage();
+    const buttons = await screen.findAllByRole('button', { name: /packs.buy/ });
+    await userEvent.click(buttons[0]);
+    await waitFor(() => expect(buttons[1]).toBeDisabled());
+
+    const back = new Event('pageshow');
+    Object.defineProperty(back, 'persisted', { value: true });
+    act(() => { window.dispatchEvent(back); });
+
+    await waitFor(() => expect(buttons[1]).not.toBeDisabled());
   });
 
   it('says nothing is on sale rather than showing empty cards', async () => {
