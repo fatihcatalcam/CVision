@@ -10,7 +10,7 @@
  */
 
 export const SALES_TERMS_PATH = '/satis-kosullari';
-export const SALES_TERMS_VERSION = '2026-12-14';
+export const SALES_TERMS_VERSION = '2026-12-22';
 
 export const SELLER = {
   name: 'Fatih Çatalçam',
@@ -36,7 +36,7 @@ export interface SalesTerms {
 
 const tr: SalesTerms = {
   title: 'Satış, teslimat ve iade koşulları',
-  updated: 'Son güncelleme: 14 Aralık 2026',
+  updated: 'Son güncelleme: 22 Aralık 2026',
   intro:
     "Bu sayfa, CVision'dan kredi paketi satın almadan önce bilmeniz gerekenleri ve mesafeli satış sözleşmesini içerir. Ödemeden önce bu koşulları onaylamanız istenir.",
   sections: [
@@ -44,8 +44,8 @@ const tr: SalesTerms = {
       id: 'kapsam',
       heading: '1. Hangi satışlar için geçerli?',
       paragraphs: [
-        "Bu koşullar, ödemesi PayTR üzerinden alınan kredi paketleri için geçerlidir. Bu satışlarda satıcı Fatih Çatalçam'dır (CVision).",
-        "Ödeme sayfanız Lemon Squeezy'ye aitse satıcı Lemon Squeezy'dir ve onun koşulları uygulanır.",
+        "Bu koşullar, CVision'dan satın alınan kredi paketleri için geçerlidir. Satıcı Fatih Çatalçam'dır (CVision); ödemeler PayTR üzerinden alınır.",
+        "Daha önce Lemon Squeezy üzerinden ödediğiniz paketlerde satıcı Lemon Squeezy'dir ve onun koşulları uygulanır.",
       ],
     },
     {
@@ -101,7 +101,7 @@ const tr: SalesTerms = {
 
 const en: SalesTerms = {
   title: 'Sales, delivery and refund terms',
-  updated: 'Last updated: 14 December 2026',
+  updated: 'Last updated: 22 December 2026',
   intro:
     'This page covers what you need to know before buying a CVision credit pack, and the distance sales contract. You are asked to accept these terms before you pay.',
   sections: [
@@ -109,8 +109,8 @@ const en: SalesTerms = {
       id: 'kapsam',
       heading: '1. Which sales do these terms cover?',
       paragraphs: [
-        'These terms cover credit packs paid for through PayTR. For those sales the seller is Fatih Çatalçam (CVision).',
-        'If your payment page belongs to Lemon Squeezy, Lemon Squeezy is the seller and its terms apply.',
+        'These terms cover credit packs bought from CVision. The seller is Fatih Çatalçam (CVision); payments are taken through PayTR.',
+        'For packs you paid for earlier through Lemon Squeezy, Lemon Squeezy is the seller and its terms apply.',
       ],
     },
     {

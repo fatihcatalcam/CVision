@@ -44,8 +44,8 @@ you buy credits once and spend them as you need them.
 - What things cost, in credits: CV analysis 3, which includes the full report;
   job-description matching 2; AI cover letter 2; fixed CV 3 (only after an
   analysis, and it also opens that analysis's full report).
-- Extra credits are sold in one-off packs, billed via
-  [Lemon Squeezy](https://www.lemonsqueezy.com) as merchant of record. Current
+- Extra credits are sold in one-off packs, paid by card through
+  [PayTR](https://www.paytr.com), in Turkish lira. Current
   pack sizes and prices: [pricing.md](https://www.cvisionapp.com/pricing.md),
   generated from the live packs so it never goes stale.
 

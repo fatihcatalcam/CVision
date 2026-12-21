@@ -74,7 +74,7 @@ const LASTMOD: Record<string, string> = {
   '/pricing': '2026-11-29',
   '/about': '2026-11-06',
   '/privacy': '2025-05-28',
-  '/terms': '2026-12-14',
+  '/terms': '2026-12-22',
   [CV_BUILDER_PATH]: '2026-12-13',
   [CV_TEMPLATES_PATH]: '2026-12-13',
   ...Object.fromEntries(CV_TEMPLATE_PATHS.map((p) => [p, '2026-12-13'])),
