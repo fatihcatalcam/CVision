@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Loader2, Lock } from 'lucide-react';
 import api from '../../services/api';
@@ -7,6 +7,16 @@ import { formatPrice } from '../../hooks/useCreditPacks';
 import { SALES_TERMS_PATH, SALES_TERMS_VERSION } from '../../content/salesTerms';
 
 const RESIZER_SRC = 'https://www.paytr.com/js/iframeResizer.min.js';
+
+/** Did the buyer get here from our own packs page? */
+function cameFromPricing(): boolean {
+  try {
+    const from = new URL(document.referrer);
+    return from.origin === window.location.origin && /^(\/en)?\/pricing\/?$/.test(from.pathname);
+  } catch {
+    return false;
+  }
+}
 
 declare global {
   interface Window {
@@ -29,6 +39,16 @@ declare global {
 export function CheckoutPage() {
   const { t, i18n } = useTranslation();
   const { oid = '' } = useParams();
+  const navigate = useNavigate();
+
+  // The packs page's own Back steps back in history. Pushing a new /pricing
+  // entry here would put the checkout right behind it, so Back from there
+  // returned to the checkout. Go back if that is where we came from; otherwise
+  // let the packs take the checkout's place in history.
+  const backToPacks = () => {
+    if (cameFromPricing()) window.history.back();
+    else navigate('/pricing', { replace: true });
+  };
   const [order, setOrder] = useState<{ credits: number; amount: number } | null>(null);
   const [closed, setClosed] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -84,13 +104,14 @@ export function CheckoutPage() {
   return (
     <div className="min-h-screen px-4 py-8" style={{ background: 'var(--color-background)' }}>
       <div className="max-w-xl mx-auto">
-        <Link
-          to="/pricing"
+        <button
+          type="button"
+          onClick={backToPacks}
           className="inline-flex items-center gap-1.5 text-sm text-[#6B6A65] dark:text-[#908d89] hover:text-[#111111] dark:hover:text-[#e8e7e4] mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
           {t('settings.checkout.back')}
-        </Link>
+        </button>
 
         <h1 className="text-2xl font-bold text-[#111111] dark:text-[#e8e7e4] mb-1">
           {t('settings.checkout.title')}

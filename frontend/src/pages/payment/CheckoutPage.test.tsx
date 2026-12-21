@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -22,11 +22,18 @@ import { SALES_TERMS_VERSION } from '../../content/salesTerms';
  * Our page around PayTR's payment form. With PayTR we are the seller, so the
  * buyer sees what they are paying for and accepts the sales terms first.
  */
+function PricingStub() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate(-1)}>pricing back</button>;
+}
+
 const open = () =>
   render(
-    <MemoryRouter initialEntries={['/payment/checkout/CV1T1R1']}>
+    <MemoryRouter initialEntries={['/dashboard', '/payment/checkout/CV1T1R1']} initialIndex={1}>
       <Routes>
         <Route path="/payment/checkout/:oid" element={<CheckoutPage />} />
+        <Route path="/pricing" element={<PricingStub />} />
+        <Route path="/dashboard" element={<p>dashboard page</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -93,5 +100,35 @@ describe('CheckoutPage', () => {
     open();
     expect(await screen.findByText('settings.checkout.closed')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  describe('the way back to the packs', () => {
+    // Pricing's own Back button steps back in history. If this link added a
+    // new /pricing entry, that Back would land on the checkout again.
+    const comeFrom = (url: string) =>
+      Object.defineProperty(document, 'referrer', { value: url, configurable: true });
+    afterEach(() => comeFrom(''));
+
+    it('steps back in history when the buyer came from the packs', async () => {
+      comeFrom(`${window.location.origin}/pricing`);
+      const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+      open();
+      await userEvent.click(await screen.findByText('settings.checkout.back'));
+      expect(back).toHaveBeenCalledTimes(1);
+      back.mockRestore();
+    });
+
+    it('takes the place of the checkout when the buyer came from elsewhere', async () => {
+      comeFrom(`${window.location.origin}/dashboard`);
+      const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+      open();
+      await userEvent.click(await screen.findByText('settings.checkout.back'));
+      expect(back).not.toHaveBeenCalled();
+      // The packs replaced the checkout, so their Back leaves for where the
+      // buyer was before, not for the checkout.
+      await userEvent.click(await screen.findByText('pricing back'));
+      expect(await screen.findByText('dashboard page')).toBeInTheDocument();
+      back.mockRestore();
+    });
   });
 });
