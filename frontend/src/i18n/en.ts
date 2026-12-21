@@ -698,7 +698,7 @@ const en = {
   legal: {
     privacy: {
       title: 'Privacy Policy',
-      lastUpdated: 'Last updated: May 28, 2025',
+      lastUpdated: 'Last updated: December 22, 2026',
       s1Heading: '1. Introduction',
       s1Body: 'CVision ("we", "service") is an AI-powered CV analysis platform. This Privacy Policy explains what personal data we collect when you use our service, how we process it, and your rights. We act as data controller under the Personal Data Protection Law No. 6698 (KVKK).',
       s2Heading: '2. Data We Collect',
@@ -742,7 +742,7 @@ const en = {
       s6Item7: 'To object to processing and request compensation for damages',
       s6Contact: 'You may contact us at the address below to exercise these rights.',
       s7Heading: '7. Cookies',
-      s7Body: 'Essential cookies are used for session management. We also use Google Analytics and Microsoft Clarity cookies for anonymous usage statistics. No marketing or advertising cookies are used.',
+      s7Body: 'Essential cookies are used for session management. We also use Google Analytics and Microsoft Clarity cookies for anonymous usage statistics. No marketing or advertising cookies are used. Your browser also stores a random ID. It does not identify you; it is used only to stop the free starting credits from going to more than one account opened in the same browser.',
       s8Heading: '8. Contact',
       s8Body: 'For questions about our privacy policy or KVKK requests:',
     },

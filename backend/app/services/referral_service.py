@@ -91,6 +91,12 @@ class ReferralService:
         inviter = db.query(User).filter(User.id == user.referred_by_id).first()
         if inviter is None:
             return False
+        if user.signup_device_id and user.signup_device_id == inviter.signup_device_id:
+            # Both accounts were opened in the same browser: someone inviting
+            # themselves. Settled for good, so it is not weighed again.
+            user.referral_rewarded_at = datetime.now(timezone.utc)
+            db.commit()
+            return False
 
         # Stamped before the grant so a failure mid-grant cannot leave the door
         # open for a second attempt to pay again.

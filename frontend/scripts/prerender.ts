@@ -73,7 +73,7 @@ const LASTMOD: Record<string, string> = {
   '/on-yazi-ornekleri': '2026-11-06',
   '/pricing': '2026-11-29',
   '/about': '2026-11-06',
-  '/privacy': '2025-05-28',
+  '/privacy': '2026-12-22',
   '/terms': '2026-12-22',
   [CV_BUILDER_PATH]: '2026-12-13',
   [CV_TEMPLATES_PATH]: '2026-12-13',

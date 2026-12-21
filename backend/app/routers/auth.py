@@ -208,7 +208,16 @@ def _may_send_code(user: User) -> bool:
     return sent is None or datetime.utcnow() - sent >= VERIFY_RESEND_COOLDOWN
 
 
-def _open_verified_account(db: Session, user: User) -> bool:
+_DEVICE_ID = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+
+
+def _device_id(request: Request) -> str | None:
+    """The browser's random id, if it sent a well-formed one."""
+    value = request.headers.get("X-Device-Id", "")
+    return value if _DEVICE_ID.match(value) else None
+
+
+def _open_verified_account(db: Session, user: User, device_id: str | None = None) -> bool:
     """Mark the address proven and give the account its opening credits.
 
     Returns whether this call did it. Every way of proving the address - the
@@ -225,7 +234,7 @@ def _open_verified_account(db: Session, user: User) -> bool:
 
     from app.services.credit_service import CreditService
 
-    CreditService.open_account(db, user)
+    CreditService.open_account(db, user, device_id)
     return True
 
 
@@ -252,7 +261,7 @@ def verify_email(
         db.commit()
         raise HTTPException(status_code=400, detail="invalid_code")
 
-    _open_verified_account(db, user)
+    _open_verified_account(db, user, _device_id(request))
     background_tasks.add_task(send_welcome_email, user.email, user.full_name, user.language)
 
     token = create_access_token(data={"sub": str(user.id)})
@@ -528,7 +537,7 @@ def reset_password(
     # The reset code went to the inbox, so this proves the address as well as
     # the code from signup would have - and it replaced whatever password was
     # typed at signup.
-    if _open_verified_account(db, user):
+    if _open_verified_account(db, user, _device_id(request)):
         background_tasks.add_task(send_welcome_email, user.email, user.full_name, user.language)
 
     return {"message": "Password updated successfully. Please log in with your new password."}
@@ -594,7 +603,7 @@ def google_auth(request: Request, body: GoogleAuthRequest, db: Session = Depends
             user.google_id = google_id
             user.password_hash = None
             db.commit()
-            _open_verified_account(db, user)
+            _open_verified_account(db, user, _device_id(request))
             token = create_access_token(data={"sub": str(user.id)})
             return TokenResponse(access_token=token, user=UserResponse.model_validate(user))
         if not user.google_id:
@@ -631,7 +640,7 @@ def google_auth(request: Request, body: GoogleAuthRequest, db: Session = Depends
     from app.services.credit_service import CreditService
     from app.services.referral_service import ReferralService
 
-    CreditService.open_account(db, new_user)
+    CreditService.open_account(db, new_user, _device_id(request))
 
     # And the same invite handling, for the same reason: a signup route that
     # forgets who sent the visitor makes the whole referral scheme unreliable in

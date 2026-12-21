@@ -59,6 +59,10 @@ class User(Base):
     referral_rewarded_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # The random id the browser sent when this account was opened. The first
+    # account opened with an id gets the opening credits; later ones start at
+    # zero, so one person cannot collect them again with a new address.
+    signup_device_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     # Email ownership. An email/password signup stays NULL until the 6-digit
     # code it was mailed is entered, and cannot log in until then. Google
     # accounts and every account older than this column are verified.

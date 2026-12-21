@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getDeviceId } from '../utils/deviceId';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8001',
@@ -14,6 +15,10 @@ api.interceptors.request.use(
     const token = localStorage.getItem('token');
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    const device = getDeviceId();
+    if (device && config.headers) {
+      config.headers['X-Device-Id'] = device;
     }
     return config;
   },

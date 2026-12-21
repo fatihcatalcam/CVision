@@ -695,7 +695,7 @@ const de = {
   legal: {
     privacy: {
       title: 'Datenschutzrichtlinie',
-      lastUpdated: 'Zuletzt aktualisiert: 28. Mai 2025',
+      lastUpdated: 'Zuletzt aktualisiert: 22. Dezember 2026',
       s1Heading: '1. Einleitung',
       s1Body: 'CVision ("wir", "Dienst") ist eine KI-gestützte Lebenslauf-Analyseplattform. Diese Datenschutzrichtlinie erklärt, welche personenbezogenen Daten wir erheben, wenn du unseren Dienst nutzt, wie wir sie verarbeiten und deine Rechte.',
       s2Heading: '2. Daten, die wir erheben',
@@ -739,7 +739,7 @@ const de = {
       s6Item7: 'Der Verarbeitung zu widersprechen und Schadensersatz zu verlangen',
       s6Contact: 'Du kannst uns unter der unten angegebenen Adresse kontaktieren, um diese Rechte auszuüben.',
       s7Heading: '7. Cookies',
-      s7Body: 'Essentielle Cookies werden für das Sitzungsmanagement verwendet. Außerdem verwenden wir Cookies von Google Analytics und Microsoft Clarity für anonyme Nutzungsstatistiken. Es werden keine Marketing- oder Werbe-Cookies verwendet.',
+      s7Body: 'Essentielle Cookies werden für das Sitzungsmanagement verwendet. Außerdem verwenden wir Cookies von Google Analytics und Microsoft Clarity für anonyme Nutzungsstatistiken. Es werden keine Marketing- oder Werbe-Cookies verwendet. Dein Browser speichert außerdem eine zufällige Kennung. Sie identifiziert dich nicht; sie verhindert nur, dass die kostenlosen Startguthaben an mehr als ein im selben Browser eröffnetes Konto gehen.',
       s8Heading: '8. Kontakt',
       s8Body: 'Für Fragen zu unserer Datenschutzrichtlinie:',
     },

@@ -708,7 +708,7 @@ const tr = {
   legal: {
     privacy: {
       title: 'Gizlilik Politikası',
-      lastUpdated: 'Son güncelleme: 28 Mayıs 2025',
+      lastUpdated: 'Son güncelleme: 22 Aralık 2026',
       s1Heading: '1. Giriş',
       s1Body: 'CVision ("biz", "hizmet"), yapay zeka destekli CV analiz platformudur. Bu Gizlilik Politikası, hizmetimizi kullandığınızda hangi kişisel verileri topladığımızı, bu verileri nasıl işlediğimizi ve haklarınızı açıklamaktadır. 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında veri sorumlusu sıfatıyla hareket etmekteyiz.',
       s2Heading: '2. Topladığımız Veriler',
@@ -752,7 +752,7 @@ const tr = {
       s6Item7: 'İşleme itiraz etme ve zararın giderilmesini talep etme',
       s6Contact: 'Bu haklarınızı kullanmak için aşağıdaki iletişim adresimize başvurabilirsiniz.',
       s7Heading: '7. Çerezler',
-      s7Body: 'Oturum yönetimi için zorunlu çerezler kullanılmaktadır. Ayrıca anonim kullanım istatistikleri için Google Analytics ve Microsoft Clarity çerezleri kullanılır. Pazarlama veya reklam çerezi kullanılmamaktadır.',
+      s7Body: 'Oturum yönetimi için zorunlu çerezler kullanılmaktadır. Ayrıca anonim kullanım istatistikleri için Google Analytics ve Microsoft Clarity çerezleri kullanılır. Pazarlama veya reklam çerezi kullanılmamaktadır. Tarayıcında ayrıca rastgele bir kimlik saklanır. Bu kimlik seni tanımlamaz; yalnızca ücretsiz başlangıç kredisinin aynı tarayıcıda açılan birden fazla hesaba verilmesini önlemek için kullanılır.',
       s8Heading: '8. İletişim',
       s8Body: 'Gizlilik politikamıza ilişkin sorularınız veya KVKK kapsamındaki talepleriniz için:',
     },

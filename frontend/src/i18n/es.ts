@@ -695,7 +695,7 @@ const es = {
   legal: {
     privacy: {
       title: 'Política de privacidad',
-      lastUpdated: 'Última actualización: 28 de mayo de 2025',
+      lastUpdated: 'Última actualización: 22 de diciembre de 2026',
       s1Heading: '1. Introducción',
       s1Body: 'CVision ("nosotros", "servicio") es una plataforma de análisis de CV impulsada por IA. Esta Política de privacidad explica qué datos personales recopilamos cuando usas nuestro servicio, cómo los procesamos y tus derechos.',
       s2Heading: '2. Datos que recopilamos',
@@ -739,7 +739,7 @@ const es = {
       s6Item7: 'Oponerse al tratamiento y solicitar indemnización por daños',
       s6Contact: 'Puedes contactarnos en la dirección indicada abajo para ejercer estos derechos.',
       s7Heading: '7. Cookies',
-      s7Body: 'Se utilizan cookies esenciales para la gestión de sesiones. También utilizamos cookies de Google Analytics y Microsoft Clarity para estadísticas de uso anónimas. No se utilizan cookies de marketing ni de publicidad.',
+      s7Body: 'Se utilizan cookies esenciales para la gestión de sesiones. También utilizamos cookies de Google Analytics y Microsoft Clarity para estadísticas de uso anónimas. No se utilizan cookies de marketing ni de publicidad. Tu navegador también guarda un identificador aleatorio. No te identifica; solo sirve para que los créditos iniciales gratuitos no se concedan a más de una cuenta abierta en el mismo navegador.',
       s8Heading: '8. Contacto',
       s8Body: 'Para preguntas sobre nuestra política de privacidad:',
     },

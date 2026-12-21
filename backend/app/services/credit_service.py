@@ -112,7 +112,7 @@ class CreditService:
         return new_balance
 
     @staticmethod
-    def open_account(db: Session, user: User) -> int:
+    def open_account(db: Session, user: User, device_id: str | None = None) -> int:
         """Give a brand-new account its opening balance and start its clock.
 
         One function rather than two lines at each signup, because there is more
@@ -123,7 +123,16 @@ class CreditService:
         add a weekly grant on top and the account would open above its intended
         balance.
         """
-        balance = CreditService.grant(db, user, settings.CREDIT_SIGNUP, "grant_signup")
+        # One opening balance per browser. A browser that sent no id is treated
+        # as new: credits are only withheld on evidence, never for its absence.
+        seen = device_id is not None and db.query(User.id).filter(
+            User.signup_device_id == device_id, User.id != user.id
+        ).first() is not None
+        user.signup_device_id = device_id
+        if seen:
+            balance = user.credits
+        else:
+            balance = CreditService.grant(db, user, settings.CREDIT_SIGNUP, "grant_signup")
         user.credits_granted_at = datetime.now(timezone.utc)
         db.commit()
         db.refresh(user)
