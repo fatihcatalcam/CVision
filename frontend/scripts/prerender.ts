@@ -36,6 +36,7 @@ import {
   CV_TEMPLATE_PATHS, TEMPLATE_PAGE_COPY, templatePagePath, templatePageSections, templatePageTitle,
 } from '../src/content/cvTemplates';
 import { DEVELOPER_NAME, DEVELOPER_URL } from '../src/constants/developer';
+import { LINKEDIN_URL } from '../src/constants/social';
 import { articleSchema } from '../src/seo/articleSchema';
 import {
   SITE,
@@ -172,14 +173,21 @@ const developerLink = (text: string) =>
 const creditHtml = (b: Bundle) =>
   `<p>${esc(b.common.developer)}: ${developerLink(DEVELOPER_NAME)}</p>`;
 
+/**
+ * CVision's LinkedIn page. "cvision" put this site third for its own name, below
+ * other companies called CVision; a link both ways helps Google tie the two.
+ */
+const linkedinHtml = `<p><a href="${LINKEDIN_URL}" target="_blank" rel="noopener">LinkedIn</a></p>`;
+
 /** Everything that goes inside <div id="root"> for a prerendered page. */
 const shell = (body: string, nav: string, credit: string) =>
-  `${PRERENDER_STYLE}<div id="prerender">${body}<nav>${nav}</nav>${credit}</div>`;
+  `${PRERENDER_STYLE}<div id="prerender">${body}<nav>${nav}</nav>${credit}${linkedinHtml}</div>`;
 
 /** The homepage: hero, how-it-works, features, and the full FAQ. */
 function homeBody(b: Bundle, lang: UrlLanguage): string {
   const h = b.home;
-  const parts = [h1(h.hero.title), p(h.hero.subtitle)];
+  // The label above the H1 carries the searched words ("CV analizi", "CV puanlama").
+  const parts = [p(h.hero.label), h1(h.hero.title), p(h.hero.subtitle)];
 
   const steps = h.howItWorks as Record<string, string>;
   parts.push(h2(steps.label));

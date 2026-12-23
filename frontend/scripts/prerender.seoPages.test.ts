@@ -176,7 +176,7 @@ describe('homepage', () => {
   });
 
   it('says CVision reads an existing CV rather than writing one', () => {
-    expect(tr.home.hero.subtitle).toContain("CV'ni sıfırdan yazmaz; var olan CV'ni bir ATS gibi okur, puanlar");
+    expect(tr.home.hero.subtitle).toContain("CV'ni sıfırdan yazmaz; var olan CV'ni bir ATS gibi okur, 100 üzerinden puanlar");
   });
 });
 

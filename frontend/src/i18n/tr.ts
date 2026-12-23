@@ -384,8 +384,12 @@ const tr = {
     // while "ATS CV analizi" went to competitors. "Özgeçmiş" is here because it
     // appeared NOWHERE in the product's copy - its single occurrence site-wide
     // was inside the keywords meta tag, which Google dropped in 2009.
-    metaTitle: 'Ücretsiz ATS CV Analizi ve Özgeçmiş Kontrolü | CVision',
-    metaDescription: "Yapay zeka destekli CV ve özgeçmiş analizi. CV'ni yükle; anında ATS uyumluluk skoru, eksik anahtar kelimeler ve AI iyileştirme önerileri al. Ücretsiz başla.",
+    // Search Console, Sept-Dec 2026: the non-brand queries closest to page one
+    // were "cv analiz" (position 8.6), "cv analizi" (9.9), "cv puanlama" (10.7),
+    // "cv testi" and "cv inceleme" (9.4-9.7). Nobody searched "özgeçmiş", so the
+    // title now carries the words people actually type.
+    metaTitle: 'Ücretsiz CV Analizi ve CV Puanlama (ATS Testi) | CVision',
+    metaDescription: "Ücretsiz CV analizi: CV'ni yükle, yapay zeka incelesin ve 100 üzerinden puanlasın. ATS uyumluluk testi, eksik anahtar kelimeler ve düzeltme önerileri tek raporda.",
     // A link into the how-to guide from the page body, not just the footer.
     guideLink: "ATS uyumlu bir CV'nin nasıl göründüğünü görmek istersen, örnek bir CV de içeren rehberimize bak:",
     nav: {
@@ -409,11 +413,11 @@ const tr = {
       rewrite: '3 madde AI ile yeniden yazıldı',
     },
     hero: {
-      label: 'Yapay Zeka CV ve Özgeçmiş Analizi · ATS Testi',
+      label: 'Ücretsiz CV Analizi · CV Puanlama · ATS Testi',
       title: 'CV\'n daha bir insan görmeden eleniyor olabilir',
       // The second sentence sets CVision apart from CV builders, which AI
       // assistants kept lumping it in with.
-      subtitle: "CVision yapay zeka destekli bir CV analiz aracıdır. CV'ni sıfırdan yazmaz; var olan CV'ni bir ATS gibi okur, puanlar ve neyi düzelteceğini gösterir. Eksik anahtar kelimeleri bulur, zayıf maddeleri yeniden yazar, CV'ni ilana göre eşleştirir ve sana özel ön yazı hazırlar.",
+      subtitle: "CVision yapay zeka destekli bir CV analiz aracıdır. CV'ni sıfırdan yazmaz; var olan CV'ni bir ATS gibi okur, 100 üzerinden puanlar ve neyi düzelteceğini gösterir. Eksik anahtar kelimeleri bulur, zayıf maddeleri yeniden yazar, CV'ni ilana göre eşleştirir ve sana özel ön yazı hazırlar.",
       ctaDashboard: 'Dashboard\'a Git',
       ctaAnalyze: 'CV\'mi Ücretsiz Analiz Et',
       ctaSignIn: 'Giriş Yap',

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { HomePage } from './HomePage';
+import { LINKEDIN_URL } from '../../constants/social';
 
 let language = 'tr';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language } }) }));
@@ -35,6 +36,14 @@ describe('HomePage: the builder and the templates are easy to find', () => {
     open();
     const hero = screen.getByRole('heading', { level: 1 }).closest('section')!;
     expect(hrefs(hero)).toContain('/cv-olustur');
+  });
+
+  it('links to the CVision LinkedIn page from the footer', () => {
+    // Google needs to see that the LinkedIn page and this site are the same
+    // CVision; a visible link is the plainest way to say so.
+    open();
+    const footer = screen.getByRole('contentinfo');
+    expect(hrefs(footer)).toContain(LINKEDIN_URL);
   });
 
   it('none of it on the English home page, where the pages do not exist', () => {

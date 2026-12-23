@@ -14,6 +14,7 @@ import { useLocalizedNav } from '../../hooks/useLocalizedNav';
 import { DeveloperCredit } from '../../components/ui/DeveloperCredit';
 import { COVER_LETTER_PAGE } from '../../content/coverLetterExamples';
 import { CV_BUILDER_HERO, CV_BUILDER_LINK, CV_BUILDER_NAV, CV_TEMPLATES_NAV, CV_TEMPLATES_PAGE } from '../../content/cvTemplates';
+import { LINKEDIN_URL } from '../../constants/social';
 
 export function HomePage() {
   const { t, i18n } = useTranslation();
@@ -325,6 +326,7 @@ export function HomePage() {
             <a href={href('/privacy')} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('common.privacy')}</a>
             <a href={href('/terms')} className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('common.terms')}</a>
             <a href="/satis-kosullari" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">{t('common.salesTerms')}</a>
+            <a href={LINKEDIN_URL} target="_blank" rel="noopener" className="hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors">LinkedIn</a>
             <span>{t('common.copyright')}</span>
           </div>
         </div>

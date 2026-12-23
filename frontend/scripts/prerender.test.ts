@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { routesFor, turkishOnlyRoutes, faqJsonLd, sitemapXml, alternatesHtml, buildPage } from './prerender';
 import { DEVELOPER_URL } from '../src/constants/developer';
+import { LINKEDIN_URL } from '../src/constants/social';
 import { URL_LANGUAGES, LOCALIZED_PATHS, TURKISH_ONLY_PATHS, localizedUrl } from '../src/i18n/routes';
 import { ATS_GUIDE_EXTRA } from '../src/content/atsGuide';
 import tr from '../src/i18n/tr';
@@ -328,6 +329,31 @@ describe('prerendered routes', () => {
     expect(routesFor('en')[0].title).toBe(en.home.metaTitle);
     expect(routesFor('tr')[0].title).toBe(tr.home.metaTitle);
     expect(routesFor('en')[0].title).not.toBe(routesFor('tr')[0].title);
+  });
+});
+
+describe('the words people search for', () => {
+  it('puts the homepage label above the H1 in the static markup', () => {
+    // "cv analiz", "cv analizi" and "cv puanlama" sat at positions 8.6-10.7.
+    const home = routesFor('tr')[0];
+    expect(home.body).toContain(tr.home.hero.label);
+    expect(home.body.indexOf(tr.home.hero.label)).toBeLessThan(home.body.indexOf('<h1>'));
+  });
+});
+
+describe('the CVision LinkedIn page', () => {
+  it.each(URL_LANGUAGES)('is linked from every prerendered %s page', (lang) => {
+    for (const route of routesFor(lang)) {
+      const html = buildPage(read('index.html'), route, lang);
+      expect(html, `${lang} ${route.path}`).toContain(`href="${LINKEDIN_URL}"`);
+    }
+  });
+
+  it('is linked from the Turkish-only pages too', () => {
+    for (const route of turkishOnlyRoutes()) {
+      const html = buildPage(read('index.html'), route, 'tr');
+      expect(html, route.path).toContain(`href="${LINKEDIN_URL}"`);
+    }
   });
 });
 
