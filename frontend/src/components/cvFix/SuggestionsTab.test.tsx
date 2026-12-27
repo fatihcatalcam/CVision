@@ -41,9 +41,9 @@ function setup(cards: CardState[], extra: Partial<Parameters<typeof SuggestionsT
 }
 
 describe('SuggestionsTab', () => {
-  it('counts reviewed cards and leaves stale ones out of the total', () => {
+  it('says how many lines were rewritten into the CV and leaves stale cards out', () => {
     setup([card(), card({ id: 'c2', status: 'accepted' }), card({ id: 'c3', status: 'stale' })]);
-    expect(screen.getByText('cvFix.suggestions.counter:1,2')).toBeInTheDocument();
+    expect(screen.getByText('cvFix.suggestions.rewritten:1')).toBeInTheDocument();
     expect(screen.queryAllByTestId('cv-fix-card')).toHaveLength(2);
   });
 
@@ -95,6 +95,11 @@ describe('SuggestionsTab', () => {
     expect(await screen.findByText('cvFix.card.limit')).toBeInTheDocument();
   });
 
+  it('offers no accept all when every rewrite is already in the CV', () => {
+    setup([card({ status: 'accepted' }), card({ id: 'q1', kind: 'fill_free', after: '' })]);
+    expect(screen.queryByRole('button', { name: 'cvFix.suggestions.acceptAll' })).toBeNull();
+  });
+
   it('accept all is one click', async () => {
     const props = setup([card()]);
     await userEvent.click(screen.getByRole('button', { name: 'cvFix.suggestions.acceptAll' }));
@@ -116,7 +121,7 @@ describe('SuggestionsTab in a preview', () => {
   it('counts only the open cards and offers the rest behind the unlock', async () => {
     const onUnlock = vi.fn();
     setup([card(), locked(), { ...locked(), id: 'c3' }], { onUnlock, lockedCount: 2 });
-    expect(screen.getByText('cvFix.suggestions.counter:0,1')).toBeInTheDocument();
+    expect(screen.getByText('cvFix.suggestions.rewritten:0')).toBeInTheDocument();
     expect(screen.getByText('cvFix.unlock.more:2')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /cvFix.unlock.cta/ }));
     expect(onUnlock).toHaveBeenCalled();
@@ -124,7 +129,7 @@ describe('SuggestionsTab in a preview', () => {
 
   it('does not count locked rewrites for accept all', () => {
     setup([locked()], { lockedCount: 1, onUnlock: vi.fn() });
-    expect(screen.getByRole('button', { name: 'cvFix.suggestions.acceptAll' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'cvFix.suggestions.acceptAll' })).toBeNull();
   });
 
   it('starts over only after a second, explicit yes', async () => {

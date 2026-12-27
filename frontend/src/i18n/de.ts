@@ -981,15 +981,15 @@ const de = {
     },
     unlock: {
       cta: "Freischalten · {{cost}} Credits",
-      more_one: "{{count}} weiterer Vorschlag gesperrt",
-      more_other: "{{count}} weitere Vorschläge gesperrt",
-      body: "Nach dem Freischalten siehst du alle Vorschläge, kannst deinen Lebenslauf selbst bearbeiten und das PDF herunterladen. Auch der vollständige Bericht wird freigeschaltet.",
+      more_one: "{{count}} weitere Änderung gesperrt",
+      more_other: "{{count}} weitere Änderungen gesperrt",
+      body: "Nach dem Freischalten werden die übrigen Änderungen in deinen Lebenslauf geschrieben; du kannst ihn selbst bearbeiten und das PDF herunterladen. Auch der vollständige Bericht wird freigeschaltet.",
     },
     preview: {
       watermark: "VORSCHAU",
     },
     tabs: {
-      suggestions: "Vorschläge",
+      suggestions: "Änderungen",
       content: "Inhalt",
       design: "Design",
     },
@@ -1000,12 +1000,13 @@ const de = {
       error: "Speichern fehlgeschlagen",
     },
     suggestions: {
-      title: "Vorschläge prüfen",
-      intro: "Übernimm oder verwirf jeden Vorschlag; die Vorschau ändert sich sofort.",
-      counter: "{{reviewed}} von {{total}} geprüft",
+      title: "Was wir geändert haben",
+      intro: "Wir haben deinen Lebenslauf für dich neu geschrieben. Klicke auf eine Zeile, die dir nicht gefällt, um die alte Fassung zurückzuholen.",
+      rewritten_one: "{{count}} Zeile neu geschrieben",
+      rewritten_other: "{{count}} Zeilen neu geschrieben",
       acceptAll: "Alle übernehmen",
-      empty: "Für diesen Lebenslauf gibt es keine Vorschläge mehr. Du kannst ihn unter Inhalt bearbeiten und das PDF herunterladen.",
-      done: "Alles geprüft. Wähle eine Vorlage und lade dein PDF herunter.",
+      empty: "Wir haben in diesem Lebenslauf nichts zu ändern gefunden. Du kannst ihn unter Inhalt bearbeiten und das PDF herunterladen.",
+      done: "Dein Lebenslauf ist fertig. Wähle eine Vorlage und lade dein PDF herunter.",
     },
     sections: {
       contact: "Kontakt",
@@ -1021,7 +1022,7 @@ const de = {
     card: {
       accept: "Übernehmen",
       dismiss: "Verwerfen",
-      undo: "Rückgängig",
+      undo: "Alte Fassung",
       apply: "Anwenden",
       skip: "Weiß ich nicht, überspringen",
       send: "Senden",
@@ -1090,7 +1091,7 @@ const de = {
     },
     startOver: {
       button: "Neu beginnen",
-      warning: "Dein Lebenslauf kehrt zur ersten Fassung der KI zurück. Angenommene Vorschläge und deine eigenen Änderungen werden entfernt; Vorlage und Foto bleiben.",
+      warning: "Dein Lebenslauf kehrt zur ersten Fassung der KI zurück. Deine eigenen Änderungen und die zurückgeholten Zeilen werden zurückgesetzt; Vorlage und Foto bleiben.",
       confirm: "Ja, neu beginnen",
       cancel: "Abbrechen",
     },

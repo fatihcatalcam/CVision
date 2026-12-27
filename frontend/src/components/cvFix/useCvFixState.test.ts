@@ -144,6 +144,21 @@ describe('useCvFixState', () => {
     expect(result.current.state.cards.map((c) => c.status)).toEqual(['pending', 'pending']);
   });
 
+  it('starting over keeps the rewrites the fix wrote in', () => {
+    // The first copy now carries the AI's rewrites: their cards are applied,
+    // not waiting to be accepted again.
+    const written = card({ id: 'c1', status: 'accepted' });
+    const question = card({ id: 'q1', kind: 'fill_free', after: '', target_path: 'summary', before: SAMPLE_DOC.summary });
+    const first = { ...SAMPLE_DOC, experience: SAMPLE_DOC.experience.map((e, i) => (i === 1 ? { ...e, bullets: ['Yeni madde', ...e.bullets.slice(1)] } : e)) };
+    const { result } = renderHook(() => useCvFixState({ ...fix([written, question]), document: first }));
+    act(() => result.current.undo('c1'));
+
+    act(() => result.current.startOver(first));
+
+    expect(result.current.state.doc.experience[1].bullets[0]).toBe('Yeni madde');
+    expect(result.current.state.cards.map((c) => c.status)).toEqual(['accepted', 'pending']);
+  });
+
   it('starting over keeps a locked preview card locked', () => {
     const locked = card({ id: 'c2', locked: true, after: '' });
     const { result } = renderHook(() => useCvFixState(fix([card(), locked])));

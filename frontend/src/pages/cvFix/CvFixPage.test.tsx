@@ -92,13 +92,13 @@ function renderPage() {
 }
 
 describe('CvFixPage', () => {
-  it('accepting a card changes the preview and the counter', async () => {
+  it('accepting a card changes the preview and the rewritten count', async () => {
     getCvFix.mockResolvedValue(fix([card()]));
     renderPage();
     await userEvent.click(await screen.findByText('Maddeyi güçlendir'));
     await userEvent.click(screen.getByRole('button', { name: 'cvFix.card.accept' }));
     expect(screen.getByText('İçerik takvimini kurdum')).toBeInTheDocument();
-    expect(screen.getByText('cvFix.suggestions.counter:1,1')).toBeInTheDocument();
+    expect(screen.getByText('cvFix.suggestions.rewritten:1')).toBeInTheDocument();
   });
 
   it('selecting a card moves the highlight onto its line', async () => {

@@ -29,8 +29,11 @@ interface Props {
 }
 
 /**
- * The review list: cards grouped by section, a reviewed counter with a bar,
- * and "accept all". Stale cards (their line changed since) are left out.
+ * What the fix changed: the rewrites arrive written into the CV, so this is a
+ * list of changes the person can put back one by one, plus the optional
+ * questions. Cards are grouped by section; stale ones (their line changed
+ * since) are left out. "Accept all" shows only when a rewrite is waiting,
+ * e.g. after one was put back.
  *
  * In a free preview the locked cards stay in their sections - title and reason
  * only - so the person sees how much more there is, and the counter and
@@ -47,22 +50,16 @@ export function SuggestionsTab({
   const reviewed = open.filter((c) => c.status === 'accepted' || c.status === 'dismissed').length;
   const total = open.length;
   const pendingRewrites = open.some((c) => c.status === 'pending' && c.kind === 'rewrite');
-  const percent = total ? Math.round((reviewed / total) * 100) : 100;
+  const rewritten = open.filter((c) => c.kind === 'rewrite' && c.status === 'accepted').length;
 
   return (
     <div className="flex flex-col h-full">
       <div className="px-5 pt-5 pb-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-base font-semibold text-[#111111] dark:text-[#e8e7e4]">{t('cvFix.suggestions.title')}</h2>
-          <span className="text-xs text-[#6B6A65] tabular-nums">{t('cvFix.suggestions.counter', { reviewed, total })}</span>
+          <span className="text-xs text-[#6B6A65] tabular-nums">{t('cvFix.suggestions.rewritten', { count: rewritten })}</span>
         </div>
         <p className="mt-1 text-xs text-[#6B6A65]">{t('cvFix.suggestions.intro')}</p>
-        <div className="mt-3 h-1.5 rounded-full bg-[#F1F1EF] dark:bg-white/[0.06] overflow-hidden">
-          <div
-            className="h-full rounded-full bg-[#16a34a] transition-[width] duration-500 ease-out motion-reduce:transition-none"
-            style={{ width: `${percent}%` }}
-          />
-        </div>
       </div>
 
       <div className="flex-1 overflow-auto px-5 pb-4 space-y-5">
@@ -116,19 +113,20 @@ export function SuggestionsTab({
       )}
 
       <div className="px-5 py-3 border-t border-[#EAEAEA] dark:border-white/10">
-        <button
-          type="button"
-          onClick={onAcceptAll}
-          disabled={!pendingRewrites}
-          className="w-full px-4 py-2 text-sm font-medium rounded-[var(--radius-md)] bg-[#111111] dark:bg-[#e8e7e4] text-white dark:text-[#111111] hover:bg-[#2a2a2a] disabled:opacity-40 transition-colors"
-        >
-          {t('cvFix.suggestions.acceptAll')}
-        </button>
+        {pendingRewrites && (
+          <button
+            type="button"
+            onClick={onAcceptAll}
+            className="mb-2 w-full px-4 py-2 text-sm font-medium rounded-[var(--radius-md)] bg-[#111111] dark:bg-[#e8e7e4] text-white dark:text-[#111111] hover:bg-[#2a2a2a] transition-colors"
+          >
+            {t('cvFix.suggestions.acceptAll')}
+          </button>
+        )}
         {onStartOver && !confirming && (
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className="mt-2 w-full inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs text-[#6B6A65] hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors"
+            className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs text-[#6B6A65] hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden />{t('cvFix.startOver.button')}
           </button>

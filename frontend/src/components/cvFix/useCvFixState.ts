@@ -126,7 +126,12 @@ export function useCvFixState(fix: CvFix) {
   // undone, every open card waiting again. Template and photo stay - they are
   // looks, not content.
   const startOver = useCallback((original: ResumeDocument) => update((s) => {
-    const cards = s.cards.map((c) => (c.locked ? c : { ...c, status: 'pending' as const }));
+    // The first copy carries the rewrites the fix wrote in: those stay applied.
+    const cards = s.cards.map((c) => {
+      if (c.locked) return c;
+      const written = c.kind === 'rewrite' && !!c.after && getAt(original, c.target_path) === c.after;
+      return { ...c, status: written ? ('accepted' as const) : ('pending' as const) };
+    });
     return { ...s, doc: original, cards: withStale(original, cards), flash: null, version: s.version + 1 };
   }), [update]);
 
