@@ -132,7 +132,8 @@ def new_terms(after: str, sources: list[str], lang: str = "") -> set[str]:
         if has_symbol:
             if key not in source_text:
                 found.add(token)
-        elif key not in source_words:
+        # A hyphenated name ("E-Ticaret") is in the CV when every part is.
+        elif not set(_WORD_RE.findall(key)) <= source_words:
             found.add(token)
     return found
 
@@ -209,8 +210,21 @@ def _all_strings(value: Any) -> list[str]:
     return []
 
 
-def sanitize_document(doc: ResumeDocument, cv_text: str) -> ResumeDocument:
-    """Blank the small labels the AI may fill in on its own.
+def _capitalised(line: str, lang: str) -> str:
+    """The line with its first letter upper-cased ("iş" -> "İş" in Turkish)."""
+    if not line or not line[0].islower():
+        return line
+    first = "İ" if line[0] == "i" and lang in ("tr", "az") else line[0].upper()
+    return first + line[1:]
+
+
+def sanitize_document(doc: ResumeDocument, cv_text: str, lang: str = "") -> ResumeDocument:
+    """Tidy the faithful copy before it becomes the person's CV.
+
+    Lines start with a capital: a CV typed in lowercase otherwise keeps its
+    lowercase bullets on every line the AI leaves alone.
+
+    And blank the small labels the AI may fill in on its own.
 
     A headline, a language level, a skill group name or an extra section's
     heading is a label, not an entry: one invented label should not fail the
@@ -235,6 +249,10 @@ def sanitize_document(doc: ResumeDocument, cv_text: str) -> ResumeDocument:
     for section in clean.other:
         if not supported(section.heading):
             section.heading = ""
+        section.items = [_capitalised(x, lang) for x in section.items]
+    clean.summary = _capitalised(clean.summary, lang)
+    for item in [*clean.experience, *clean.projects]:
+        item.bullets = [_capitalised(b, lang) for b in item.bullets]
     return clean
 
 
@@ -264,6 +282,30 @@ def get_at(document: dict, path: str) -> Any:
     return obj
 
 
+def set_at(document: dict, path: str, value: str) -> bool:
+    """Write a text field at a target_path in a dumped document, in place.
+    False (and nothing written) when the path does not lead to a text field."""
+    if not isinstance(get_at(document, path), str):
+        return False
+    head, _, last = (path or "").rpartition(".")
+    parent = get_at(document, head) if head else document
+    m = _SEGMENT.match(last)
+    if not m or not isinstance(parent, dict):
+        return False
+    if m.group(2) is None:
+        parent[m.group(1)] = value
+        return True
+    items = parent.get(m.group(1))
+    if not isinstance(items, list) or not m.group(2).isdigit():
+        return False
+    items[int(m.group(2))] = value
+    return True
+
+
+# Questions are optional extras now that the fix writes the CV itself; more
+# than this and the person is back to filling in a form.
+MAX_QUESTIONS = 2
+
 _BULLET_PATH = re.compile(r"^(.*)\.bullets\[(\d+)\]$")
 
 
@@ -289,6 +331,11 @@ def filter_cards(cards: list[FixCard], doc: ResumeDocument, cv_text: str, lang: 
     """Keep the cards that are safe and still point at what they describe."""
     dumped = doc.model_dump()
     kept = []
+    paths: set[str] = set()
+    questions = 0
+    # Rewrites first: when a rewrite and a question point at the same line,
+    # the line gets better without asking anything.
+    cards = sorted(cards, key=lambda c: c.kind != "rewrite")
     for card in cards:
         if not card_is_safe(card, cv_text, lang=lang):
             continue
@@ -314,6 +361,15 @@ def filter_cards(cards: list[FixCard], doc: ResumeDocument, cv_text: str, lang: 
             continue
         if card.kind == "rewrite" and _copies_a_sibling(card, dumped):
             continue
+        # One change per line: a second card on the same place would go
+        # stale the moment the first is written in.
+        if card.target_path in paths:
+            continue
+        if card.kind != "rewrite":
+            if questions >= MAX_QUESTIONS:
+                continue
+            questions += 1
+        paths.add(card.target_path)
         kept.append(card)
     # The model picks the ids and may repeat one; the editor keys on them.
     for n, card in enumerate(kept, start=1):

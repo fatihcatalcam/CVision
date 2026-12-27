@@ -34,6 +34,7 @@ change a locked card, and the free-text questions wait for the unlock.
 
 import base64
 import binascii
+import copy
 import json
 import logging
 import re
@@ -53,7 +54,9 @@ from app.models.user import User
 from app.services import ai_service
 from app.services.credit_service import CreditService
 from app.services.cv_fix_ai import CV_FIX_MAX_CHARS, ai_cv_fix, ai_cv_fix_answer
-from app.services.cv_fix_guards import card_is_safe, document_is_faithful, filter_cards, sanitize_document
+from app.services.cv_fix_guards import (
+    card_is_safe, document_is_faithful, filter_cards, get_at, sanitize_document, set_at,
+)
 from app.services.cv_fix_schema import EditableResumeDocument, FixCard
 from app.services.cv_service import CVService
 from app.utils.hashids import decode_id, encode_id
@@ -134,6 +137,19 @@ def _free_ids(cards: list[dict]) -> set[str]:
     rewrites = [c["id"] for c in cards if c.get("kind") == "rewrite"]
     others = [c["id"] for c in cards if c.get("kind") != "rewrite"]
     return set((rewrites + others)[:FREE_CARDS])
+
+
+def _write_in(document: dict, cards: list[dict], ids: set[str]) -> None:
+    """Write the given rewrite cards into the document and mark them accepted,
+    in place. A card whose line no longer reads its `before` is left pending:
+    the editor shows it as stale rather than overwrite what changed."""
+    for card in cards:
+        if card["id"] not in ids or card.get("kind") != "rewrite" or card.get("status") != "pending":
+            continue
+        if get_at(document, card["target_path"]) != card["before"]:
+            continue
+        if set_at(document, card["target_path"], card["after"]):
+            card["status"] = "accepted"
 
 
 def _card_view(card: dict, locked: bool) -> CardView:
@@ -303,13 +319,19 @@ def start_cv_fix(
         raise _fail(db, fix, current_user, "no faithful output")
 
     lang = ai_service.detect_language(text)
-    clean = sanitize_document(output.document, text)
+    clean = sanitize_document(output.document, text, lang=lang)
     cards = filter_cards(output.cards, clean, text, lang=lang)
     document = clean.model_dump()
+    states = [CardState(**c.model_dump()).model_dump() for c in cards]
+    # The fix writes the CV itself: rewrites arrive written in. A preview
+    # writes in only its open cards, so no locked text reaches the browser.
+    all_ids = {c["id"] for c in states}
+    _write_in(document, states, all_ids if fix.paid else _free_ids(states))
     fix.language = lang
-    fix.original = document
+    # "Start over" returns to the CV as it was handed over, improvements in.
+    fix.original = copy.deepcopy(document)
     fix.document = document
-    fix.suggestions = [CardState(**c.model_dump()).model_dump() for c in cards]
+    fix.suggestions = states
     fix.status = "ready"
     if fix.paid:
         analysis.is_unlocked = True
@@ -434,6 +456,18 @@ def unlock_cv_fix(
     fix = _owned_fix(fix_id, current_user, db, write=True, lock=True)
     if not fix.paid:
         charge(db, current_user, settings.CREDIT_CV_FIX, "spend_cv_fix", ref_id=str(fix.cv_id))
+        # Write in what the preview held back, in the CV and in the copy
+        # "start over" returns to. JSON columns: assign new objects.
+        cards = copy.deepcopy(fix.suggestions or [])
+        locked = {c["id"] for c in cards} - _free_ids(cards)
+        document = copy.deepcopy(fix.document)
+        _write_in(document, cards, locked)
+        if fix.original:
+            original = copy.deepcopy(fix.original)
+            _write_in(original, copy.deepcopy(fix.suggestions or []), locked)
+            fix.original = original
+        fix.document = document
+        fix.suggestions = cards
         fix.paid = True
         if fix.cv.analysis_result is not None:
             fix.cv.analysis_result.is_unlocked = True

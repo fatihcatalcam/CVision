@@ -142,7 +142,9 @@ def test_rewrites_are_told_to_reword_not_add_facts(mock_openai_client):
     system = mock_openai_client.beta.chat.completions.parse.call_args.kwargs["messages"][0]["content"]
     assert "A rewrite only REWORDS" in system
     assert "never adds a fact" in system
-    assert "ask a fill_free question about it instead" in system
+    # The fix writes the CV itself; questions are a rare, optional extra.
+    assert "write a rewrite for every line you can make clearly better" in system
+    assert "At most 2 questions" in system
 
 
 def test_the_paid_call_has_a_short_timeout_and_no_retries(mock_openai_client):
@@ -174,3 +176,25 @@ def test_the_prompt_keeps_the_tense_of_the_line(mock_openai_client):
     ai_cv_fix(TR_CV, [], None)
     system = mock_openai_client.beta.chat.completions.parse.call_args.kwargs["messages"][0]["content"]
     assert "Keep the tense of the line" in system
+
+
+def test_a_gpt6_model_is_called_without_a_temperature(mock_openai_client, monkeypatch):
+    """GPT-6 models refuse any temperature but the default; with one set, every
+    fix failed (and was refunded) in the model comparison of 2026-12-27."""
+    from app.config import settings
+    monkeypatch.setattr(settings, "OPENAI_MODEL", "gpt-6.1-terra")
+    mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
+
+    ai_cv_fix(TR_CV, [], None)
+
+    assert "temperature" not in mock_openai_client.beta.chat.completions.parse.call_args.kwargs
+
+
+def test_a_gpt5_model_keeps_its_temperature(mock_openai_client, monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "OPENAI_MODEL", "gpt-5.4-mini")
+    mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
+
+    ai_cv_fix(TR_CV, [], None)
+
+    assert mock_openai_client.beta.chat.completions.parse.call_args.kwargs["temperature"] == 0.4

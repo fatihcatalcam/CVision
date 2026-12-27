@@ -537,8 +537,10 @@ def detect_language(text: str) -> str:
     }
     best_lang = max(counts, key=lambda k: counts[k])
     # A non-English language must have a clear signal (>=3 hits) AND beat
-    # English (tech CVs are full of English loanwords either way).
-    if best_lang != "en" and counts[best_lang] >= 3 and counts[best_lang] >= counts["en"]:
+    # English (tech CVs are full of English loanwords either way). A short CV
+    # with two hits and not one English word is not English either.
+    clear = counts[best_lang] >= 3 or (counts[best_lang] >= 2 and counts["en"] == 0)
+    if best_lang != "en" and clear and counts[best_lang] >= counts["en"]:
         return best_lang
     return "en"
 

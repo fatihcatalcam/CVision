@@ -136,3 +136,14 @@ def test_report_addresses_the_reader_as_you_and_assumes_no_gender():
     assert "never assume their gender" in OUTPUT_RULES
     summary = CVAnalysis.model_fields["executive_summary"].description
     assert "'you'" in summary and "'he'" in summary
+
+
+def test_a_short_turkish_cv_with_no_english_is_turkish():
+    # A store worker's CV: only "Deneyim" and "Eğitim" are on the list, and
+    # nothing English at all. It was answered in English.
+    from app.services.ai_service import detect_language
+    text = (
+        "AYŞE YILDIZ\nİzmir\nDeneyim\nÖrnek Market - Mağaza Sorumlu Yardımcısı\n"
+        "müşterilerle ilgilendim\nkasa kapanışlarını yaptım\nEğitim\nÖrnek Lisesi"
+    )
+    assert detect_language(text) == "tr"

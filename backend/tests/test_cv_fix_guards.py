@@ -246,3 +246,26 @@ def test_a_rewrite_that_copies_a_sibling_bullet_is_dropped():
     c = card(target_path="experience[exp_1].bullets[0]", before="Stok takibi yaptım",
              after="Kampanya bütçesini %20 verimle yönettim")
     assert filter_cards([c], doc(), CV) == []
+
+
+def test_a_hyphenated_name_from_the_cv_is_not_new():
+    # "E-Ticaret" from "Örnek E-Ticaret A.Ş." sank a whole summary.
+    cv = "Örnek E-Ticaret A.Ş. — Dijital Pazarlama Uzmanı"
+    assert new_terms("Dijital pazarlamada Örnek E-Ticaret'te çalıştım.", [cv], lang="tr") == set()
+    assert new_terms("Dijital pazarlamada Örnek E-Ihracat'ta çalıştım.", [cv], lang="tr") == {"E-Ihracat"}
+
+
+def test_lines_start_with_a_capital_in_the_fixed_cv():
+    # A CV typed in lowercase kept its lowercase bullets whenever the AI left
+    # a line alone; the PDF looked unfinished.
+    from app.services.cv_fix_guards import sanitize_document
+
+    d = doc()
+    d.experience[0].bullets = ["iş güvenliği eğitimine katıldım", "excelde raporlar hazırladım", "%20 verim"]
+    d.summary = "endüstri mühendisiyim."
+    clean = sanitize_document(d, CV, lang="tr")
+    assert clean.experience[0].bullets == ["İş güvenliği eğitimine katıldım", "Excelde raporlar hazırladım", "%20 verim"]
+    assert clean.summary == "Endüstri mühendisiyim."
+
+    d.experience[0].bullets = ["implemented the api"]
+    assert sanitize_document(d, CV, lang="en").experience[0].bullets == ["Implemented the api"]

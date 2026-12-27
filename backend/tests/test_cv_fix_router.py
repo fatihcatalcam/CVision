@@ -135,7 +135,8 @@ def test_fix_charges_three_and_unlocks_report(client, db_session, setup, auth_he
     body = resp.json()
     assert body["status"] == "ready"
     assert [c["id"] for c in body["cards"]] == ["card_1", "card_2"]
-    assert all(c["status"] == "pending" for c in body["cards"])
+    # The rewrite arrives written in; the question waits for an answer.
+    assert {c["kind"]: c["status"] for c in body["cards"]} == {"rewrite": "accepted", "fill_free": "pending"}
     assert body["template"] == "modern"
     assert body["answers_left"] == 8
     assert balance(db_session, user) == 5 - settings.CREDIT_CV_FIX
@@ -470,7 +471,10 @@ def two_rewrites_and_a_question() -> CvFixOutput:
         before="Kampanya bütçesini %20 verimle yönettim",
         after="Kampanya bütçesini %20 verimle yönettim ve ekibe aktardım",
     )
-    return CvFixOutput(document=make_doc(), cards=[free_card(), make_card(), second])
+    # The question asks about a line no rewrite touches: a rewrite wins its line.
+    question = make_card(id="q1", kind="fill_structured", target_path="contact.headline", before="", after="",
+                         question="Hangi pozisyona başvuruyorsun?")
+    return CvFixOutput(document=make_doc(), cards=[question, make_card(), second])
 
 
 def test_free_cards_are_the_first_rewrites_topped_up_in_order():
@@ -527,7 +531,7 @@ def test_two_free_cards_by_default(client, db_session, setup, auth_headers, fix_
 
     open_ = [c for c in body["cards"] if not c["locked"]]
     assert sorted(c["kind"] for c in open_) == ["rewrite", "rewrite"]
-    assert [c["kind"] for c in body["cards"] if c["locked"]] == ["fill_free"]
+    assert [c["kind"] for c in body["cards"] if c["locked"]] == ["fill_structured"]
 
 
 def test_the_preview_is_one_per_account(client, db_session, setup, make_cv, auth_headers, fix_ai):
@@ -807,3 +811,102 @@ def test_an_unknown_section_in_the_order_is_refused(client, setup, auth_headers,
     resp = client.patch(f"/cv-fix/{body['id']}", json={"document": doc}, headers=auth_headers(user))
 
     assert resp.status_code == 422
+
+
+# ── The fix writes the CV itself ─────────────────────────────────────────────
+# The founder: the point is that the AI writes a better CV, not that the person
+# accepts cards one by one. Rewrites arrive already written into the CV; the
+# person can put any line back. Questions are few and optional.
+
+B0 = "experience[exp_1].bullets[0]"
+B1 = "experience[exp_1].bullets[1]"
+
+
+def _bullets(doc):
+    return doc["experience"][0]["bullets"]
+
+
+def test_a_paid_fix_arrives_with_its_rewrites_written_in(client, setup, auth_headers, fix_ai):
+    _, _, body = _bought(client, setup, auth_headers)
+
+    assert _bullets(body["document"])[0] == "Stok takibini düzenli olarak yürüttüm"
+    status = {c["kind"]: c["status"] for c in body["cards"]}
+    assert status == {"rewrite": "accepted", "fill_free": "pending"}
+    # "Start over" returns to this, not to the unimproved copy.
+    assert body["original"] == body["document"]
+
+
+def test_a_preview_writes_in_only_its_open_rewrites(client, setup, auth_headers, fix_ai, monkeypatch):
+    monkeypatch.setattr("app.routers.cv_fix.FREE_CARDS", 1)
+    fix_ai.outputs["value"] = [two_rewrites_and_a_question()]
+    user, _, _, body = _previewed(client, setup, auth_headers)
+
+    bullets = _bullets(body["document"])
+    assert bullets[0] == "Stok takibini düzenli olarak yürüttüm"
+    # The locked rewrite's text must not reach the browser through the document.
+    assert bullets[1] == "Kampanya bütçesini %20 verimle yönettim"
+    locked = next(c for c in body["cards"] if c["target_path"] == B1)
+    assert locked["locked"] is True and locked["status"] == "pending"
+
+
+def test_unlocking_writes_in_the_rest(client, setup, auth_headers, fix_ai, monkeypatch):
+    monkeypatch.setattr("app.routers.cv_fix.FREE_CARDS", 1)
+    fix_ai.outputs["value"] = [two_rewrites_and_a_question()]
+    user, _, _, body = _previewed(client, setup, auth_headers)
+
+    out = client.post(f"/cv-fix/{body['id']}/unlock", headers=auth_headers(user)).json()
+
+    assert _bullets(out["document"])[1] == "Kampanya bütçesini %20 verimle yönettim ve ekibe aktardım"
+    assert next(c for c in out["cards"] if c["target_path"] == B1)["status"] == "accepted"
+    assert _bullets(out["original"])[1] == "Kampanya bütçesini %20 verimle yönettim ve ekibe aktardım"
+
+
+def test_unlocking_leaves_a_line_alone_that_changed_meanwhile(client, setup, auth_headers, fix_ai, monkeypatch):
+    monkeypatch.setattr("app.routers.cv_fix.FREE_CARDS", 1)
+    fix_ai.outputs["value"] = [two_rewrites_and_a_question()]
+    user, _, _, body = _previewed(client, setup, auth_headers)
+    doc = body["document"]
+    doc["experience"][0]["bullets"][1] = "Elle değiştirdim"
+    client.patch(f"/cv-fix/{body['id']}", json={"document": doc}, headers=auth_headers(user))
+
+    out = client.post(f"/cv-fix/{body['id']}/unlock", headers=auth_headers(user)).json()
+
+    assert _bullets(out["document"])[1] == "Elle değiştirdim"
+    assert next(c for c in out["cards"] if c["target_path"] == B1)["status"] == "pending"
+
+
+def test_at_most_two_questions_are_kept(client, setup, auth_headers, fix_ai):
+    # Four questions on four different places, so only the cap can drop them.
+    questions = [
+        make_card(id=f"q{n}", kind="fill_structured", target_path=path, before="", after="",
+                  question="Bunu ekler misin?")
+        for n, path in enumerate(["contact.headline", "contact.email", "contact.phone", "summary"], start=1)
+    ]
+    fix_ai.outputs["value"] = [CvFixOutput(document=make_doc(), cards=[make_card(), *questions])]
+
+    _, _, body = _bought(client, setup, auth_headers)
+
+    assert [c["kind"] for c in body["cards"]].count("rewrite") == 1
+    assert len([c for c in body["cards"] if c["kind"] != "rewrite"]) == 2
+
+
+def test_one_change_per_line(client, setup, auth_headers, fix_ai):
+    twin = make_card(id="c9", after="Stok takibini her gün yürüttüm")
+    fix_ai.outputs["value"] = [CvFixOutput(document=make_doc(), cards=[make_card(), twin])]
+
+    _, _, body = _bought(client, setup, auth_headers)
+
+    assert [c["target_path"] for c in body["cards"]] == [B0]
+    assert _bullets(body["document"])[0] == "Stok takibini düzenli olarak yürüttüm"
+
+
+def test_a_missing_summary_is_written_in(client, setup, auth_headers, fix_ai):
+    summary = make_card(
+        id="s1", section="summary", target_path="summary", before="",
+        after="Pazarlama uzmanı; kampanya bütçesi ve stok takibi yönettim.",
+    )
+    fix_ai.outputs["value"] = [CvFixOutput(document=make_doc(), cards=[summary])]
+
+    _, _, body = _bought(client, setup, auth_headers)
+
+    assert body["document"]["summary"] == "Pazarlama uzmanı; kampanya bütçesi ve stok takibi yönettim."

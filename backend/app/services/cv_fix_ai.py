@@ -2,7 +2,7 @@
 AI calls for "fix my CV and download it".
 
 ai_cv_fix is the paid call: it turns the CV text into a structured document and
-proposes up to 12 cards. ai_cv_fix_answer is the small follow-up that works a
+writes up to 40 improvements as cards (the router writes the rewrites in). ai_cv_fix_answer is the small follow-up that works a
 person's free-text answer into one line of their CV.
 
 The prompt asks the model not to invent anything, but nothing here trusts that:
@@ -26,7 +26,7 @@ logger = logging.getLogger("cvision.services.cv_fix_ai")
 # longer than this before charging, so the model always sees the whole CV.
 CV_FIX_MAX_CHARS = 24_000
 
-MAX_CARDS = 12
+MAX_CARDS = 40
 
 # Per OpenAI request, with no SDK retries. The router may make up to four
 # requests (two attempts, each structured + JSON fallback); 4 x 40 s stays
@@ -35,13 +35,21 @@ MAX_CARDS = 12
 AI_TIMEOUT_SECONDS = 40
 
 
+def _sampling(temperature: float) -> dict:
+    """GPT-6 models accept only their default temperature; sending one fails
+    the whole call."""
+    if settings.OPENAI_MODEL.startswith("gpt-6"):
+        return {}
+    return {"temperature": temperature}
+
+
 def _fast(client):
     try:
         return client.with_options(timeout=AI_TIMEOUT_SECONDS, max_retries=0)
     except AttributeError:  # very old SDK
         return client
 
-CV_FIX_SYSTEM = """You turn a CV into a clean, structured document and propose concrete improvements the CV's owner can accept or dismiss one by one. The result becomes an ATS-friendly PDF.
+CV_FIX_SYSTEM = """You turn a CV into a clean, structured document and write the improvements yourself, as cards: each rewrite goes straight into the CV, and the owner can put any line back. The result becomes an ATS-friendly PDF.
 
 PART 1 - document (a FAITHFUL copy of the CV, structured):
 - Put every piece of the CV into the right field: contact, summary, experience, education, skills, projects, languages, certificates, other.
@@ -50,12 +58,21 @@ PART 1 - document (a FAITHFUL copy of the CV, structured):
 - ids: experience exp_1, exp_2...; education edu_1...; projects prj_1... in the CV's order.
 - Dates stay as written ("03/2022", "2020", "Present", "Günümüz"). Set current=true only when the CV says the job is ongoing.
 
-PART 2 - cards (at most 12, most useful first):
-Each card points at ONE place in the document with target_path. Jobs, schools and projects are addressed by id, bullets and languages by position, e.g. "summary", "contact.headline", "experience[exp_2].bullets[1]", "experience[exp_2]" (for its dates), "languages[0].level".
+PART 2 - cards: the improved CV, one change per card (at most 40).
+The person paid for a better CV, not for homework. Write the improvements yourself: every rewrite card is written into their CV as soon as they open it, and they can put any line back. Go through the WHOLE document and write a rewrite for every line you can make clearly better - the summary, the headline, every job title that is unclear, and every bullet of every job and project. Most CVs need 10 to 30 rewrites. Questions are optional extras the person may skip: the CV must already be complete and good without a single answer.
+Each card points at ONE place in the document with target_path. Jobs, schools and projects are addressed by id, bullets and languages by position, e.g. "summary", "contact.headline", "experience[exp_2].bullets[1]", "experience[exp_2]" (for its dates), "languages[0].level". Never write two cards for the same target_path.
 Kinds:
-- rewrite: target_path points at ONE text field (summary, contact.headline, a title, one bullet). "before" is the exact current text there, "after" is your improved version. A rewrite only REWORDS: a clearer structure, a stronger and more precise verb, the person's own words in a better order, a term from elsewhere in THIS CV that names what they did. It never adds a fact. No new result, outcome, purpose, frequency (weekly, daily), audience (to management, for clients), scope, problem solved or claim of any kind that the CV does not state - "I looked after customers" must NOT become "I resolved customer issues and increased repeat orders". A rewrite must make a change the reader notices (structure, verb, order of the person's own words); returning the line as it is, or changing only punctuation or capitals, is a failed card. If a line is too thin to improve without new facts, or is already good, do not write a rewrite for it: ask a fill_free question about it instead, or leave it alone. Keep every number that is already in the CV exactly as written. Never add a number, percentage, team size, tool, skill or company that is not in the CV.
+- rewrite: target_path points at ONE text field (summary, contact.headline, a title, one bullet). "before" is the exact current text there, "after" is your improved version. A rewrite only REWORDS: a clearer structure, a stronger and more precise verb, the person's own words in a better order, a term from elsewhere in THIS CV that names what they did. It never adds a fact. No new result, outcome, purpose, frequency (weekly, daily), audience (to management, for clients), scope, problem solved or claim of any kind that the CV does not state - "I looked after customers" must NOT become "I resolved customer issues and increased repeat orders". A rewrite must make a change the reader notices (structure, verb, order of the person's own words); returning the line as it is, or changing only punctuation or capitals, is a failed card. If a line is already good, or too thin to improve without new facts, leave it alone. Keep every number that is already in the CV exactly as written. Never add a number, percentage, team size, tool, skill or company that is not in the CV.
+- What a strong rewrite does with only the CV's own facts:
+  * names the tool the CV already lists: "excelde raporlar hazırladım" -> "Excel ile raporlar hazırladım" (NOT "Excel ile haftalık satış raporları hazırladım": "haftalık" and "satış" are new facts);
+  * turns a bare noun phrase into an action: "on-call rotation for production issues" -> "Took part in the on-call rotation for production issues";
+  * puts what they did and on what first, and joins two halves of one action into one clear line;
+  * fixes spelling, capitals and Turkish characters.
+  Swapping a verb for a near-synonym ("yardım ettim" -> "destek verdim", "yaptım" -> "gerçekleştirdim") is NOT an improvement: make a real change or leave the line.
+- An empty summary is a rewrite too: when the CV has no summary, write one ("before" is "") of 2-3 sentences built only from what the CV states - the most recent role, the field, the main skills and tools, the education if they are new to work. The same for an empty headline: use the most recent job title or the degree, as the CV words it.
 - fill_structured: something concrete is missing and only the person knows it (date range of a job or project, city, language level, a headline / target job title, a profile link). "question" asks for it in one short sentence, "fields" describe the inputs (kind "date_range" for dates with keys start/end, "select" with options for a language level, "text" otherwise). "before" and "after" are "".
-- fill_free: ask ONE open question whose answer would make a line stronger; the line is rewritten with the answer later. Ask about scope and ownership (did they do it alone or as part of a team), the tools used, what changed after the work (in words), a gap between two jobs, or the role they are applying for. "before" is the line it is about, "after" is "".
+- fill_free: ONE open question whose answer would make a line stronger; the line is rewritten with the answer later. Ask about scope and ownership (alone or as part of a team), the tools used, or what changed after the work (in words). "before" is the line it is about, "after" is "".
+- At most 2 questions (fill_structured and fill_free together), and only where the answer would make a big difference: missing dates of a job, the role they are applying for. Never ask about a line you rewrote. When in doubt, do not ask.
 
 Rules for all cards:
 - NEVER ask for a number. No "how many", "how much", "what percentage", no metric. Many people do not know these figures and would make one up. Show impact through scope, ownership, tools and outcomes in words.
@@ -129,8 +146,8 @@ def ai_cv_fix(
         response = client.beta.chat.completions.parse(
             model=settings.OPENAI_MODEL,
             messages=messages,
-            temperature=0.4,
-            max_completion_tokens=6000,
+            **_sampling(0.4),
+            max_completion_tokens=12000,
             response_format=CvFixOutput,
         )
         parsed = response.choices[0].message.parsed
@@ -155,8 +172,8 @@ def ai_cv_fix(
                     "matching the schema described above.",
                 },
             ],
-            temperature=0.4,
-            max_completion_tokens=6000,
+            **_sampling(0.4),
+            max_completion_tokens=12000,
             response_format={"type": "json_object"},
         )
         out = _parse_fallback(response.choices[0].message.content)
@@ -192,7 +209,7 @@ def ai_cv_fix_answer(bullet: str, question: str, answer: str, cv_text: str) -> s
                 {"role": "system", "content": ANSWER_SYSTEM},
                 {"role": "user", "content": user_prompt},
             ],
-            temperature=0.4,
+            **_sampling(0.4),
             max_completion_tokens=200,
         )
         out = (response.choices[0].message.content or "").strip()
