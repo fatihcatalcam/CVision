@@ -1,9 +1,9 @@
-import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { Document, Image, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { Fragment, type ReactNode } from 'react';
 import type { ResumeDocument, SectionKey, TemplateId } from '../../../services/cvFixApi';
 import {
-  TEMPLATES, contactParts, dateRange, fitTokens, headingText, headingsFor, photoRadius, printable, sectionOrder, upper,
-  type HeadingKey, type TemplateTokens,
+  TEMPLATES, contactParts, dateRange, fitTokens, headingText, headingsFor, linkHref, linkText, photoRadius, printable,
+  sectionOrder, upper, type HeadingKey, type TemplateTokens, type TextPart,
 } from './tokens';
 
 /**
@@ -71,6 +71,8 @@ function styles(t: TemplateTokens) {
     row: { flexDirection: 'row', justifyContent: 'space-between' },
     rowLeft: { fontWeight: 700, flexShrink: 1, paddingRight: 12 },
     rowRight: { color: t.muted },
+    rowWrap: { flexWrap: 'wrap' },
+    link: { color: t.muted, textDecoration: 'underline' },
     muted: { color: t.muted },
     bulletRow: { flexDirection: 'row', marginTop: 1, paddingLeft: 4 },
     bulletMark: { width: 8 },
@@ -113,6 +115,14 @@ export function PdfResume({ doc, template, lang, fit = 0, photo }: Props) {
       {right ? <Text style={s.rowRight}>{right}</Text> : null}
     </View>
   );
+  const linked = (part: TextPart) => (part.href ? <Link src={part.href} style={s.link}>{part.text}</Link> : part.text);
+  // A link too long to sit beside the title drops below it, as in HtmlResume.
+  const linkRow = (left: string, link: string) => (
+    <View style={[s.row, s.rowWrap]} wrap={false}>
+      <Text style={s.rowLeft}>{left}</Text>
+      <Text style={s.rowRight}>{linked({ text: linkText(link), href: linkHref(link) })}</Text>
+    </View>
+  );
   const bullets = (items: string[]) =>
     items.filter((b) => b.trim()).map((b, i) => (
       <View key={i} style={s.bulletRow}>
@@ -145,8 +155,8 @@ export function PdfResume({ doc, template, lang, fit = 0, photo }: Props) {
     ))) : null,
     projects: shown.projects.length > 0 ? section('projects', shown.projects.map((p) => (
       <View key={p.id} style={s.item}>
-        {row(p.name, '')}
-        {p.link || p.tech ? <Text style={s.muted}>{[p.link, p.tech].filter(Boolean).join(' · ')}</Text> : null}
+        {p.link.trim() ? linkRow(p.name, p.link) : row(p.name, '')}
+        {p.tech ? <Text style={s.muted}>{p.tech}</Text> : null}
         {bullets(p.bullets)}
       </View>
     ))) : null,
@@ -172,7 +182,11 @@ export function PdfResume({ doc, template, lang, fit = 0, photo }: Props) {
             {t.headlineFirst && headline ? <Text style={s.eyebrow}>{upper(headline, lang)}</Text> : null}
             <Text style={s.name}>{t.nameUpper ? upper(doc.contact.full_name, lang) : doc.contact.full_name}</Text>
             {!t.headlineFirst && headline ? <Text style={s.headline}>{headline}</Text> : null}
-            {contact.length > 0 ? <Text style={s.contact}>{contact.join('  ·  ')}</Text> : null}
+            {contact.length > 0 ? (
+              <Text style={s.contact}>
+                {contact.map((part, i) => <Fragment key={i}>{i > 0 ? '  ·  ' : ''}{linked(part)}</Fragment>)}
+              </Text>
+            ) : null}
           </View>
           {photo ? <Image src={photo} style={s.photo} /> : null}
         </View>

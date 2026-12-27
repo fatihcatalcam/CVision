@@ -117,7 +117,7 @@ export function PreviewPane({ doc, template, lang, pages, fit = 0, selectedPath,
           className="shadow-[0_1px_6px_rgba(0,0,0,0.12)]"
           style={{ width: PAPER_W, minHeight: PAGE_H * pages, transform: `scale(${scale})`, transformOrigin: 'top left', background: '#fff' }}
         >
-          <HtmlResume doc={doc} template={template} lang={lang} fit={fit} photo={photo} />
+          <HtmlResume doc={doc} template={template} lang={lang} fit={fit} photo={photo} clickable />
         </div>
 
         {watermark && (

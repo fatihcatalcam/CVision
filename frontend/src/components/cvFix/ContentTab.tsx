@@ -199,7 +199,7 @@ export function ContentTab({ doc, onChange }: Props) {
           <div key={p.id} className={item}>
             <ItemTools index={i} count={doc.projects.length} onMove={(to) => prj.move(i, to)} onRemove={() => prj.remove(i)} />
             <Field label={t('cvFix.content.projectName')} value={p.name} onChange={(v) => prj.update(i, { name: v })} />
-            <Field label={t('cvFix.content.link')} value={p.link} onChange={(v) => prj.update(i, { link: v })} />
+            <Field label={t('cvFix.content.projectLink')} value={p.link} onChange={(v) => prj.update(i, { link: v })} />
             <Field label={t('cvFix.content.tech')} value={p.tech} onChange={(v) => prj.update(i, { tech: v })} />
             <Bullets items={p.bullets} onChange={(bullets) => prj.update(i, { bullets })} />
           </div>

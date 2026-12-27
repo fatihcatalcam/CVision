@@ -170,4 +170,32 @@ describe('HtmlResume heading styles', () => {
     const order = [...container.querySelectorAll('section[data-cv-path]')].map((el) => el.getAttribute('data-cv-path'));
     expect(order.slice(0, 3)).toEqual(['education', 'summary', 'experience']);
   });
+
+  const project = { id: 'prj_1', name: 'Stok Takip', link: 'github.com/aday/stok', tech: 'React', bullets: [] };
+
+  it('puts a project link on the title row, where the dates of a job sit', () => {
+    const { container } = render(<HtmlResume doc={doc({ projects: [project] })} template="modern" lang="tr" clickable />);
+    const link = container.querySelector<HTMLAnchorElement>('[data-cv-path="projects[prj_1]"] a')!;
+    expect(link.getAttribute('href')).toBe('https://github.com/aday/stok');
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noopener');
+    expect(link.textContent).toBe('github.com/aday/stok');
+    const row = link.closest('[data-cv-row]')!;
+    expect(row.firstElementChild!.textContent).toBe('Stok Takip');
+    expect(row.textContent).not.toContain('React');
+  });
+
+  it('links the e-mail and the profile links in the header', () => {
+    const contact = { ...doc().contact, links: [{ label: 'LinkedIn', url: 'https://linkedin.com/in/aday' }, { label: 'GitHub', url: '' }] };
+    const { container } = render(<HtmlResume doc={doc({ contact })} template="modern" lang="tr" clickable />);
+    const hrefs = [...container.querySelectorAll('header a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual(['mailto:aday@ornek.com', 'https://linkedin.com/in/aday']);
+    expect(container.querySelector('header')!.textContent).toContain('GitHub');
+  });
+
+  it('has no real links in a thumbnail, which sits inside a button', () => {
+    const { container } = render(<HtmlResume doc={doc({ projects: [project] })} template="modern" lang="tr" />);
+    expect(container.querySelector('a')).toBeNull();
+    expect(container.textContent).toContain('github.com/aday/stok');
+  });
 });

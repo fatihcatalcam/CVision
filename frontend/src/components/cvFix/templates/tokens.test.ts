@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SECTION_ORDER, MAX_FIT, TEMPLATES, fitTokens, sectionOrder } from './tokens';
+import { DEFAULT_SECTION_ORDER, MAX_FIT, TEMPLATES, fitTokens, linkHref, linkText, sectionOrder } from './tokens';
 import { TEMPLATE_IDS, type ResumeDocument, type SectionKey } from '../../../services/cvFixApi';
 
 const IDS = TEMPLATE_IDS;
@@ -95,5 +95,26 @@ describe('sectionOrder', () => {
     const odd = ['education', 'hobbies', 'education'] as unknown as SectionKey[];
     expect(sectionOrder({ ...base, section_order: odd })[0]).toBe('education');
     expect(sectionOrder({ ...base, section_order: odd })).toHaveLength(8);
+  });
+});
+
+describe('links typed into a CV', () => {
+  it('opens an address typed without https://', () => {
+    expect(linkHref('github.com/aday/proje')).toBe('https://github.com/aday/proje');
+    expect(linkHref('  https://proje.com/a?b=1 ')).toBe('https://proje.com/a?b=1');
+  });
+
+  it('does not make a link of anything that is not a web address', () => {
+    for (const x of ['', 'GitHub', 'yakında yayında', 'javascript:alert(1)', 'data:text/html,x', 'https://']) {
+      expect(linkHref(x)).toBeNull();
+    }
+  });
+
+  it('prints an address without its protocol, and shortens a very long one', () => {
+    expect(linkText('https://www.proje.com/')).toBe('proje.com');
+    expect(linkText('GitHub')).toBe('GitHub');
+    const long = linkText(`https://proje.com/${'a'.repeat(200)}`);
+    expect(long.length).toBeLessThanOrEqual(60);
+    expect(long.endsWith('…')).toBe(true);
   });
 });

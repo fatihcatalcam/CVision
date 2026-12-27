@@ -1065,6 +1065,7 @@ const de = {
       skillItems: "Kenntnisse (durch Kommas getrennt)",
       addSkillGroup: "Gruppe hinzufügen",
       projectName: "Projektname",
+      projectLink: "Projektlink (optional)",
       tech: "Verwendete Tools",
       addProject: "Projekt hinzufügen",
       language: "Sprache",

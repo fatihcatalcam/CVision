@@ -1068,6 +1068,7 @@ const en = {
       skillItems: "Skills (comma separated)",
       addSkillGroup: "Add skill group",
       projectName: "Project name",
+      projectLink: "Project link (optional)",
       tech: "Tools used",
       addProject: "Add project",
       language: "Language",

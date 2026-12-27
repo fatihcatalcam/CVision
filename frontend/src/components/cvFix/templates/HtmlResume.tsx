@@ -2,8 +2,8 @@ import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import type { ResumeDocument, SectionKey, TemplateId } from '../../../services/cvFixApi';
 import { cssFamily } from './fonts';
 import {
-  PAGE_WIDTH, TEMPLATES, contactParts, dateRange, fitTokens, headingText, headingsFor, photoRadius,
-  printable, sectionOrder, upper, type HeadingKey, type TemplateTokens,
+  PAGE_WIDTH, TEMPLATES, contactParts, dateRange, fitTokens, headingText, headingsFor, linkHref, linkText,
+  photoRadius, printable, sectionOrder, upper, type HeadingKey, type TemplateTokens, type TextPart,
 } from './tokens';
 
 /**
@@ -24,6 +24,8 @@ interface Props {
   fit?: number;
   /** Optional photo (data URL). */
   photo?: string | null;
+  /** Whether links open. Off in thumbnails, which sit inside a button or a link of their own. */
+  clickable?: boolean;
 }
 
 /** The light rounded frame of the "box" heading style, around a section or the header. */
@@ -52,9 +54,17 @@ function Heading({ t, lang, children }: { t: TemplateTokens; lang: string | null
   return <div style={{ ...base, ...variant }}>{headingText(children, t, lang)}</div>;
 }
 
-function Row({ left, right, t }: { left: ReactNode; right: string; t: TemplateTokens }) {
+function LinkedText({ part, clickable }: { part: TextPart; clickable: boolean }) {
+  if (!part.href) return <>{part.text}</>;
+  const style: CSSProperties = { color: 'inherit', textDecoration: 'underline' };
+  if (!clickable) return <span style={style}>{part.text}</span>;
+  return <a href={part.href} target="_blank" rel="noopener noreferrer" style={style}>{part.text}</a>;
+}
+
+/** A title with its dates or link on the right. A right side that does not fit drops below the title. */
+function Row({ left, right, t }: { left: ReactNode; right: ReactNode; t: TemplateTokens }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12pt' }}>
+    <div data-cv-row style={{ display: 'flex', justifyContent: 'space-between', columnGap: '12pt', ...(typeof right === 'string' ? {} : { flexWrap: 'wrap' }) }}>
       <div style={{ fontWeight: 700 }}>{left}</div>
       {right && <div style={{ color: t.muted, whiteSpace: 'nowrap' }}>{right}</div>}
     </div>
@@ -73,7 +83,7 @@ function Bullets({ items, basePath }: { items: string[]; basePath: string }) {
   );
 }
 
-export function HtmlResume({ doc, template, lang, fit = 0, photo }: Props) {
+export function HtmlResume({ doc, template, lang, fit = 0, photo, clickable = false }: Props) {
   const t = fitTokens(TEMPLATES[template], fit);
   const h = headingsFor(lang);
   const boxed = t.headingStyle === 'box';
@@ -113,8 +123,12 @@ export function HtmlResume({ doc, template, lang, fit = 0, photo }: Props) {
     ))),
     projects: shown.projects.length > 0 && section('projects', shown.projects.map((p) => (
       <div key={p.id} data-cv-path={`projects[${p.id}]`} style={{ marginBottom: `${t.itemGap}pt` }}>
-        <Row t={t} right="" left={p.name} />
-        {(p.link || p.tech) && <div style={{ color: t.muted }}>{[p.link, p.tech].filter(Boolean).join(' · ')}</div>}
+        <Row
+          t={t}
+          left={p.name}
+          right={p.link.trim() ? <LinkedText part={{ text: linkText(p.link), href: linkHref(p.link) }} clickable={clickable} /> : ''}
+        />
+        {p.tech && <div style={{ color: t.muted }}>{p.tech}</div>}
         <Bullets items={p.bullets} basePath={`projects[${p.id}]`} />
       </div>
     ))),
@@ -185,7 +199,11 @@ export function HtmlResume({ doc, template, lang, fit = 0, photo }: Props) {
             </div>
           )}
           {contact.length > 0 && (
-            <div style={{ color: t.muted, marginTop: '3pt' }}>{contact.join('  ·  ')}</div>
+            <div style={{ color: t.muted, marginTop: '3pt' }}>
+              {contact.map((part, i) => (
+                <Fragment key={i}>{i > 0 && '  ·  '}<LinkedText part={part} clickable={clickable} /></Fragment>
+              ))}
+            </div>
           )}
         </div>
         {photo && (

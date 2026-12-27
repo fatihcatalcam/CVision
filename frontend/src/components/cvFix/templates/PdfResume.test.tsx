@@ -48,6 +48,16 @@ describe('PdfResume', () => {
     expect(pdf.toString('latin1')).not.toContain('/Subtype /Image');
   }, 30000);
 
+  it('makes the project link and the contact links clickable in the PDF', async () => {
+    const projects = [{ id: 'prj_1', name: 'Stok Takip', link: 'github.com/aday/stok', tech: '', bullets: [] }];
+    const pdf = await renderToBuffer(<PdfResume doc={{ ...SAMPLE_DOC, projects }} template="modern" lang="tr" />);
+    const raw = pdf.toString('latin1');
+    expect(raw).toContain('(https://github.com/aday/stok)');
+    expect(raw).toContain('(https://linkedin.com/in/ornekaday)');
+    expect(raw).toContain('(mailto:');
+    expect(pages(pdf)).toBe(1);
+  }, 30000);
+
   it('breaks a long CV onto a second page', async () => {
     const pdf = await renderToBuffer(<PdfResume doc={longSampleDoc()} template="modern" lang="tr" />);
     expect(pages(pdf)).toBeGreaterThanOrEqual(2);

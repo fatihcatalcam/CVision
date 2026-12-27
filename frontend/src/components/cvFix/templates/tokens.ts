@@ -319,9 +319,40 @@ export function printable(doc: ResumeDocument) {
   };
 }
 
+/** Longest address printed in full; the link itself always keeps all of it. */
+const LINK_TEXT_MAX = 60;
+
+/** Where a typed link opens, or null when it is not a web address ("GitHub", "javascript:..."). */
+export function linkHref(typed: string): string | null {
+  const url = typed.trim();
+  const full = /^https?:\/\//i.test(url) ? url : /^[^\s/:@]+\.[^\s/:@.]{2,}([/?#:]\S*)?$/.test(url) ? `https://${url}` : '';
+  try {
+    return full && new URL(full).hostname ? full : null;
+  } catch {
+    return null;
+  }
+}
+
+/** How a link reads on the page: no protocol, no "www.", never long enough to run off the paper. */
+export function linkText(typed: string): string {
+  const text = typed.trim().replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+  return text.length > LINK_TEXT_MAX ? `${text.slice(0, LINK_TEXT_MAX - 1)}…` : text;
+}
+
+export interface TextPart {
+  text: string;
+  href: string | null;
+}
+
 /** The contact line under the name, in a fixed order. */
-export function contactParts(contact: { location: string; email: string; phone: string; links: { label: string; url: string }[] }): string[] {
-  return [contact.location, contact.email, contact.phone, ...contact.links.map((l) => l.url || l.label)].filter(Boolean);
+export function contactParts(contact: { location: string; email: string; phone: string; links: { label: string; url: string }[] }): TextPart[] {
+  const email = contact.email.trim();
+  return [
+    { text: contact.location, href: null },
+    { text: contact.email, href: /^[^\s@]+@[^\s@]+$/.test(email) ? `mailto:${email}` : null },
+    { text: contact.phone, href: null },
+    ...contact.links.map((l) => ({ text: linkText(l.url) || l.label, href: linkHref(l.url) })),
+  ].filter((p) => p.text);
 }
 
 /**

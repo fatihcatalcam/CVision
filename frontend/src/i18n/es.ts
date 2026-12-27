@@ -1065,6 +1065,7 @@ const es = {
       skillItems: "Habilidades (separadas por comas)",
       addSkillGroup: "Añadir grupo",
       projectName: "Nombre del proyecto",
+      projectLink: "Enlace del proyecto (opcional)",
       tech: "Herramientas",
       addProject: "Añadir proyecto",
       language: "Idioma",

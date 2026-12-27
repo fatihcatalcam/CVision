@@ -1086,6 +1086,7 @@ const tr = {
       skillItems: "Beceriler (virgülle ayır)",
       addSkillGroup: "Beceri grubu ekle",
       projectName: "Proje adı",
+      projectLink: "Proje bağlantısı (isteğe bağlı)",
       tech: "Kullanılan araçlar",
       addProject: "Proje ekle",
       language: "Dil",

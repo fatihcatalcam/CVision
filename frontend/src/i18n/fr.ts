@@ -1065,6 +1065,7 @@ const fr = {
       skillItems: "Compétences (séparées par des virgules)",
       addSkillGroup: "Ajouter un groupe",
       projectName: "Nom du projet",
+      projectLink: "Lien du projet (facultatif)",
       tech: "Outils utilisés",
       addProject: "Ajouter un projet",
       language: "Langue",
