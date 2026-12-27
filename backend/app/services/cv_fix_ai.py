@@ -14,6 +14,8 @@ swap ai_service._get_client reach this module too.
 import json
 import logging
 
+import openai
+
 from pydantic import ValidationError
 
 from app.config import settings
@@ -157,6 +159,10 @@ def ai_cv_fix(
         logger.warning("CV fix: structured parse returned None, falling back.")
     except AttributeError:
         logger.warning("CV fix: SDK too old for Structured Outputs, using JSON mode.")
+    except openai.APITimeoutError:
+        # A timeout repeats: the fallback would only double the wait.
+        logger.error("CV fix structured call timed out.")
+        return None
     except Exception as e:
         logger.error(f"CV fix structured call failed: {e}")
 

@@ -158,6 +158,17 @@ def test_the_paid_call_has_a_short_timeout_and_no_retries(mock_openai_client):
     assert cv_fix_ai.AI_TIMEOUT_SECONDS * 4 < 200
 
 
+def test_a_timed_out_call_is_not_tried_again_through_the_fallback(mock_openai_client):
+    """A timeout repeats: the JSON fallback would only double the wait."""
+    import httpx
+    import openai
+    mock_openai_client.beta.chat.completions.parse.side_effect = openai.APITimeoutError(
+        request=httpx.Request("POST", "https://api.openai.com/v1/chat/completions"))
+
+    assert ai_cv_fix(TR_CV, [], None) is None
+    mock_openai_client.chat.completions.create.assert_not_called()
+
+
 def test_the_prompt_forbids_cards_that_change_nothing(mock_openai_client):
     """Production 2026-11-29: after the "only reword" rule the model returned
     many rewrites identical to the line, and cards that moved text between
@@ -201,14 +212,15 @@ def test_a_gpt5_model_keeps_its_temperature(mock_openai_client, monkeypatch):
 
 
 def test_the_fix_has_its_own_model_and_leaves_the_analysis_model_alone(mock_openai_client):
-    """2026-12-27 comparison: gpt-6.1-terra wrote real improvements where
-    gpt-5.4-mini swapped verbs for synonyms. The analysis stays on its own
-    model: GPT-6 refuses a fixed temperature, which scoring needs."""
+    """2026-12-27: gpt-6.1-terra wrote better lines but at ~85 tokens a second
+    a real CV took over a minute and timed out in production (the founder's
+    own fix). The fix is back on gpt-5.4-mini; the setting stays separate so a
+    faster model can be tried without touching the analysis."""
     from app.config import settings
     mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
 
     ai_cv_fix(TR_CV, [], None)
 
-    assert settings.CV_FIX_MODEL == "gpt-6.1-terra"
-    assert mock_openai_client.beta.chat.completions.parse.call_args.kwargs["model"] == "gpt-6.1-terra"
+    assert settings.CV_FIX_MODEL == "gpt-5.4-mini"
+    assert mock_openai_client.beta.chat.completions.parse.call_args.kwargs["model"] == "gpt-5.4-mini"
     assert settings.OPENAI_MODEL == "gpt-5.4-mini"
