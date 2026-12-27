@@ -163,6 +163,20 @@ const en = {
     label: 'Career Role Match',
   },
 
+  fixNudge: {
+    label: "CV fix",
+    freeTitle: "Your first CV fix is free",
+    freeBody: "See two suggestions on your latest CV right away. If you like them, unlock the rest for {{cost}} credits.",
+    freeCta: "Fix my CV",
+    creditsTitle: "You have {{credits}} credits",
+    creditsBody: "Enough to fix your latest CV: we rewrite your bullet points and you download a PDF.",
+    creditsCta: "Fix my latest CV",
+    previewTitle: "Your fixed CV preview is ready",
+    previewBody: "Unlock the remaining suggestions and the PDF for {{cost}} credits.",
+    previewCta: "Back to the preview",
+    paidBody: "You can fix another CV too.",
+    paidCta: "Upload a new CV",
+  },
   nextStep: {
     label: 'Next Step',
   },
@@ -410,6 +424,13 @@ const en = {
       ctaDashboard: 'Go to Dashboard',
       ctaAnalyze: 'Analyze my CV free',
       ctaSignIn: 'Sign in',
+    },
+    fixSection: {
+      label: "CV fix",
+      title: "We fix your CV for you",
+      templates: "Pick one of {{count}} ATS-friendly templates and download a PDF.",
+      price: "On your first fix you see two suggestions free; the full fix is {{cost}} credits.",
+      cta: "Upload and fix my CV",
     },
     howItWorks: {
       label: 'How it works',

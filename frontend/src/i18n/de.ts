@@ -163,6 +163,20 @@ const de = {
     label: 'Karriere-Übereinstimmung',
   },
 
+  fixNudge: {
+    label: "Lebenslauf-Überarbeitung",
+    freeTitle: "Deine erste Überarbeitung ist kostenlos",
+    freeBody: "Sieh dir sofort zwei Vorschläge zu deinem neuesten Lebenslauf an. Wenn sie dir gefallen, schalte den Rest für {{cost}} Credits frei.",
+    freeCta: "Lebenslauf überarbeiten",
+    creditsTitle: "Du hast {{credits}} Credits",
+    creditsBody: "Genug, um deinen neuesten Lebenslauf zu überarbeiten: Wir formulieren deine Stichpunkte neu, und du lädst ein PDF herunter.",
+    creditsCta: "Neuesten Lebenslauf überarbeiten",
+    previewTitle: "Die Vorschau deines überarbeiteten Lebenslaufs ist fertig",
+    previewBody: "Schalte die restlichen Vorschläge und das PDF für {{cost}} Credits frei.",
+    previewCta: "Zurück zur Vorschau",
+    paidBody: "Du kannst auch einen weiteren Lebenslauf überarbeiten.",
+    paidCta: "Neuen Lebenslauf hochladen",
+  },
   nextStep: {
     label: 'Nächster Schritt',
   },
@@ -407,6 +421,13 @@ const de = {
       ctaDashboard: 'Zum Dashboard',
       ctaAnalyze: 'Lebenslauf kostenlos analysieren',
       ctaSignIn: 'Anmelden',
+    },
+    fixSection: {
+      label: "Lebenslauf-Überarbeitung",
+      title: "Wir überarbeiten deinen Lebenslauf für dich",
+      templates: "Wähle eine von {{count}} ATS-freundlichen Vorlagen und lade ein PDF herunter.",
+      price: "Bei der ersten Überarbeitung siehst du zwei Vorschläge kostenlos; die vollständige Überarbeitung kostet {{cost}} Credits.",
+      cta: "Lebenslauf hochladen und überarbeiten",
     },
     howItWorks: {
       label: 'So funktioniert es',

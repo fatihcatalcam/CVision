@@ -341,6 +341,24 @@ describe('the words people search for', () => {
   });
 });
 
+describe('the CV fix section on the homepage', () => {
+  it.each(URL_LANGUAGES)('is in the static %s markup, prices and counts filled in', (lang) => {
+    const b = lang === 'tr' ? tr : en;
+    const home = routesFor(lang)[0];
+    expect(home.body).toContain(b.home.fixSection.title);
+    expect(home.body).toContain(b.cvFix.points.experience);
+    expect(home.body).not.toContain('{{');
+  });
+});
+
+describe('the CV fix line on template pages', () => {
+  it('is in the static markup, with its link', () => {
+    const page = turkishOnlyRoutes().find((r) => r.path === '/cv-sablonlari/kart-cv-sablonu')!;
+    expect(page.body).toContain("Hazır bir CV'n var mı?");
+    expect(page.body).toContain('href="/try"');
+  });
+});
+
 describe('the CVision LinkedIn page', () => {
   it.each(URL_LANGUAGES)('is linked from every prerendered %s page', (lang) => {
     for (const route of routesFor(lang)) {

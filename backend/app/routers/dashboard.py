@@ -98,6 +98,16 @@ def get_dashboard_summary(
         .first()
     )
 
+    # ---- The newest CV's fix: none, a free preview, or paid ----
+    from app.models.cv_fix import CvFix
+
+    fix = (
+        db.query(CvFix)
+        .filter(CvFix.cv_id == latest.cv_id, CvFix.status == "ready")
+        .first()
+    )
+    latest_fix = "none" if fix is None else ("paid" if fix.paid else "preview")
+
     return DashboardSummaryResponse(
         total_cvs=total_cvs,
         total_analyses=total_analyses,
@@ -112,6 +122,7 @@ def get_dashboard_summary(
         latest_role_title=latest_role_title,
         latest_role_match=latest_role_match,
         top_suggestion=top_sug.message if top_sug else None,
+        latest_fix=latest_fix,
     )
 
 

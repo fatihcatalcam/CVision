@@ -163,6 +163,20 @@ const tr = {
     label: 'Hedef Rol Uyumu',
   },
 
+  fixNudge: {
+    label: "CV düzeltme",
+    freeTitle: "İlk CV düzeltmen ücretsiz",
+    freeBody: "Son CV'nde iki öneriyi hemen gör. Beğenirsen tamamını {{cost}} krediyle açarsın.",
+    freeCta: "CV'mi düzenle",
+    creditsTitle: "{{credits}} kredin var",
+    creditsBody: "Son CV'ni düzeltmeye yeter: maddelerini yeniden yazarız, sen de PDF olarak indirirsin.",
+    creditsCta: "Son CV'mi düzelt",
+    previewTitle: "Düzeltilmiş CV'nin önizlemesi hazır",
+    previewBody: "Kalan önerileri ve PDF'i {{cost}} krediyle açabilirsin.",
+    previewCta: "Önizlemeye dön",
+    paidBody: "Başka bir CV'ni de düzeltebilirsin.",
+    paidCta: "Yeni CV yükle",
+  },
   nextStep: {
     label: 'Sıradaki Adım',
   },
@@ -421,6 +435,13 @@ const tr = {
       ctaDashboard: 'Dashboard\'a Git',
       ctaAnalyze: 'CV\'mi Ücretsiz Analiz Et',
       ctaSignIn: 'Giriş Yap',
+    },
+    fixSection: {
+      label: "CV düzeltme",
+      title: "CV'ni senin için düzeltelim",
+      templates: "{{count}} ATS uyumlu şablondan birini seç, PDF olarak indir.",
+      price: "İlk düzeltmende iki öneriyi ücretsiz görürsün; tamamı {{cost}} kredi.",
+      cta: "CV'mi yükle ve düzelt",
     },
     howItWorks: {
       label: 'Nasıl çalışır?',

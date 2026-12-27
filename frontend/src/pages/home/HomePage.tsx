@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/ui/Button';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { LanguageSwitcher } from '../../components/ui/LanguageSwitcher';
-import { ArrowRight, Brain, BarChart3, FileText, Menu, X } from 'lucide-react';
+import { ArrowRight, Brain, BarChart3, Check, FileText, Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Reveal } from '../../components/ui/Reveal';
 import { Collapse } from '../../components/ui/Collapse';
@@ -15,6 +15,12 @@ import { DeveloperCredit } from '../../components/ui/DeveloperCredit';
 import { COVER_LETTER_PAGE } from '../../content/coverLetterExamples';
 import { CV_BUILDER_HERO, CV_BUILDER_LINK, CV_BUILDER_NAV, CV_TEMPLATES_NAV, CV_TEMPLATES_PAGE } from '../../content/cvTemplates';
 import { LINKEDIN_URL } from '../../constants/social';
+import { CV_FIX_COST } from '../../constants/credits';
+import { TEMPLATE_IDS } from '../../services/cvFixApi';
+
+// The sample page draws a whole CV; kept out of the first load of the page.
+const TemplateThumb = lazy(() => import('../cvTemplates/TemplateThumb').then((m) => ({ default: m.TemplateThumb })));
+const FIX_POINTS = ['cvFix.points.experience', 'cvFix.points.content', 'cvFix.points.ats', 'cvFix.entry.includesFree'] as const;
 
 export function HomePage() {
   const { t, i18n } = useTranslation();
@@ -184,6 +190,49 @@ export function HomePage() {
             </div>
           ))}
         </div>
+        </div>
+      </Reveal>
+
+      <div className="divider max-w-5xl mx-auto px-6" />
+
+      {/* CV fix. Every buyer so far bought credits for it, and it used to be
+          offered only inside a report. */}
+      <Reveal as="section" className="max-w-5xl mx-auto px-6 py-20">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_240px] gap-10 items-center">
+          <div>
+            <p className="label-sm mb-4">{t('home.fixSection.label')}</p>
+            <h2 className="font-sans text-3xl tracking-tight mb-6" style={{ color: 'var(--color-foreground)' }}>
+              {t('home.fixSection.title')}
+            </h2>
+            <ul className="flex flex-col gap-2.5 mb-6">
+              {FIX_POINTS.map((key) => (
+                <li key={key} className="flex items-start gap-2.5 text-sm leading-relaxed" style={{ color: 'var(--color-foreground)' }}>
+                  <Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#448361]" strokeWidth={2} />
+                  {t(key)}
+                </li>
+              ))}
+            </ul>
+            <p className="text-sm mb-1" style={{ color: 'var(--color-muted)' }}>
+              {t('home.fixSection.templates', { count: TEMPLATE_IDS.length })}
+            </p>
+            <p className="text-sm mb-8" style={{ color: 'var(--color-muted)' }}>
+              {t('home.fixSection.price', { cost: CV_FIX_COST })}
+            </p>
+            <Button size="lg" onClick={() => (isAuthenticated ? navigate('/dashboard') : go('/try'))}>
+              {t('home.fixSection.cta')}
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </div>
+          <figure className="hidden md:block m-0" aria-label={t('cvFix.entry.exampleAlt')}>
+            <div className="rounded shadow-[0_1px_8px_rgba(0,0,0,0.12)] overflow-hidden bg-white">
+              <Suspense fallback={<div style={{ aspectRatio: '210 / 297' }} />}>
+                <TemplateThumb template="modern" maxWidth={240} />
+              </Suspense>
+            </div>
+            <figcaption className="mt-2 text-center text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--color-muted)' }}>
+              {t('cvFix.entry.exampleLabel')}
+            </figcaption>
+          </figure>
         </div>
       </Reveal>
 

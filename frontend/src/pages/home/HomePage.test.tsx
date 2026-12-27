@@ -9,6 +9,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, 
 vi.mock('../../hooks/useSeo', () => ({ useSeo: vi.fn() }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false }) }));
 vi.mock('../../components/home/HeroMockup', () => ({ HeroMockup: () => null }));
+vi.mock('../cvTemplates/TemplateThumb', () => ({ TemplateThumb: () => null }));
 vi.mock('../../components/ui/LanguageSwitcher', () => ({ LanguageSwitcher: () => null }));
 
 const open = (path = '/') =>
@@ -44,6 +45,21 @@ describe('HomePage: the builder and the templates are easy to find', () => {
     open();
     const footer = screen.getByRole('contentinfo');
     expect(hrefs(footer)).toContain(LINKEDIN_URL);
+  });
+
+  it('offers the CV fix in its own section, in every language', () => {
+    // Every buyer so far bought credits for the fix, yet it was only offered
+    // inside a report. The home page now says what it does and leads to it.
+    for (const l of ['tr', 'en']) {
+      language = l;
+      const { unmount } = open(l === 'en' ? '/en' : '/');
+      const heading = screen.getByRole('heading', { name: 'home.fixSection.title' });
+      const section = heading.closest('section')!;
+      expect(within(section).getByText('cvFix.points.experience')).toBeTruthy();
+      expect(within(section).getByText('cvFix.entry.includesFree')).toBeTruthy();
+      expect(within(section).getByRole('button', { name: /home\.fixSection\.cta/ })).toBeTruthy();
+      unmount();
+    }
   });
 
   it('none of it on the English home page, where the pages do not exist', () => {

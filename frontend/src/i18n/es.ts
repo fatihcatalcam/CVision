@@ -163,6 +163,20 @@ const es = {
     label: 'Coincidencia de rol',
   },
 
+  fixNudge: {
+    label: "Corrección de CV",
+    freeTitle: "Tu primera corrección de CV es gratis",
+    freeBody: "Mira ya dos sugerencias en tu último CV. Si te gustan, desbloquea el resto por {{cost}} créditos.",
+    freeCta: "Corregir mi CV",
+    creditsTitle: "Tienes {{credits}} créditos",
+    creditsBody: "Suficiente para corregir tu último CV: reescribimos tus viñetas y descargas un PDF.",
+    creditsCta: "Corregir mi último CV",
+    previewTitle: "La vista previa de tu CV corregido está lista",
+    previewBody: "Desbloquea las sugerencias restantes y el PDF por {{cost}} créditos.",
+    previewCta: "Volver a la vista previa",
+    paidBody: "También puedes corregir otro CV.",
+    paidCta: "Subir un CV nuevo",
+  },
   nextStep: {
     label: 'Próximo paso',
   },
@@ -407,6 +421,13 @@ const es = {
       ctaDashboard: 'Ir al panel',
       ctaAnalyze: 'Analizar mi CV gratis',
       ctaSignIn: 'Iniciar sesión',
+    },
+    fixSection: {
+      label: "Corrección de CV",
+      title: "Corregimos tu CV por ti",
+      templates: "Elige una de las {{count}} plantillas compatibles con ATS y descarga un PDF.",
+      price: "En tu primera corrección ves dos sugerencias gratis; la corrección completa cuesta {{cost}} créditos.",
+      cta: "Subir y corregir mi CV",
     },
     howItWorks: {
       label: 'Cómo funciona',

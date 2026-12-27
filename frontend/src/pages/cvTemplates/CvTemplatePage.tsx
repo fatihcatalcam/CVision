@@ -2,6 +2,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { ArticlePage } from '../guide/ArticlePage';
 import { TemplateThumb } from './TemplateThumb';
+import { useAuth } from '../../context/AuthContext';
 import {
   CV_BUILDER_PATH, CV_TEMPLATES_PATH, CV_TEMPLATE_PAGES, TEMPLATE_PAGE_COPY as C,
   templatePagePath, templatePageSections, templatePageTitle,
@@ -10,6 +11,7 @@ import {
 /** /cv-sablonlari/<slug> - one template: a large preview, who it suits, and a way to build with it. */
 export function CvTemplatePage() {
   const { slug } = useParams<{ slug: string }>();
+  const { isAuthenticated } = useAuth();
   const page = CV_TEMPLATE_PAGES.find((p) => p.slug === slug);
   if (!page) return <Navigate to={CV_TEMPLATES_PATH} replace />;
 
@@ -46,6 +48,10 @@ export function CvTemplatePage() {
             {C.ctaButton} <ArrowRight className="w-4 h-4" />
           </Link>
           <p className="text-xs text-[#6B6A65]">{C.sampleNote}</p>
+          <p className="text-sm text-[#444] dark:text-[#c8c6c3] max-w-xs">
+            {C.fixLead}{' '}
+            <Link to={isAuthenticated ? '/dashboard' : '/try'} className="underline font-semibold">{C.fixLink}</Link>
+          </p>
         </div>
       </div>
       <section>

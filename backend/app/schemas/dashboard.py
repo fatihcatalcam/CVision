@@ -4,7 +4,7 @@ Dashboard schemas - response validation for user dashboard summaries.
 
 from datetime import datetime
 from pydantic import BaseModel, field_validator
-from typing import Optional
+from typing import Literal, Optional
 from app.utils.hashids import encode_id
 
 
@@ -25,6 +25,9 @@ class DashboardSummaryResponse(BaseModel):
     latest_role_title: str | None = None      # top CareerRecommendation role name
     latest_role_match: float | None = None    # top CareerRecommendation match_score
     top_suggestion: str | None = None         # highest-priority Suggestion.message
+    # Where the newest CV stands with the CV fix, so the dashboard can offer the
+    # right next step. None when there is no analysed CV yet.
+    latest_fix: Literal["none", "preview", "paid"] | None = None
 
     model_config = {"from_attributes": True}
 

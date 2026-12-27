@@ -37,6 +37,8 @@ import {
 } from '../src/content/cvTemplates';
 import { DEVELOPER_NAME, DEVELOPER_URL } from '../src/constants/developer';
 import { LINKEDIN_URL } from '../src/constants/social';
+import { CV_FIX_COST } from '../src/constants/credits';
+import { TEMPLATE_IDS } from '../src/services/cvFixApi';
 import { articleSchema } from '../src/seo/articleSchema';
 import {
   SITE,
@@ -194,6 +196,18 @@ function homeBody(b: Bundle, lang: UrlLanguage): string {
   for (const i of [1, 2, 3]) {
     parts.push(h3(steps[`step${i}Title`]), p(steps[`step${i}Desc`]));
   }
+
+  // The CV fix section, as HomePage renders it under "how it works".
+  const fill = (s: string, vars: Record<string, number>) =>
+    s.replace(/{{(\w+)}}/g, (_, k: string) => String(vars[k] ?? ''));
+  const fix = h.fixSection;
+  parts.push(
+    h2(fix.title),
+    `<ul>${[b.cvFix.points.experience, b.cvFix.points.content, b.cvFix.points.ats, b.cvFix.entry.includesFree]
+      .map((s) => `<li>${esc(s)}</li>`).join('')}</ul>`,
+    p(fill(fix.templates, { count: TEMPLATE_IDS.length })),
+    p(fill(fix.price, { cost: CV_FIX_COST })),
+  );
 
   const features = h.features as Record<string, string>;
   parts.push(h2(features.label));
@@ -384,6 +398,7 @@ function cvTemplateBody(page: (typeof CV_TEMPLATE_PAGES)[number]): string {
   return (
     h1(templatePageTitle(page)) + p(page.intro) +
     `<p>${link(build, c.ctaButton)}</p>` + p(c.sampleNote) +
+    `<p>${esc(c.fixLead)} ${link('/try', c.fixLink)}</p>` +
     h2(c.others) + linkList(CV_TEMPLATE_PAGES.filter((t) => t.id !== page.id).map((t) => [templatePagePath(t.id), t.name])) +
     `<p>${esc(c.guideLead)} ${link('/ats-uyumlu-cv-nasil-hazirlanir', c.guideLink)} ${esc(c.guideTail)}</p>` +
     sectionsHtml(templatePageSections(page)) + h2(c.ctaTitle(page)) + p(c.ctaNote)

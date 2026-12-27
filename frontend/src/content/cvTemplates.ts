@@ -207,6 +207,9 @@ export const TEMPLATE_PAGE_COPY = {
   ctaButton: 'Bu şablonla oluştur',
   ctaNote: CV_TEMPLATES_PAGE.ctaNote,
   sampleNote: 'Görseldeki kişi ve bilgiler örnektir.',
+  // The CV fix offers the same nine templates, and it is what people pay for.
+  fixLead: 'Hazır bir CV\'n var mı? Yükle, düzeltilmiş hâlini bu şablonla PDF olarak indir.',
+  fixLink: 'Yükle ve düzelt',
   others: 'Diğer şablonlar',
   guideLead: 'CV\'ni şablona geçirmeden önce içeriğini de gözden geçirmek istersen',
   guideLink: 'ATS uyumlu CV nasıl hazırlanır',

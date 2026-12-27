@@ -163,6 +163,20 @@ const fr = {
     label: 'Correspondance de poste',
   },
 
+  fixNudge: {
+    label: "Correction de CV",
+    freeTitle: "Ta première correction de CV est gratuite",
+    freeBody: "Découvre tout de suite deux suggestions sur ton dernier CV. Si elles te plaisent, débloque le reste pour {{cost}} crédits.",
+    freeCta: "Corriger mon CV",
+    creditsTitle: "Tu as {{credits}} crédits",
+    creditsBody: "De quoi corriger ton dernier CV : nous réécrivons tes points clés et tu télécharges un PDF.",
+    creditsCta: "Corriger mon dernier CV",
+    previewTitle: "L'aperçu de ton CV corrigé est prêt",
+    previewBody: "Débloque les suggestions restantes et le PDF pour {{cost}} crédits.",
+    previewCta: "Revenir à l'aperçu",
+    paidBody: "Tu peux aussi corriger un autre CV.",
+    paidCta: "Importer un nouveau CV",
+  },
   nextStep: {
     label: 'Prochaine étape',
   },
@@ -407,6 +421,13 @@ const fr = {
       ctaDashboard: 'Aller au tableau de bord',
       ctaAnalyze: 'Analyser mon CV gratuitement',
       ctaSignIn: 'Connexion',
+    },
+    fixSection: {
+      label: "Correction de CV",
+      title: "Nous corrigeons votre CV pour vous",
+      templates: "Choisissez l'un des {{count}} modèles compatibles ATS et téléchargez un PDF.",
+      price: "Pour votre première correction, vous voyez deux suggestions gratuitement ; la correction complète coûte {{cost}} crédits.",
+      cta: "Importer et corriger mon CV",
     },
     howItWorks: {
       label: 'Comment ça marche',

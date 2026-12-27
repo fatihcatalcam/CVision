@@ -10,6 +10,7 @@ import { Shield, Settings, LogOut, Plus } from 'lucide-react';
 import { ScoreHeroCard } from '../../components/dashboard/ScoreHeroCard';
 import { CareerInsightCard } from '../../components/dashboard/CareerInsightCard';
 import { NextStepCard } from '../../components/dashboard/NextStepCard';
+import { CvFixNudge, type LatestFix } from '../../components/dashboard/CvFixNudge';
 import { CreditCard } from '../../components/dashboard/CreditCard';
 import { MobileCreditBar } from '../../components/dashboard/MobileCreditBar';
 import { RecentAnalysesList } from '../../components/dashboard/RecentAnalysesList';
@@ -26,6 +27,7 @@ interface DashboardSummary {
   latest_completeness_score: number | null;
   latest_analysis_id: number | null;
   latest_cv_id: string | null;
+  latest_fix?: LatestFix | null;
   score_delta: number | null;
   latest_role_title: string | null;
   latest_role_match: number | null;
@@ -241,6 +243,15 @@ export function DashboardPage() {
               )}
               {summary!.top_suggestion && (
                 <NextStepCard suggestion={summary!.top_suggestion} />
+              )}
+              {summary!.latest_fix && summary!.latest_cv_id && (
+                <CvFixNudge
+                  credits={user?.credits ?? 0}
+                  freeFixAvailable={!!user?.free_fix_available}
+                  latestFix={summary!.latest_fix}
+                  latestCvId={summary!.latest_cv_id}
+                  onNewUpload={() => setShowUploadModal(true)}
+                />
               )}
               <CreditCard
                 credits={user?.credits ?? 0}
