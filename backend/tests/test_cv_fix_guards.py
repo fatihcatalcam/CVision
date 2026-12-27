@@ -269,3 +269,16 @@ def test_lines_start_with_a_capital_in_the_fixed_cv():
 
     d.experience[0].bullets = ["implemented the api"]
     assert sanitize_document(d, CV, lang="en").experience[0].bullets == ["Implemented the api"]
+
+
+def test_a_rewrite_starts_with_a_capital_like_the_line_it_replaces():
+    # gpt-5.4-mini wrote "depoda stok sayımlarına destek verdim" over a line
+    # the clean-up had just capitalised.
+    d = doc()
+    d.experience[0].bullets = ["Stok takibi yaptım"]
+    card = FixCard(
+        id="c1", section="experience", target_path="experience[exp_1].bullets[0]", kind="rewrite",
+        title="t", reason="r", before="Stok takibi yaptım", after="stok takibini yürüttüm", question="", fields=[],
+    )
+    kept = filter_cards([card], d, CV, lang="tr")
+    assert kept[0].after == "Stok takibini yürüttüm"

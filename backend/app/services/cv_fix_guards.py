@@ -355,6 +355,9 @@ def filter_cards(cards: list[FixCard], doc: ResumeDocument, cv_text: str, lang: 
             card.before = value
         if card.kind == "rewrite" and not card.after.strip():
             continue
+        # A line that starts with a capital keeps it in its rewrite.
+        if card.kind == "rewrite" and card.before[:1].isupper():
+            card.after = _capitalised(card.after, lang)
         # A "rewrite" that says the same thing back - or only moves a comma or
         # a capital - is a card that does nothing when accepted.
         if card.kind == "rewrite" and _words_only(card.after) == _words_only(card.before):
