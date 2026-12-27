@@ -182,7 +182,7 @@ def test_a_gpt6_model_is_called_without_a_temperature(mock_openai_client, monkey
     """GPT-6 models refuse any temperature but the default; with one set, every
     fix failed (and was refunded) in the model comparison of 2026-12-27."""
     from app.config import settings
-    monkeypatch.setattr(settings, "OPENAI_MODEL", "gpt-6.1-terra")
+    monkeypatch.setattr(settings, "CV_FIX_MODEL", "gpt-6.1-terra")
     mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
 
     ai_cv_fix(TR_CV, [], None)
@@ -192,9 +192,23 @@ def test_a_gpt6_model_is_called_without_a_temperature(mock_openai_client, monkey
 
 def test_a_gpt5_model_keeps_its_temperature(mock_openai_client, monkeypatch):
     from app.config import settings
-    monkeypatch.setattr(settings, "OPENAI_MODEL", "gpt-5.4-mini")
+    monkeypatch.setattr(settings, "CV_FIX_MODEL", "gpt-5.4-mini")
     mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
 
     ai_cv_fix(TR_CV, [], None)
 
     assert mock_openai_client.beta.chat.completions.parse.call_args.kwargs["temperature"] == 0.4
+
+
+def test_the_fix_has_its_own_model_and_leaves_the_analysis_model_alone(mock_openai_client):
+    """2026-12-27 comparison: gpt-6.1-terra wrote real improvements where
+    gpt-5.4-mini swapped verbs for synonyms. The analysis stays on its own
+    model: GPT-6 refuses a fixed temperature, which scoring needs."""
+    from app.config import settings
+    mock_openai_client.beta.chat.completions.parse.return_value = _parsed(sample_output())
+
+    ai_cv_fix(TR_CV, [], None)
+
+    assert settings.CV_FIX_MODEL == "gpt-6.1-terra"
+    assert mock_openai_client.beta.chat.completions.parse.call_args.kwargs["model"] == "gpt-6.1-terra"
+    assert settings.OPENAI_MODEL == "gpt-5.4-mini"

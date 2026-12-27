@@ -123,6 +123,12 @@ class Settings(BaseSettings):
     # non-deterministic - unacceptable for a scoring tool - and 5.5 took 48s.
     # 5.4-mini is more accurate at the same latency for ~$0.008/analysis.
     OPENAI_MODEL: str = "gpt-5.4-mini"
+    # "Fix my CV" writes the improved CV. Compared on four CVs 2026-12-27:
+    # gpt-5.4-mini mostly swapped verbs for synonyms ("yaptım" ->
+    # "gerçekleştirdim"); gpt-6.1-terra made fewer but real improvements, at
+    # the same cost (~$0.01 a fix) and ~20 s. It refuses a fixed temperature,
+    # which the fix does not need and the scoring above does.
+    CV_FIX_MODEL: str = "gpt-6.1-terra"
     OPENAI_ENABLED: bool = True  # Automatically disabled if key is empty
 
     # ---- Email (Resend) ----

@@ -38,7 +38,7 @@ AI_TIMEOUT_SECONDS = 40
 def _sampling(temperature: float) -> dict:
     """GPT-6 models accept only their default temperature; sending one fails
     the whole call."""
-    if settings.OPENAI_MODEL.startswith("gpt-6"):
+    if settings.CV_FIX_MODEL.startswith("gpt-6"):
         return {}
     return {"temperature": temperature}
 
@@ -139,12 +139,12 @@ def ai_cv_fix(
     ]
 
     logger.info(
-        f"Calling OpenAI for CV fix (model={settings.OPENAI_MODEL}, "
+        f"Calling OpenAI for CV fix (model={settings.CV_FIX_MODEL}, "
         f"lang={lang_name}, chars={len(text)})"
     )
     try:
         response = client.beta.chat.completions.parse(
-            model=settings.OPENAI_MODEL,
+            model=settings.CV_FIX_MODEL,
             messages=messages,
             **_sampling(0.4),
             max_completion_tokens=12000,
@@ -162,7 +162,7 @@ def ai_cv_fix(
 
     try:
         response = client.chat.completions.create(
-            model=settings.OPENAI_MODEL,
+            model=settings.CV_FIX_MODEL,
             messages=[
                 messages[0],
                 {
@@ -204,7 +204,7 @@ def ai_cv_fix_answer(bullet: str, question: str, answer: str, cv_text: str) -> s
     )
     try:
         response = client.chat.completions.create(
-            model=settings.OPENAI_MODEL,
+            model=settings.CV_FIX_MODEL,
             messages=[
                 {"role": "system", "content": ANSWER_SYSTEM},
                 {"role": "user", "content": user_prompt},
