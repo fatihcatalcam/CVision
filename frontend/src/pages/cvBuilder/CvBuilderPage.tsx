@@ -236,6 +236,7 @@ export function CvBuilderPage() {
                 photo={photo}
                 onPhotoChange={(next) => update({ photo: next })}
                 persistPhoto={async () => {}}
+                onOrderChange={(order) => update({ doc: { ...doc, section_order: order } })}
                 header={langPicker}
               />
             )}

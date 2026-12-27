@@ -54,7 +54,7 @@ from app.services import ai_service
 from app.services.credit_service import CreditService
 from app.services.cv_fix_ai import CV_FIX_MAX_CHARS, ai_cv_fix, ai_cv_fix_answer
 from app.services.cv_fix_guards import card_is_safe, document_is_faithful, filter_cards, sanitize_document
-from app.services.cv_fix_schema import FixCard, ResumeDocument
+from app.services.cv_fix_schema import EditableResumeDocument, FixCard
 from app.services.cv_service import CVService
 from app.utils.hashids import decode_id, encode_id
 
@@ -94,7 +94,9 @@ class FixResponse(BaseModel):
     status: str
     paid: bool
     language: str | None
-    document: ResumeDocument
+    document: EditableResumeDocument
+    # The AI's first copy, for "start over".
+    original: EditableResumeDocument | None = None
     cards: list[CardView]
     template: TemplateId
     answer_calls: int
@@ -109,7 +111,7 @@ class CardPatch(BaseModel):
 
 
 class FixPatch(BaseModel):
-    document: ResumeDocument | None = None
+    document: EditableResumeDocument | None = None
     cards: list[CardPatch] | None = None
     template: TemplateId | None = None
 
@@ -150,7 +152,8 @@ def _response(fix: CvFix) -> FixResponse:
         status=fix.status,
         paid=fix.paid,
         language=fix.language,
-        document=ResumeDocument.model_validate(fix.document),
+        document=EditableResumeDocument.model_validate(fix.document),
+        original=EditableResumeDocument.model_validate(fix.original) if fix.original else None,
         cards=[_card_view(c, locked=free is not None and c["id"] not in free) for c in cards],
         template=fix.template,
         answer_calls=fix.answer_calls,

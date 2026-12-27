@@ -1,4 +1,4 @@
-import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
+import type { ResumeDocument, SectionKey, TemplateId } from '../../../services/cvFixApi';
 
 /**
  * The CV templates, defined once.
@@ -351,4 +351,21 @@ export function fitTokens(t: TemplateTokens, level: number): TemplateTokens {
     sectionGap: t.sectionGap * space,
     itemGap: t.itemGap * space,
   };
+}
+
+export const DEFAULT_SECTION_ORDER: SectionKey[] = [
+  'summary', 'experience', 'education', 'skills', 'projects', 'languages', 'certificates', 'other',
+];
+
+/**
+ * The order the sections print in: the person's own, with anything it leaves
+ * out (or a name from an older or odd save) falling back to the default.
+ */
+export function sectionOrder(doc: ResumeDocument): SectionKey[] {
+  const known = new Set<string>(DEFAULT_SECTION_ORDER);
+  const picked: SectionKey[] = [];
+  for (const key of doc.section_order ?? []) {
+    if (known.has(key) && !picked.includes(key)) picked.push(key);
+  }
+  return [...picked, ...DEFAULT_SECTION_ORDER.filter((k) => !picked.includes(k))];
 }

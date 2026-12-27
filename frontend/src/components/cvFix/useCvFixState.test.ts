@@ -130,4 +130,25 @@ describe('useCvFixState', () => {
     expect(result.current.state.cards[0].status).toBe('stale');
     expect(result.current.state.cards[0].after).toBe('Yeni madde');
   });
+
+  it('starting over puts the first copy back and reopens every card', () => {
+    const second = card({ id: 'c2', target_path: 'summary', before: SAMPLE_DOC.summary, after: 'Yeni özet' });
+    const { result } = renderHook(() => useCvFixState(fix([card(), second])));
+    act(() => result.current.accept('c1'));
+    act(() => result.current.dismiss('c2'));
+    act(() => result.current.editDoc({ ...result.current.state.doc, summary: 'Elle yazdım', section_order: ['education'] }));
+
+    act(() => result.current.startOver(SAMPLE_DOC));
+
+    expect(result.current.state.doc).toEqual(SAMPLE_DOC);
+    expect(result.current.state.cards.map((c) => c.status)).toEqual(['pending', 'pending']);
+  });
+
+  it('starting over keeps a locked preview card locked', () => {
+    const locked = card({ id: 'c2', locked: true, after: '' });
+    const { result } = renderHook(() => useCvFixState(fix([card(), locked])));
+    act(() => result.current.accept('c1'));
+    act(() => result.current.startOver(SAMPLE_DOC));
+    expect(result.current.state.cards[1].locked).toBe(true);
+  });
 });

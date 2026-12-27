@@ -58,4 +58,40 @@ describe('ContentTab', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'cvFix.content.addBullet' })[1]);
     expect(onChange.mock.calls.at(-1)![0].experience[1].bullets).toHaveLength(2);
   });
+
+  describe('other sections (volunteering, courses, references...)', () => {
+    const withOther: ResumeDocument = {
+      ...SAMPLE_DOC,
+      other: [{ heading: 'Referanslar', items: ['İstendiğinde verilir'] }],
+    };
+    const open = () => {
+      const onChange = vi.fn<(doc: ResumeDocument) => void>();
+      render(<ContentTab doc={withOther} onChange={onChange} />);
+      return onChange;
+    };
+
+    it('edits a heading and a line', () => {
+      const onChange = open();
+      fireEvent.change(screen.getByDisplayValue('Referanslar'), { target: { value: 'Gönüllülük' } });
+      expect(onChange.mock.calls.at(-1)![0].other[0].heading).toBe('Gönüllülük');
+      fireEvent.change(screen.getByDisplayValue('İstendiğinde verilir'), { target: { value: 'Kızılay' } });
+      expect(onChange.mock.calls.at(-1)![0].other[0].items).toEqual(['Kızılay']);
+    });
+
+    it('removes a whole section', async () => {
+      const onChange = open();
+      const box = screen.getByText('cvFix.sections.other', { selector: 'summary' }).closest('details')!;
+      await userEvent.click(within(box).getAllByRole('button', { name: 'cvFix.content.removeItem' })[0]);
+      expect(onChange.mock.calls.at(-1)![0].other).toEqual([]);
+    });
+
+    it('adds a section', async () => {
+      const onChange = open();
+      await userEvent.click(screen.getByRole('button', { name: 'cvFix.content.addOtherSection' }));
+      expect(onChange.mock.calls.at(-1)![0].other).toEqual([
+        { heading: 'Referanslar', items: ['İstendiğinde verilir'] },
+        { heading: '', items: [''] },
+      ]);
+    });
+  });
 });

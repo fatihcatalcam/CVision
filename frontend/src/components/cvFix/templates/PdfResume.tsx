@@ -1,8 +1,8 @@
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import type { ReactNode } from 'react';
-import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
+import { Fragment, type ReactNode } from 'react';
+import type { ResumeDocument, SectionKey, TemplateId } from '../../../services/cvFixApi';
 import {
-  TEMPLATES, contactParts, dateRange, fitTokens, headingText, headingsFor, photoRadius, printable, upper,
+  TEMPLATES, contactParts, dateRange, fitTokens, headingText, headingsFor, photoRadius, printable, sectionOrder, upper,
   type HeadingKey, type TemplateTokens,
 } from './tokens';
 
@@ -121,6 +121,49 @@ export function PdfResume({ doc, template, lang, fit = 0, photo }: Props) {
       </View>
     ));
 
+  const blocks: Record<SectionKey, ReactNode> = {
+    summary: doc.summary.trim() ? section('summary', <Text>{doc.summary}</Text>) : null,
+    experience: shown.experience.length > 0 ? section('experience', shown.experience.map((e) => (
+      <View key={e.id} style={s.item}>
+        {row([e.title, e.company].filter(Boolean).join(' · '), dateRange(e.start, e.end, e.current, h))}
+        {e.location ? <Text style={s.muted}>{e.location}</Text> : null}
+        {bullets(e.bullets)}
+      </View>
+    ))) : null,
+    education: shown.education.length > 0 ? section('education', shown.education.map((e) => (
+      <View key={e.id} style={s.item}>
+        {row([e.degree, e.school].filter(Boolean).join(' · '), dateRange(e.start, e.end, false, h))}
+        {e.location ? <Text style={s.muted}>{e.location}</Text> : null}
+        {e.details ? <Text>{e.details}</Text> : null}
+      </View>
+    ))) : null,
+    skills: skills.length > 0 ? section('skills', skills.map((g, i) => (
+      <Text key={i}>
+        {g.group ? <Text style={s.bold}>{`${g.group}: `}</Text> : null}
+        {g.items.filter((x) => x.trim()).join(', ')}
+      </Text>
+    ))) : null,
+    projects: shown.projects.length > 0 ? section('projects', shown.projects.map((p) => (
+      <View key={p.id} style={s.item}>
+        {row(p.name, '')}
+        {p.link || p.tech ? <Text style={s.muted}>{[p.link, p.tech].filter(Boolean).join(' · ')}</Text> : null}
+        {bullets(p.bullets)}
+      </View>
+    ))) : null,
+    languages: shown.languages.length > 0 ? section('languages', (
+      <Text>{shown.languages.map((l) => [l.name, l.level && `(${l.level})`].filter(Boolean).join(' ')).join(' · ')}</Text>
+    )) : null,
+    certificates: shown.certificates.length > 0 ? section('certificates', shown.certificates.map((c, i) => (
+      <Text key={i}>{[c.name, c.issuer, c.date].filter(Boolean).join(' · ')}</Text>
+    ))) : null,
+    other: shown.other.map(({ section: o, index }) => (
+      <View key={index} style={s.section}>
+        {o.heading.trim() ? heading(o.heading) : null}
+        {o.items.filter((x) => x.trim()).map((item, j) => <Text key={j}>{item}</Text>)}
+      </View>
+    )),
+  };
+
   return (
     <Document title={doc.contact.full_name ? `${doc.contact.full_name} CV` : 'CV'} author={doc.contact.full_name} creator="CVision" producer="CVision">
       <Page size="A4" style={s.page}>
@@ -134,53 +177,7 @@ export function PdfResume({ doc, template, lang, fit = 0, photo }: Props) {
           {photo ? <Image src={photo} style={s.photo} /> : null}
         </View>
 
-        {doc.summary.trim() ? section('summary', <Text>{doc.summary}</Text>) : null}
-
-        {shown.experience.length > 0 ? section('experience', shown.experience.map((e) => (
-          <View key={e.id} style={s.item}>
-            {row([e.title, e.company].filter(Boolean).join(' · '), dateRange(e.start, e.end, e.current, h))}
-            {e.location ? <Text style={s.muted}>{e.location}</Text> : null}
-            {bullets(e.bullets)}
-          </View>
-        ))) : null}
-
-        {shown.education.length > 0 ? section('education', shown.education.map((e) => (
-          <View key={e.id} style={s.item}>
-            {row([e.degree, e.school].filter(Boolean).join(' · '), dateRange(e.start, e.end, false, h))}
-            {e.location ? <Text style={s.muted}>{e.location}</Text> : null}
-            {e.details ? <Text>{e.details}</Text> : null}
-          </View>
-        ))) : null}
-
-        {skills.length > 0 ? section('skills', skills.map((g, i) => (
-          <Text key={i}>
-            {g.group ? <Text style={s.bold}>{`${g.group}: `}</Text> : null}
-            {g.items.filter((x) => x.trim()).join(', ')}
-          </Text>
-        ))) : null}
-
-        {shown.projects.length > 0 ? section('projects', shown.projects.map((p) => (
-          <View key={p.id} style={s.item}>
-            {row(p.name, '')}
-            {p.link || p.tech ? <Text style={s.muted}>{[p.link, p.tech].filter(Boolean).join(' · ')}</Text> : null}
-            {bullets(p.bullets)}
-          </View>
-        ))) : null}
-
-        {shown.languages.length > 0 ? section('languages', (
-          <Text>{shown.languages.map((l) => [l.name, l.level && `(${l.level})`].filter(Boolean).join(' ')).join(' · ')}</Text>
-        )) : null}
-
-        {shown.certificates.length > 0 ? section('certificates', shown.certificates.map((c, i) => (
-          <Text key={i}>{[c.name, c.issuer, c.date].filter(Boolean).join(' · ')}</Text>
-        ))) : null}
-
-        {shown.other.map(({ section: o, index }) => (
-          <View key={index} style={s.section}>
-            {o.heading.trim() ? heading(o.heading) : null}
-            {o.items.filter((x) => x.trim()).map((item, j) => <Text key={j}>{item}</Text>)}
-          </View>
-        ))}
+        {sectionOrder(doc).map((key) => <Fragment key={key}>{blocks[key]}</Fragment>)}
       </Page>
     </Document>
   );

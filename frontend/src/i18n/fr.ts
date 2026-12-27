@@ -424,9 +424,9 @@ const fr = {
     },
     fixSection: {
       label: "Correction de CV",
-      title: "Nous corrigeons votre CV pour vous",
-      templates: "Choisissez l'un des {{count}} modèles compatibles ATS et téléchargez un PDF.",
-      price: "Pour votre première correction, vous voyez deux suggestions gratuitement ; la correction complète coûte {{cost}} crédits.",
+      title: "Nous corrigeons ton CV pour toi",
+      templates: "Choisis l'un des {{count}} modèles compatibles ATS et télécharge un PDF.",
+      price: "Pour ta première correction, tu vois deux suggestions gratuitement ; la correction complète coûte {{cost}} crédits.",
       cta: "Importer et corriger mon CV",
     },
     howItWorks: {
@@ -1073,6 +1073,8 @@ const fr = {
       issuer: "Délivrée par",
       date: "Date",
       addCertificate: "Ajouter une certification",
+      sectionHeading: "Nom de la section",
+      addOtherSection: "Ajouter une section",
       moveUp: "Monter",
       moveDown: "Descendre",
       removeItem: "Supprimer",
@@ -1086,7 +1088,15 @@ const fr = {
       unreadable: "Ce fichier n'a pas pu être ouvert. Essaie une photo JPG ou PNG.",
       failed: "La photo n'a pas pu être enregistrée. Réessaie dans un instant.",
     },
+    startOver: {
+      button: "Recommencer",
+      warning: "Ton CV revient à la première version de l'IA. Les suggestions acceptées et tes modifications sont supprimées ; le modèle et la photo restent.",
+      confirm: "Oui, recommencer",
+      cancel: "Annuler",
+    },
     design: {
+      orderTitle: "Ordre des sections",
+      orderHint: "Si tu viens d'être diplômé, tu peux placer la formation avant l'expérience.",
       intro: "Tous les modèles sont sur une seule colonne, lisible par les logiciels ATS. Changer est gratuit.",
       klasik: "Classique",
       klasikDesc: "Police à empattements, nom centré, noir et blanc. Pour la finance, le droit, le secteur public et la recherche.",

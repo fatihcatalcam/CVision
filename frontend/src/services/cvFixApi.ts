@@ -36,7 +36,13 @@ export interface ResumeDocument {
   languages: LanguageItem[];
   certificates: CertificateItem[];
   other: OtherSection[];
+  /** The person's own section order; unset means the templates' default. */
+  section_order?: SectionKey[] | null;
 }
+
+/** The sections a person may reorder; contact always stays at the top. */
+export type SectionKey =
+  | 'summary' | 'experience' | 'education' | 'skills' | 'projects' | 'languages' | 'certificates' | 'other';
 
 export type CardSection =
   | 'contact' | 'summary' | 'experience' | 'education' | 'skills'
@@ -76,6 +82,8 @@ export interface CvFix {
   paid: boolean;
   language: string | null;
   document: ResumeDocument;
+  /** The AI's first copy, for "start over". */
+  original?: ResumeDocument | null;
   cards: CardState[];
   template: TemplateId;
   answer_calls: number;

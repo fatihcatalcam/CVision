@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_FIT, TEMPLATES, fitTokens } from './tokens';
-import { TEMPLATE_IDS } from '../../../services/cvFixApi';
+import { DEFAULT_SECTION_ORDER, MAX_FIT, TEMPLATES, fitTokens, sectionOrder } from './tokens';
+import { TEMPLATE_IDS, type ResumeDocument, type SectionKey } from '../../../services/cvFixApi';
 
 const IDS = TEMPLATE_IDS;
 
@@ -75,5 +75,25 @@ describe('fitTokens', () => {
 
   it('treats a level past the last one as the last one', () => {
     expect(fitTokens(TEMPLATES.klasik, MAX_FIT + 3)).toEqual(fitTokens(TEMPLATES.klasik, MAX_FIT));
+  });
+});
+
+describe('sectionOrder', () => {
+  const base = { section_order: undefined } as unknown as ResumeDocument;
+  it('is the templates’ own order when the person has not changed it', () => {
+    expect(sectionOrder(base)).toEqual(DEFAULT_SECTION_ORDER);
+    expect(sectionOrder({ ...base, section_order: null })).toEqual(DEFAULT_SECTION_ORDER);
+  });
+
+  it('follows the person’s order and keeps sections it does not name', () => {
+    expect(sectionOrder({ ...base, section_order: ['education', 'summary'] })).toEqual([
+      'education', 'summary', 'experience', 'skills', 'projects', 'languages', 'certificates', 'other',
+    ]);
+  });
+
+  it('ignores a name it does not know and a repeat', () => {
+    const odd = ['education', 'hobbies', 'education'] as unknown as SectionKey[];
+    expect(sectionOrder({ ...base, section_order: odd })[0]).toBe('education');
+    expect(sectionOrder({ ...base, section_order: odd })).toHaveLength(8);
   });
 });

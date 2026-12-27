@@ -122,7 +122,15 @@ export function useCvFixState(fix: CvFix) {
     return { ...s, cards: withStale(s.doc, cards) };
   }), [update]);
 
-  return { state, accept, acceptAll, dismiss, undo, replaceCard, editDoc, setTemplate, unlock };
+  // Back to the AI's first copy: every edit, accepted card and section order
+  // undone, every open card waiting again. Template and photo stay - they are
+  // looks, not content.
+  const startOver = useCallback((original: ResumeDocument) => update((s) => {
+    const cards = s.cards.map((c) => (c.locked ? c : { ...c, status: 'pending' as const }));
+    return { ...s, doc: original, cards: withStale(original, cards), flash: null, version: s.version + 1 };
+  }), [update]);
+
+  return { state, accept, acceptAll, dismiss, undo, replaceCard, editDoc, setTemplate, unlock, startOver };
 }
 
 /** Whether an accepted card can still be taken back (its line is unchanged). */

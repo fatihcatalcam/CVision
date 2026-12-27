@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type {
-  CertificateItem, EducationItem, ExperienceItem, LanguageItem, ProjectItem, ResumeDocument, SkillGroup,
+  CertificateItem, EducationItem, ExperienceItem, LanguageItem, OtherSection, ProjectItem, ResumeDocument, SkillGroup,
 } from '../../services/cvFixApi';
 
 /**
@@ -91,7 +91,7 @@ export function ContentTab({ doc, onChange }: Props) {
   const c = doc.contact;
   const setContact = (patch: Partial<typeof c>) => set('contact', { ...c, ...patch });
 
-  const list = <T,>(key: 'experience' | 'education' | 'projects' | 'languages' | 'certificates' | 'skills', items: T[]) => ({
+  const list = <T,>(key: 'experience' | 'education' | 'projects' | 'languages' | 'certificates' | 'skills' | 'other', items: T[]) => ({
     update: (i: number, patch: Partial<T>) => set(key, items.map((x, j) => (j === i ? { ...x, ...patch } : x)) as never),
     remove: (i: number) => set(key, items.filter((_, j) => j !== i) as never),
     move: (i: number, to: number) => set(key, move(items, i, to) as never),
@@ -104,6 +104,7 @@ export function ContentTab({ doc, onChange }: Props) {
   const lng = list<LanguageItem>('languages', doc.languages);
   const crt = list<CertificateItem>('certificates', doc.certificates);
   const skl = list<SkillGroup>('skills', doc.skills);
+  const oth = list<OtherSection>('other', doc.other);
 
   const item = 'rounded-lg border border-[#EAEAEA] dark:border-white/10 p-3 space-y-2';
 
@@ -234,6 +235,21 @@ export function ContentTab({ doc, onChange }: Props) {
         ))}
         <button type="button" className={addButton} onClick={() => crt.add({ name: '', issuer: '', date: '' })}>
           <Plus className="w-4 h-4" />{t('cvFix.content.addCertificate')}
+        </button>
+      </Section>
+
+      {/* Volunteering, courses, references, hobbies... whatever the CV had
+          under a heading of its own. They print, so they must be editable. */}
+      <Section title={t('cvFix.sections.other')}>
+        {doc.other.map((o, i) => (
+          <div key={i} className={item}>
+            <ItemTools index={i} count={doc.other.length} onMove={(to) => oth.move(i, to)} onRemove={() => oth.remove(i)} />
+            <Field label={t('cvFix.content.sectionHeading')} value={o.heading} onChange={(v) => oth.update(i, { heading: v })} />
+            <Bullets items={o.items} onChange={(items) => oth.update(i, { items })} />
+          </div>
+        ))}
+        <button type="button" className={addButton} onClick={() => oth.add({ heading: '', items: [''] })}>
+          <Plus className="w-4 h-4" />{t('cvFix.content.addOtherSection')}
         </button>
       </Section>
     </div>

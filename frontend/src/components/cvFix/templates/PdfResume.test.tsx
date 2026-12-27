@@ -37,6 +37,12 @@ describe('PdfResume', () => {
     }, 30000);
   }
 
+  it('renders a CV whose sections the person reordered', async () => {
+    const doc = { ...SAMPLE_DOC, section_order: ['education', 'skills', 'experience'] as const };
+    const pdf = await renderToBuffer(<PdfResume doc={{ ...doc, section_order: [...doc.section_order] }} template="klasik" lang="tr" />);
+    expect(pages(pdf)).toBe(1);
+  }, 30000);
+
   it('puts no image in a PDF without a photo', async () => {
     const pdf = await renderToBuffer(<PdfResume doc={SAMPLE_DOC} template="cizgi" lang="tr" photo={null} />);
     expect(pdf.toString('latin1')).not.toContain('/Subtype /Image');

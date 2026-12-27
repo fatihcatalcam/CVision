@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Lock } from 'lucide-react';
+import { Loader2, Lock, RotateCcw } from 'lucide-react';
 import { CV_FIX_COST } from '../../constants/credits';
 import type { CardSection, CardState, ResumeDocument } from '../../services/cvFixApi';
 import { SuggestionCard, type AnswerResult } from './SuggestionCard';
@@ -23,6 +24,8 @@ interface Props {
   lockedCount?: number;
   onUnlock?: () => void;
   unlocking?: boolean;
+  /** Puts the AI's first copy back; leave out to hide the button. */
+  onStartOver?: () => void;
 }
 
 /**
@@ -35,9 +38,10 @@ interface Props {
  */
 export function SuggestionsTab({
   doc, cards, selectedId, answersLeft, onSelect, onAccept, onAcceptAll, onDismiss, onUndo, onAnswer,
-  lockedCount = 0, onUnlock, unlocking = false,
+  lockedCount = 0, onUnlock, unlocking = false, onStartOver,
 }: Props) {
   const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
   const live = cards.filter((c) => c.status !== 'stale');
   const open = live.filter((c) => !c.locked);
   const reviewed = open.filter((c) => c.status === 'accepted' || c.status === 'dismissed').length;
@@ -120,6 +124,32 @@ export function SuggestionsTab({
         >
           {t('cvFix.suggestions.acceptAll')}
         </button>
+        {onStartOver && !confirming && (
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            className="mt-2 w-full inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs text-[#6B6A65] hover:text-[#111111] dark:hover:text-[#e8e7e4] transition-colors"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden />{t('cvFix.startOver.button')}
+          </button>
+        )}
+        {onStartOver && confirming && (
+          <div role="alert" className="mt-2 p-3 rounded-lg bg-[#FBF3DB] dark:bg-[#956400]/20 text-xs text-[#111111] dark:text-[#e8e7e4]">
+            <p>{t('cvFix.startOver.warning')}</p>
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={() => { setConfirming(false); onStartOver(); }}
+                className="px-3 py-1.5 font-semibold rounded-[var(--radius-md)] bg-[#111111] dark:bg-[#e8e7e4] text-white dark:text-[#111111]"
+              >
+                {t('cvFix.startOver.confirm')}
+              </button>
+              <button type="button" onClick={() => setConfirming(false)} className="px-3 py-1.5 text-[#6B6A65]">
+                {t('cvFix.startOver.cancel')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

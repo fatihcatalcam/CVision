@@ -161,4 +161,13 @@ describe('HtmlResume heading styles', () => {
     const text = container.querySelector('[data-cv-header-text]')!.textContent!;
     expect(text.indexOf('PAZARLAMA UZMANI')).toBeLessThan(text.indexOf('Örnek Aday'));
   });
+
+  it('puts the sections in the person’s order', () => {
+    // A new graduate often wants education above experience.
+    const { container } = render(
+      <HtmlResume doc={doc({ section_order: ['education', 'summary', 'experience'] })} template="modern" lang="tr" />,
+    );
+    const order = [...container.querySelectorAll('section[data-cv-path]')].map((el) => el.getAttribute('data-cv-path'));
+    expect(order.slice(0, 3)).toEqual(['education', 'summary', 'experience']);
+  });
 });

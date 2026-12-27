@@ -1,9 +1,9 @@
-import type { CSSProperties, ReactNode } from 'react';
-import type { ResumeDocument, TemplateId } from '../../../services/cvFixApi';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import type { ResumeDocument, SectionKey, TemplateId } from '../../../services/cvFixApi';
 import { cssFamily } from './fonts';
 import {
   PAGE_WIDTH, TEMPLATES, contactParts, dateRange, fitTokens, headingText, headingsFor, photoRadius,
-  printable, upper, type HeadingKey, type TemplateTokens,
+  printable, sectionOrder, upper, type HeadingKey, type TemplateTokens,
 } from './tokens';
 
 /**
@@ -89,6 +89,49 @@ export function HtmlResume({ doc, template, lang, fit = 0, photo }: Props) {
   const skills = shown.skills;
   const headline = doc.contact.headline;
 
+  const blocks: Record<SectionKey, ReactNode> = {
+    summary: doc.summary.trim() && section('summary', <div data-cv-path="summary">{doc.summary}</div>),
+    experience: shown.experience.length > 0 && section('experience', shown.experience.map((e) => (
+      <div key={e.id} data-cv-path={`experience[${e.id}]`} style={{ marginBottom: `${t.itemGap}pt` }}>
+        <Row t={t} right={dateRange(e.start, e.end, e.current, h)} left={[e.title, e.company].filter(Boolean).join(' · ')} />
+        {e.location && <div style={{ color: t.muted }}>{e.location}</div>}
+        <Bullets items={e.bullets} basePath={`experience[${e.id}]`} />
+      </div>
+    ))),
+    education: shown.education.length > 0 && section('education', shown.education.map((e) => (
+      <div key={e.id} data-cv-path={`education[${e.id}]`} style={{ marginBottom: `${t.itemGap}pt` }}>
+        <Row t={t} right={dateRange(e.start, e.end, false, h)} left={[e.degree, e.school].filter(Boolean).join(' · ')} />
+        {e.location && <div style={{ color: t.muted }}>{e.location}</div>}
+        {e.details && <div>{e.details}</div>}
+      </div>
+    ))),
+    skills: skills.length > 0 && section('skills', skills.map((g, i) => (
+      <div key={i}>
+        {g.group && <span style={{ fontWeight: 700 }}>{g.group}: </span>}
+        {g.items.filter((x) => x.trim()).join(', ')}
+      </div>
+    ))),
+    projects: shown.projects.length > 0 && section('projects', shown.projects.map((p) => (
+      <div key={p.id} data-cv-path={`projects[${p.id}]`} style={{ marginBottom: `${t.itemGap}pt` }}>
+        <Row t={t} right="" left={p.name} />
+        {(p.link || p.tech) && <div style={{ color: t.muted }}>{[p.link, p.tech].filter(Boolean).join(' · ')}</div>}
+        <Bullets items={p.bullets} basePath={`projects[${p.id}]`} />
+      </div>
+    ))),
+    languages: shown.languages.length > 0 && section('languages', (
+      <div>{shown.languages.map((l) => [l.name, l.level && `(${l.level})`].filter(Boolean).join(' ')).join(' · ')}</div>
+    )),
+    certificates: shown.certificates.length > 0 && section('certificates', shown.certificates.map((c, i) => (
+      <div key={i}>{[c.name, c.issuer, c.date].filter(Boolean).join(' · ')}</div>
+    ))),
+    other: shown.other.map(({ section: o, index }) => (
+      <section key={index} data-cv-path={`other[${index}]`} style={sectionStyle}>
+        {o.heading.trim() && <Heading t={t} lang={lang}>{o.heading}</Heading>}
+        {o.items.filter((x) => x.trim()).map((item, j) => <div key={j}>{item}</div>)}
+      </section>
+    )),
+  };
+
   return (
     <div
       className="cv-paper"
@@ -161,53 +204,7 @@ export function HtmlResume({ doc, template, lang, fit = 0, photo }: Props) {
         )}
       </header>
 
-      {doc.summary.trim() && section('summary', <div data-cv-path="summary">{doc.summary}</div>)}
-
-      {shown.experience.length > 0 && section('experience', shown.experience.map((e) => (
-        <div key={e.id} data-cv-path={`experience[${e.id}]`} style={{ marginBottom: `${t.itemGap}pt` }}>
-          <Row t={t} right={dateRange(e.start, e.end, e.current, h)} left={[e.title, e.company].filter(Boolean).join(' · ')} />
-          {e.location && <div style={{ color: t.muted }}>{e.location}</div>}
-          <Bullets items={e.bullets} basePath={`experience[${e.id}]`} />
-        </div>
-      )))}
-
-      {shown.education.length > 0 && section('education', shown.education.map((e) => (
-        <div key={e.id} data-cv-path={`education[${e.id}]`} style={{ marginBottom: `${t.itemGap}pt` }}>
-          <Row t={t} right={dateRange(e.start, e.end, false, h)} left={[e.degree, e.school].filter(Boolean).join(' · ')} />
-          {e.location && <div style={{ color: t.muted }}>{e.location}</div>}
-          {e.details && <div>{e.details}</div>}
-        </div>
-      )))}
-
-      {skills.length > 0 && section('skills', skills.map((g, i) => (
-        <div key={i}>
-          {g.group && <span style={{ fontWeight: 700 }}>{g.group}: </span>}
-          {g.items.filter((x) => x.trim()).join(', ')}
-        </div>
-      )))}
-
-      {shown.projects.length > 0 && section('projects', shown.projects.map((p) => (
-        <div key={p.id} data-cv-path={`projects[${p.id}]`} style={{ marginBottom: `${t.itemGap}pt` }}>
-          <Row t={t} right="" left={p.name} />
-          {(p.link || p.tech) && <div style={{ color: t.muted }}>{[p.link, p.tech].filter(Boolean).join(' · ')}</div>}
-          <Bullets items={p.bullets} basePath={`projects[${p.id}]`} />
-        </div>
-      )))}
-
-      {shown.languages.length > 0 && section('languages', (
-        <div>{shown.languages.map((l) => [l.name, l.level && `(${l.level})`].filter(Boolean).join(' ')).join(' · ')}</div>
-      ))}
-
-      {shown.certificates.length > 0 && section('certificates', shown.certificates.map((c, i) => (
-        <div key={i}>{[c.name, c.issuer, c.date].filter(Boolean).join(' · ')}</div>
-      )))}
-
-      {shown.other.map(({ section: o, index }) => (
-        <section key={index} data-cv-path={`other[${index}]`} style={sectionStyle}>
-          {o.heading.trim() && <Heading t={t} lang={lang}>{o.heading}</Heading>}
-          {o.items.filter((x) => x.trim()).map((item, j) => <div key={j}>{item}</div>)}
-        </section>
-      ))}
+      {sectionOrder(doc).map((key) => <Fragment key={key}>{blocks[key]}</Fragment>)}
     </div>
   );
 }

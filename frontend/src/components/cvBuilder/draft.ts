@@ -1,4 +1,4 @@
-import { TEMPLATE_IDS, type ResumeDocument, type TemplateId } from '../../services/cvFixApi';
+import { TEMPLATE_IDS, type ResumeDocument, type SectionKey, type TemplateId } from '../../services/cvFixApi';
 
 /**
  * The CV builder's draft, kept in this browser only (localStorage).
@@ -78,6 +78,9 @@ function readDocument(raw: unknown): ResumeDocument {
     languages: items(raw.languages, (o) => ({ name: str(o.name), level: str(o.level) })),
     certificates: items(raw.certificates, (o) => ({ name: str(o.name), issuer: str(o.issuer), date: str(o.date) })),
     other: items(raw.other, (o) => ({ heading: str(o.heading), items: strings(o.items) })),
+    // Names are checked where the order is used (sectionOrder), so an odd one
+    // from a hand edit is dropped there rather than crashing anything here.
+    ...(Array.isArray(raw.section_order) ? { section_order: strings(raw.section_order) as SectionKey[] } : {}),
   };
 }
 

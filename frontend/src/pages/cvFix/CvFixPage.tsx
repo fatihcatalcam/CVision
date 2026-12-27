@@ -31,7 +31,7 @@ type Tab = 'suggestions' | 'content' | 'design';
 
 function Editor({ fix }: { fix: CvFix }) {
   const { t } = useTranslation();
-  const { state, accept, acceptAll, dismiss, undo, replaceCard, editDoc, setTemplate, unlock: openCards } = useCvFixState(fix);
+  const { state, accept, acceptAll, dismiss, undo, replaceCard, editDoc, setTemplate, unlock: openCards, startOver } = useCvFixState(fix);
   const { refreshUser } = useAuth();
   const [paid, setPaid] = useState(fix.paid);
   const [unlocking, setUnlocking] = useState(false);
@@ -210,6 +210,7 @@ function Editor({ fix }: { fix: CvFix }) {
                 lockedCount={lockedCount}
                 onUnlock={unlock}
                 unlocking={unlocking}
+                onStartOver={fix.original ? () => startOver(fix.original!) : undefined}
               />
             )}
             {tab === 'content' && (paid ? <ContentTab doc={state.doc} onChange={editDoc} /> : (
@@ -235,6 +236,7 @@ function Editor({ fix }: { fix: CvFix }) {
                 photo={photo}
                 onPhotoChange={setPhoto}
                 persistPhoto={(p) => setCvFixPhoto(fix.id, p)}
+                onOrderChange={(order) => editDoc({ ...state.doc, section_order: order })}
               />
             )}
           </div>

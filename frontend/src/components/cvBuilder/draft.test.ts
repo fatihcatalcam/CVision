@@ -16,6 +16,13 @@ describe('CV builder draft', () => {
     expect(loadDraft()).toEqual(draft());
   });
 
+  it('keeps the section order across a reload', () => {
+    const d = draft();
+    d.doc.section_order = ['education', 'experience'];
+    saveDraft(d);
+    expect(loadDraft()!.doc.section_order).toEqual(['education', 'experience']);
+  });
+
   it('returns null for nothing or garbage', () => {
     expect(loadDraft()).toBeNull();
     localStorage.setItem(DRAFT_KEY, '{not json');

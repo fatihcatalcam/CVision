@@ -18,7 +18,7 @@ position, so a path stays valid when the person reorders entries:
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 
 class Link(BaseModel):
@@ -95,6 +95,27 @@ class ResumeDocument(BaseModel):
     languages: list[LanguageItem]
     certificates: list[CertificateItem]
     other: list[OtherSection]
+
+
+# The sections a person may reorder; contact always stays at the top.
+SectionKey = Literal[
+    "summary", "experience", "education", "skills",
+    "projects", "languages", "certificates", "other",
+]
+
+
+class EditableResumeDocument(ResumeDocument):
+    """What the editor stores: the AI's document plus the person's own
+    section order (None = the templates' default). Kept out of ResumeDocument
+    so the AI is never asked for it."""
+    section_order: list[SectionKey] | None = None
+
+    @field_validator("section_order")
+    @classmethod
+    def no_repeats(cls, v):
+        if v is not None and len(set(v)) != len(v):
+            raise ValueError("a section appears twice")
+        return v
 
 
 Section = Literal[

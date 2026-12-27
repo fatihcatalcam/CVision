@@ -771,3 +771,39 @@ def test_new_template_ids_saved(client, setup, auth_headers, fix_ai):
         resp = client.patch(f"/cv-fix/{body['id']}", json={"template": template}, headers=auth_headers(user))
         assert resp.status_code == 200
         assert client.get(f"/cv-fix/{body['id']}", headers=auth_headers(user)).json()["template"] == template
+
+
+# ── Start over and section order ─────────────────────────────────────────────
+
+def test_the_fix_carries_the_original_document_for_a_fresh_start(client, setup, auth_headers, fix_ai):
+    # "Start over" puts the AI's first copy back, so the editor needs it even
+    # after the person has changed the document.
+    user, _, body = _bought(client, setup, auth_headers)
+    first = body["document"]
+    changed = {**first, "summary": "Elle yazdım."}
+    client.patch(f"/cv-fix/{body['id']}", json={"document": changed}, headers=auth_headers(user))
+
+    again = client.get(f"/cv-fix/{body['id']}", headers=auth_headers(user)).json()
+    assert again["document"]["summary"] == "Elle yazdım."
+    assert again["original"] == first
+
+
+def test_the_section_order_is_saved_with_the_document(client, setup, auth_headers, fix_ai):
+    user, _, body = _bought(client, setup, auth_headers)
+    order = ["education", "summary", "experience", "skills", "projects", "languages", "certificates", "other"]
+    doc = {**body["document"], "section_order": order}
+
+    resp = client.patch(f"/cv-fix/{body['id']}", json={"document": doc}, headers=auth_headers(user))
+
+    assert resp.status_code == 200
+    again = client.get(f"/cv-fix/{body['id']}", headers=auth_headers(user)).json()
+    assert again["document"]["section_order"] == order
+
+
+def test_an_unknown_section_in_the_order_is_refused(client, setup, auth_headers, fix_ai):
+    user, _, body = _bought(client, setup, auth_headers)
+    doc = {**body["document"], "section_order": ["hobbies", "summary"]}
+
+    resp = client.patch(f"/cv-fix/{body['id']}", json={"document": doc}, headers=auth_headers(user))
+
+    assert resp.status_code == 422

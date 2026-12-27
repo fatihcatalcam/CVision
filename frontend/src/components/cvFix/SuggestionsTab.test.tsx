@@ -126,4 +126,24 @@ describe('SuggestionsTab in a preview', () => {
     setup([locked()], { lockedCount: 1, onUnlock: vi.fn() });
     expect(screen.getByRole('button', { name: 'cvFix.suggestions.acceptAll' })).toBeDisabled();
   });
+
+  it('starts over only after a second, explicit yes', async () => {
+    const onStartOver = vi.fn();
+    setup([card({ status: 'accepted' })], { onStartOver });
+    await userEvent.click(screen.getByRole('button', { name: 'cvFix.startOver.button' }));
+    expect(onStartOver).not.toHaveBeenCalled();
+    expect(screen.getByText('cvFix.startOver.warning')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'cvFix.startOver.cancel' }));
+    expect(screen.queryByText('cvFix.startOver.warning')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'cvFix.startOver.button' }));
+    await userEvent.click(screen.getByRole('button', { name: 'cvFix.startOver.confirm' }));
+    expect(onStartOver).toHaveBeenCalledOnce();
+  });
+
+  it('offers no start over where the page cannot do one', () => {
+    setup([card()]);
+    expect(screen.queryByRole('button', { name: 'cvFix.startOver.button' })).toBeNull();
+  });
 });
